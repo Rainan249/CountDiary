@@ -1,0 +1,100 @@
+CREATE DATABASE IF NOT EXISTS `student_ledger` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE `student_ledger`;
+
+-- 1. 用户表
+CREATE TABLE `sys_user` (
+                            `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+                            `username` VARCHAR(32) NOT NULL COMMENT '登录账号（唯一）',
+                            `password` VARCHAR(100) NOT NULL COMMENT 'BCrypt加密密码',
+                            `nickname` VARCHAR(32) NOT NULL COMMENT '用户昵称',
+                            `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+                            `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+                            PRIMARY KEY (`id`),
+                            UNIQUE KEY `uk_username` (`username`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户表';
+
+-- 2. 系统内置收支分类表
+CREATE TABLE `biz_category` (
+                                `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+                                `name` VARCHAR(20) NOT NULL COMMENT '分类名称',
+                                `type` TINYINT NOT NULL COMMENT '收支类型：1-支出，2-收入',
+                                `icon` VARCHAR(50) NOT NULL COMMENT '前端图标标识（如 Lucide/ElementPlus 图标名）',
+                                `color` VARCHAR(16) NOT NULL COMMENT '图表展示十六进制色值',
+                                `sort_order` INT NOT NULL DEFAULT 0 COMMENT '排序权重（升序）',
+                                PRIMARY KEY (`id`),
+                                KEY `idx_type_sort` (`type`, `sort_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='系统内置分类表';
+
+-- 3. 账单流水表（核心事实表）
+CREATE TABLE `biz_record` (
+                              `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+                              `user_id` BIGINT UNSIGNED NOT NULL COMMENT '所属用户ID',
+                              `category_id` BIGINT UNSIGNED NOT NULL COMMENT '关联分类ID',
+                              `type` TINYINT NOT NULL COMMENT '收支类型（冗余字段加速统计）：1-支出，2-收入',
+                              `amount` DECIMAL(10, 2) NOT NULL COMMENT '金额（必须大于0）',
+                              `record_date` DATE NOT NULL COMMENT '实际消费/入账日期（统计口径依据）',
+                              `remark` VARCHAR(200) DEFAULT '' COMMENT '消费备注',
+                              `source` TINYINT NOT NULL DEFAULT 0 COMMENT '录入来源：0-手动录入，1-固定模板生成，2-AI助手记账',
+                              `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+                              `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+                              PRIMARY KEY (`id`),
+                              KEY `idx_user_date_type` (`user_id`, `record_date`, `type`),
+                              KEY `idx_user_category` (`user_id`, `category_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='账单流水表';
+
+-- 4. 月度总预算表
+CREATE TABLE `biz_budget` (
+                              `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+                              `user_id` BIGINT UNSIGNED NOT NULL COMMENT '所属用户ID',
+                              `target_month` CHAR(7) NOT NULL COMMENT '目标月份，格式：YYYY-MM',
+                              `amount` DECIMAL(10, 2) NOT NULL COMMENT '月度预算总金额',
+                              `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+                              `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+                              PRIMARY KEY (`id`),
+                              UNIQUE KEY `uk_user_month` (`user_id`, `target_month`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='月度总预算表';
+
+-- 5. 周期性固定支出模板表
+CREATE TABLE `biz_recurring_template` (
+                                          `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+                                          `user_id` BIGINT UNSIGNED NOT NULL COMMENT '所属用户ID',
+                                          `category_id` BIGINT UNSIGNED NOT NULL COMMENT '关联支出分类ID',
+                                          `title` VARCHAR(50) NOT NULL COMMENT '固定支出名称（如：校园网月租、话费）',
+                                          `amount` DECIMAL(10, 2) NOT NULL COMMENT '固定金额',
+                                          `billing_day` TINYINT NOT NULL COMMENT '每月扣款日（1-31）',
+                                          `auto_generate` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '是否开启定时自动入账：0-仅手动触发，1-自动生成',
+                                          `last_generated_month` CHAR(7) DEFAULT NULL COMMENT '最近一次自动生成月份（YYYY-MM，用于定时任务幂等防重）',
+                                          `remark` VARCHAR(200) DEFAULT '' COMMENT '默认备注',
+                                          `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+                                          `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+                                          PRIMARY KEY (`id`),
+                                          KEY `idx_auto_day` (`auto_generate`, `billing_day`),
+                                          KEY `idx_user` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='周期性固定支出模板表';
+
+-- 6. AI 月度消费诊断报告存档表
+CREATE TABLE `biz_ai_report` (
+                                 `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+                                 `user_id` BIGINT UNSIGNED NOT NULL COMMENT '所属用户ID',
+                                 `target_month` CHAR(7) NOT NULL COMMENT '诊断月份，格式：YYYY-MM',
+                                 `content` TEXT NOT NULL COMMENT 'AI生成的Markdown格式诊断报告',
+                                 `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '生成时间',
+                                 PRIMARY KEY (`id`),
+                                 KEY `idx_user_month` (`user_id`, `target_month`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI月度消费诊断报告表';
+
+-- 初始化 13 项内置全覆盖分类
+INSERT INTO `biz_category` (`id`, `name`, `type`, `icon`, `color`, `sort_order`) VALUES
+                                                                                     (1,  '餐饮美食', 1, 'Utensils',      '#FF6B6B', 1),
+                                                                                     (2,  '零食饮料', 1, 'Coffee',        '#FFA94D', 2),
+                                                                                     (3,  '交通出行', 1, 'Bus',           '#4DABF7', 3),
+                                                                                     (4,  '学习资料', 1, 'BookOpen',      '#5C7CFA', 4),
+                                                                                     (5,  '生活日用', 1, 'ShoppingBag',   '#20C997', 5),
+                                                                                     (6,  '休闲娱乐', 1, 'Gamepad2',      '#9775FA', 6),
+                                                                                     (7,  '服饰美妆', 1, 'Shirt',         '#F06595', 7),
+                                                                                     (8,  '医疗健康', 1, 'HeartPulse',    '#FF8787', 8),
+                                                                                     (9,  '人情社交', 1, 'Users',         '#FCC419', 9),
+                                                                                     (10, '其他支出', 1, 'MoreHorizontal','#868E96', 10),
+                                                                                     (11, '生活费',   2, 'Wallet',        '#2B8A3E', 1),
+                                                                                     (12, '兼职奖学金',2, 'Award',        '#0CA678', 2),
+                                                                                     (13, '其他收入', 2, 'PlusCircle',    '#37B24D', 3);
