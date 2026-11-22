@@ -1,0 +1,50 @@
+/** POST /ai/chat 请求体 */
+export interface ChatPayload {
+  /** 前端生成的会话 UUID，用于多轮追问记忆 */
+  conversationId: string
+  message: string
+}
+
+/** SSE 文本增量帧 */
+export interface AiTextEvent {
+  type: 'text'
+  content: string
+}
+
+/** SSE 动作帧：出现时前端应静默刷新账单与看板 */
+export interface AiActionRefreshEvent {
+  type: 'action_refresh'
+  content: 'RECORD_CREATED'
+}
+
+export type AiStreamEvent = AiTextEvent | AiActionRefreshEvent
+
+/** 流式对话回调 */
+export interface AiStreamHandlers {
+  onEvent?: (event: AiStreamEvent) => void
+  /** 文本增量 */
+  onText?: (content: string) => void
+  /** 收到 action_refresh 时触发，用于静默刷新 */
+  onRefresh?: (content: AiActionRefreshEvent['content']) => void
+  onDone?: () => void
+  onError?: (error: Error) => void
+}
+
+/** 生成月度诊断报告入参 */
+export interface DiagnosisPayload {
+  /** YYYY-MM */
+  month: string
+  /** true 时强制重新生成 */
+  forceRefresh?: boolean
+}
+
+/** 月度消费诊断报告 */
+export interface DiagnosisReport {
+  reportId: number
+  /** YYYY-MM */
+  targetMonth: string
+  /** Markdown 文本 */
+  content: string
+  /** YYYY-MM-DD HH:mm:ss */
+  createdAt: string
+}

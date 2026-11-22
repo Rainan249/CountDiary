@@ -1,0 +1,56 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import * as echarts from 'echarts/core'
+import type { EChartsType } from 'echarts/core'
+import type { EChartsOption } from 'echarts'
+import { BarChart, LineChart, PieChart } from 'echarts/charts'
+import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
+import { CanvasRenderer } from 'echarts/renderers'
+
+echarts.use([BarChart, LineChart, PieChart, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer])
+
+const props = withDefaults(
+  defineProps<{
+    option: EChartsOption
+    empty?: boolean
+    height?: string
+  }>(),
+  {
+    empty: false,
+    height: '260px',
+  },
+)
+
+const container = ref<HTMLDivElement | null>(null)
+let chart: EChartsType | null = null
+let observer: ResizeObserver | null = null
+
+onMounted(() => {
+  if (!container.value) return
+  chart = echarts.init(container.value)
+  chart.setOption(props.option)
+  observer = new ResizeObserver(() => chart?.resize())
+  observer.observe(container.value)
+})
+
+watch(
+  () => props.option,
+  (option) => {
+    chart?.setOption(option, true)
+  },
+  { deep: true },
+)
+
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  chart?.dispose()
+  chart = null
+})
+</script>
+
+<template>
+  <div class="base-chart" :style="{ height }">
+    <div ref="container" class="base-chart-canvas"></div>
+    <div v-if="empty" class="chart-empty">暂无数据</div>
+  </div>
+</template>

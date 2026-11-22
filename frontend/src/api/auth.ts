@@ -1,0 +1,27 @@
+import type {
+  ChangePasswordPayload,
+  LoginPayload,
+  LoginResult,
+  RegisterPayload,
+  RegisterResult,
+  UserInfo,
+} from '@/types'
+import { request } from './request'
+
+export function register(payload: RegisterPayload): Promise<RegisterResult> {
+  return request<RegisterResult>({ url: '/auth/register', method: 'post', data: payload })
+}
+
+export function login(payload: LoginPayload): Promise<LoginResult> {
+  return request<LoginResult>({ url: '/auth/login', method: 'post', data: payload })
+}
+
+export function getMe(): Promise<UserInfo> {
+  return request<UserInfo>({ url: '/user/me', method: 'get' })
+}
+
+export function changePassword(payload: ChangePasswordPayload): Promise<null> {
+  return request<null>({ url: '/user/password', method: 'put', data: payload })
+}
+
+export const authApi = { register, login, getMe, changePassword }

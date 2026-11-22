@@ -1,0 +1,176 @@
+<script setup lang="ts">
+import { reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import type { FormInstance, FormRules } from 'element-plus'
+import { login, register } from '@/api'
+import { setToken } from '@/utils/token'
+
+const router = useRouter()
+const route = useRoute()
+const tab = ref<'login' | 'register'>('login')
+const loading = ref(false)
+const loginFormRef = ref<FormInstance>()
+const registerFormRef = ref<FormInstance>()
+
+const loginForm = reactive({
+  username: 'rainan',
+  password: 'Password123',
+})
+
+const registerForm = reactive({
+  username: '',
+  password: '',
+  nickname: '',
+})
+
+const loginRules: FormRules = {
+  username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+  password: [{ required: true, message: '请输入密码', trigger: 'blur' }],
+}
+
+const registerRules: FormRules = {
+  username: [
+    { required: true, message: '请输入用户名', trigger: 'blur' },
+    { pattern: /^[A-Za-z0-9_]{4,32}$/, message: '4-32 位字母、数字或下划线', trigger: 'blur' },
+  ],
+  password: [
+    { required: true, message: '请输入密码', trigger: 'blur' },
+    { min: 6, max: 20, message: '密码长度 6-20 位', trigger: 'blur' },
+  ],
+  nickname: [
+    { required: true, message: '请输入昵称', trigger: 'blur' },
+    { max: 32, message: '昵称最多 32 个字符', trigger: 'blur' },
+  ],
+}
+
+function redirectAfterLogin(): void {
+  const target = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
+  void router.push(target)
+}
+
+async function submitLogin(): Promise<void> {
+  const valid = await loginFormRef.value?.validate().catch(() => false)
+  if (!valid) return
+  loading.value = true
+  try {
+    const result = await login({ username: loginForm.username.trim(), password: loginForm.password })
+    setToken(result.token)
+    ElMessage.success(`欢迎回来，${result.nickname}`)
+    redirectAfterLogin()
+  } catch {
+    // 错误提示由全局响应拦截器统一弹出
+  } finally {
+    loading.value = false
+  }
+}
+
+async function submitRegister(): Promise<void> {
+  const valid = await registerFormRef.value?.validate().catch(() => false)
+  if (!valid) return
+  loading.value = true
+  try {
+    await register({
+      username: registerForm.username.trim(),
+      password: registerForm.password,
+      nickname: registerForm.nickname.trim(),
+    })
+    const result = await login({
+      username: registerForm.username.trim(),
+      password: registerForm.password,
+    })
+    setToken(result.token)
+    ElMessage.success('注册成功，已为你登录')
+    redirectAfterLogin()
+  } catch {
+    // 错误提示由全局响应拦截器统一弹出
+  } finally {
+    loading.value = false
+  }
+}
+</script>
+
+<template>
+  <div class="login-page">
+    <section class="login-visual">
+      <div class="brand light">
+        <div class="brand-mark">账</div>
+        <div class="brand-text">
+          <h1>校园账本</h1>
+          <p>Student Ledger</p>
+        </div>
+      </div>
+      <h2>把校园生活<br />记成一笔明白账</h2>
+      <p class="login-lead">
+        食堂、奶茶、校园网、室友聚餐——每一笔都自动进入月度复盘，预算快超支时提前提醒你。
+      </p>
+      <ul class="login-points">
+        <li>一句话 AI 记账，自动匹配 13 类校园消费</li>
+        <li>预算预警、零消费打卡与分类排行</li>
+        <li>月度诊断报告，告诉你钱花在了哪里</li>
+      </ul>
+      <p class="login-footnote">Mock 演示数据已就绪，无需后端即可体验完整读写。</p>
+    </section>
+
+    <section class="login-card">
+      <el-tabs v-model="tab" class="login-tabs">
+        <el-tab-pane label="登录" name="login">
+          <el-form
+            ref="loginFormRef"
+            :model="loginForm"
+            :rules="loginRules"
+            label-position="top"
+            @submit.prevent="submitLogin"
+          >
+            <el-form-item label="用户名" prop="username">
+              <el-input v-model="loginForm.username" size="large" placeholder="rainan" />
+            </el-form-item>
+            <el-form-item label="密码" prop="password">
+              <el-input
+                v-model="loginForm.password"
+                size="large"
+                type="password"
+                show-password
+                placeholder="Password123"
+                @keyup.enter="submitLogin"
+              />
+            </el-form-item>
+            <el-button type="primary" size="large" class="login-submit" :loading="loading" @click="submitLogin">
+              进入账本
+            </el-button>
+          </el-form>
+          <p class="demo-hint">演示账号：rainan / Password123</p>
+        </el-tab-pane>
+
+        <el-tab-pane label="注册" name="register">
+          <el-form
+            ref="registerFormRef"
+            :model="registerForm"
+            :rules="registerRules"
+            label-position="top"
+          >
+            <el-form-item label="用户名" prop="username">
+              <el-input v-model="registerForm.username" size="large" placeholder="4-32 位字母/数字/下划线" />
+            </el-form-item>
+            <el-form-item label="昵称" prop="nickname">
+              <el-input v-model="registerForm.nickname" size="large" placeholder="显示在账本里的名字" />
+            </el-form-item>
+            <el-form-item label="密码" prop="password">
+              <el-input
+                v-model="registerForm.password"
+                size="large"
+                type="password"
+                show-password
+                placeholder="6-20 位"
+              />
+            </el-form-item>
+            <el-button type="primary" size="large" class="login-submit" :loading="loading" @click="submitRegister">
+              注册并登录
+            </el-button>
+          </el-form>
+          <p class="demo-hint">新账号拥有独立账本，不会看到演示账号的数据。</p>
+        </el-tab-pane>
+      </el-tabs>
+    </section>
+  </div>
+</template>

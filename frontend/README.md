@@ -1,42 +1,68 @@
-# fronted
+# Student Ledger · Frontend
 
-This template should help get you started developing with Vue 3 in Vite.
+面向大学生的日常记账与 AI 消费复盘前端。当前已包含可直接使用的看板页面与浏览器内 Mock 后端，无需 Java 服务即可完整体验记账、预算、固定支出、统计图表和 AI 对话。
 
-## Recommended IDE Setup
+## 技术栈
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+Vue 3 (`<script setup lang="ts">`) · Vite · TypeScript · Pinia · Vue Router · Element Plus · ECharts · Axios
 
-## Recommended Browser Setup
-
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
-
-## Type Support for `.vue` Imports in TS
-
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
+## 启动
 
 ```sh
 npm install
+npm run dev      # http://localhost:5173
+npm run build    # vue-tsc 类型检查 + 生产构建
 ```
 
-### Compile and Hot-Reload for Development
+开发服务器已配置代理：`/api` → `http://localhost:8080`，联调真实后端时无需改前端代码。
 
-```sh
-npm run dev
+演示账号：`rainan` / `Password123`（默认自动登录；也可退出后在登录页切换或注册新账号）。
+
+## 页面
+
+- **看板**：月度收支 KPI、每日支出趋势、预算执行与预警、分类消耗环形图、消费日历、近 6 个月对比、账单流水、固定支出模板。
+- **账单**：按月份、收支类型、分类、备注筛选；新增 / 编辑 / 删除；导出 Excel。
+- **AI 助手**：抽屉式对话，支持一句话记账、查本月花销、问预算、查最近账单；记账成功后自动静默刷新看板。
+- **月度诊断**：生成 Markdown 消费诊断报告（健康度、分类 Top 5、消费节奏、行动建议）。
+- **登录 / 注册**：Mock 下真实走注册、登录与 JWT 存储流程。
+
+## 目录约定
+
+```
+src/
+├── types/       # docs/API.md 全量 DTO / VO 类型
+├── api/         # axios 封装与按模块接口（auth/categories/records/budgets/templates/analytics/ai）
+├── mock/        # 浏览器内 Mock 后端：路由、鉴权、持久化、SSE、xlsx 导出
+├── stores/      # Pinia 账本状态（月份、看板、账单、模板）
+├── components/  # 图表、账单表格、预算、AI 抽屉等
+├── views/       # DashboardView / LoginView
+├── router/      # 路由与登录守卫
+└── utils/       # token、日期、金额格式化、Markdown 渲染
 ```
 
-### Type-Check, Compile and Minify for Production
+## Mock 模式
 
-```sh
-npm run build
+- **默认开启**；数据保存在 `localStorage`（key `student_ledger:mock-db:v1`），跨刷新保留，跨月自动重新播种。
+- 数据覆盖最近 6 个月、约 340 笔校园消费流水、月度预算与固定支出模板；AI 对话逐字流式返回，记账后发送 `action_refresh`。
+- 重置演示数据：浏览器控制台执行 `localStorage.removeItem('student_ledger:mock-db:v1')` 后刷新。
+- 关闭 Mock 联调真实后端：在 `.env.local` 中设置 `VITE_USE_MOCK=false`。
+
+## 使用示例
+
+```ts
+import { recordApi, budgetApi, aiApi } from '@/api'
+
+const page = await recordApi.list({ page: 1, size: 10 })
+await budgetApi.set({ targetMonth: '2026-11', amount: 1500 })
+
+let answer = ''
+await aiApi.chat(
+  { conversationId: aiApi.createConversationId(), message: '中午食堂牛肉面16.5元' },
+  {
+    onText: (chunk) => { answer += chunk },
+    onRefresh: () => { /* 静默刷新账单与看板 */ },
+  },
+)
 ```
+
+错误提示与 401 跳转由 `App.vue` 注入 Element Plus 消息与路由；请求层默认会清理 token 并跳转 `/login`。

@@ -1,0 +1,141 @@
+import type { Category, RecordSource, RecordType } from '@/types'
+import { CATEGORY_SEED } from './category-data'
+import { DEMO_NICKNAME, DEMO_PASSWORD, DEMO_USER_ID, DEMO_USERNAME } from './constants'
+import { createSeedDb } from './seed'
+import { currentMonth } from './date'
+
+export interface MockUser {
+  id: number
+  username: string
+  password: string
+  nickname: string
+  /** YYYY-MM-DD HH:mm:ss */
+  createdAt: string
+}
+
+export interface StoredRecord {
+  id: number
+  userId: number
+  categoryId: number
+  type: RecordType
+  amount: number
+  /** YYYY-MM-DD */
+  recordDate: string
+  remark: string
+  source: RecordSource
+  /** YYYY-MM-DD HH:mm:ss */
+  createdAt: string
+}
+
+export interface StoredBudget {
+  id: number
+  userId: number
+  /** YYYY-MM */
+  targetMonth: string
+  amount: number
+}
+
+export interface StoredTemplate {
+  id: number
+  userId: number
+  categoryId: number
+  title: string
+  amount: number
+  billingDay: number
+  autoGenerate: 0 | 1
+  lastGeneratedMonth: string | null
+  remark: string
+}
+
+export interface StoredReport {
+  id: number
+  userId: number
+  /** YYYY-MM */
+  targetMonth: string
+  content: string
+  /** YYYY-MM-DD HH:mm:ss */
+  createdAt: string
+}
+
+export interface MockDb {
+  version: 1
+  /** 数据种子所属月份；跨月后自动重新播种，保证演示数据始终贴近“本月” */
+  seedMonth: string
+  categories: Category[]
+  users: MockUser[]
+  records: StoredRecord[]
+  budgets: StoredBudget[]
+  templates: StoredTemplate[]
+  reports: StoredReport[]
+  seq: {
+    user: number
+    record: number
+    budget: number
+    template: number
+    report: number
+  }
+}
+
+export { DEMO_USER_ID, DEMO_USERNAME, DEMO_PASSWORD, DEMO_NICKNAME }
+
+const STORAGE_KEY = 'student_ledger:mock-db:v1'
+let cache: MockDb | null = null
+
+function storage(): Storage | null {
+  try {
+    return typeof localStorage === 'undefined' ? null : localStorage
+  } catch {
+    return null
+  }
+}
+
+function load(): MockDb | null {
+  const raw = storage()?.getItem(STORAGE_KEY)
+  if (!raw) return null
+  try {
+    const parsed = JSON.parse(raw) as MockDb
+    if (parsed?.version !== 1 || !Array.isArray(parsed.records) || !Array.isArray(parsed.users)) {
+      return null
+    }
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+export function saveDb(): void {
+  if (!cache) return
+  try {
+    storage()?.setItem(STORAGE_KEY, JSON.stringify(cache))
+  } catch {
+    // 隐私模式 / 配额不足时退化为内存数据，接口仍可正常读写
+  }
+}
+
+/** 获取单例库；跨月或缺省时用相对今天的演示数据重新播种 */
+export function getDb(): MockDb {
+  if (cache) return cache
+  const stored = load()
+  if (stored && stored.seedMonth === currentMonth()) {
+    cache = stored
+    return cache
+  }
+  cache = createSeedDb(new Date())
+  saveDb()
+  return cache
+}
+
+export function resetDb(): void {
+  cache = createSeedDb(new Date())
+  saveDb()
+}
+
+export function nextId(kind: keyof MockDb['seq']): number {
+  const db = getDb()
+  db.seq[kind] += 1
+  return db.seq[kind]
+}
+
+export function findCategory(categoryId: number): Category | undefined {
+  return getDb().categories.find((item) => item.id === categoryId)
+}

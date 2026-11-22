@@ -1,0 +1,45 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { EChartsOption } from 'echarts'
+import BaseChart from './BaseChart.vue'
+import { useLedgerStore } from '@/stores/ledger'
+import { chartPalette } from '@/utils/palette'
+
+const store = useLedgerStore()
+
+const option = computed<EChartsOption>(() => {
+  const data = store.trend
+  return {
+    tooltip: { trigger: 'axis' },
+    grid: { left: 44, right: 18, top: 24, bottom: 28 },
+    xAxis: {
+      type: 'category',
+      data: data.map((item) => item.date.slice(5)),
+      boundaryGap: false,
+      axisTick: { show: false },
+      axisLine: { lineStyle: { color: chartPalette.axis } },
+      axisLabel: { color: chartPalette.muted },
+    },
+    yAxis: {
+      type: 'value',
+      splitLine: { lineStyle: { color: chartPalette.grid } },
+      axisLabel: { color: chartPalette.muted, formatter: (value: number) => `¥${value}` },
+    },
+    series: [
+      {
+        name: '支出',
+        type: 'line',
+        data: data.map((item) => item.amount),
+        smooth: true,
+        symbol: 'none',
+        lineStyle: { width: 2.5, color: chartPalette.accent },
+        areaStyle: { color: chartPalette.accentArea },
+      },
+    ],
+  }
+})
+</script>
+
+<template>
+  <BaseChart :option="option" :empty="store.trend.length === 0" height="258px" />
+</template>
