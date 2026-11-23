@@ -1,16 +1,17 @@
 /**
  * ECharts 无法解析 CSS 变量，图表颜色在此集中维护。
  * 与 src/assets/main.css 中的设计令牌保持同名对应：
- * 松墨 ink / 苔纸 canvas / 松绿 brand / 朱柿 accent / 蜜蜡 amber / 灰蓝 blue
+ * 墨紫 ink / 薰衣草 canvas / 品牌紫 brand / 暖橙 accent / 薄荷 income
  */
 export const chartPalette = {
-  ink: '#1c2f28',
-  muted: '#637169',
-  axis: '#dde4dc',
-  grid: '#eef2eb',
-  surface: '#fcfdf9',
-  brand: '#2a6552',
-  accent: '#b94b33',
-  accentArea: 'rgba(185, 75, 51, 0.12)',
-  amber: '#c8952f',
+  ink: '#1f1a30',
+  muted: '#8a829c',
+  axis: '#e2d9f3',
+  grid: '#f1ecfa',
+  surface: '#ffffff',
+  brand: '#6c3bf4',
+  accent: '#f2a03d',
+  accentArea: 'rgba(108, 59, 244, 0.10)',
+  income: '#23b26d',
+  amber: '#f2a03d',
 } as const

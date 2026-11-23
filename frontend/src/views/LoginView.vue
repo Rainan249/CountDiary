@@ -94,10 +94,22 @@ async function submitRegister(): Promise<void> {
   <div class="login-page">
     <section class="login-visual">
       <div class="brand light">
-        <div class="brand-mark">账</div>
+        <div class="brand-mark" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect x="4.5" y="3.5" width="15" height="17" rx="3.2" />
+            <path d="M8.5 8h7M8.5 12h7M8.5 16h4.5" />
+          </svg>
+        </div>
         <div class="brand-text">
-          <h1>校园账本</h1>
-          <p>Student Ledger</p>
+          <h1>记账小助手</h1>
+          <p>Ledger Assistant</p>
         </div>
       </div>
       <h2>把校园生活<br />记成一笔明白账</h2>

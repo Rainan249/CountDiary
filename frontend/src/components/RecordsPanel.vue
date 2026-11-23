@@ -221,8 +221,8 @@ function changePage(value: number): void {
         class="records-table"
         empty-text="本月还没有账单，点右上角“记一笔”开始"
       >
-      <el-table-column prop="recordDate" label="日期" width="112" />
-      <el-table-column label="分类" min-width="120">
+      <el-table-column prop="recordDate" label="日期" width="108" />
+      <el-table-column label="分类" min-width="100">
         <template #default="{ row }">
           <span class="category-cell">
             <span class="dot" :style="{ background: row.categoryColor }" />
@@ -230,26 +230,26 @@ function changePage(value: number): void {
           </span>
         </template>
       </el-table-column>
-      <el-table-column label="金额" width="120" align="right">
+      <el-table-column label="金额" width="96" align="right">
         <template #default="{ row }">
           <span :class="['money', row.type === 1 ? 'is-expense' : 'is-income']">
             {{ row.type === 1 ? '-' : '+' }}¥{{ formatMoney(row.amount) }}
           </span>
         </template>
       </el-table-column>
-      <el-table-column prop="remark" label="备注" min-width="160" show-overflow-tooltip>
+      <el-table-column prop="remark" label="备注" min-width="120" show-overflow-tooltip>
         <template #default="{ row }">
           <span :class="{ muted: !row.remark }">{{ row.remark || '—' }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="来源" width="82" align="center">
+      <el-table-column label="来源" width="68" align="center">
         <template #default="{ row }">
           <el-tag size="small" effect="plain" :type="SOURCE_TAG_TYPES[row.source as 0 | 1 | 2]">
             {{ SOURCE_LABELS[row.source as 0 | 1 | 2] }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="110" align="right">
+      <el-table-column label="操作" width="104" align="right">
         <template #default="{ row }">
           <el-button link type="primary" @click="openEdit(rowRecord(row))">编辑</el-button>
           <el-button link type="danger" @click="remove(rowRecord(row))">删除</el-button>

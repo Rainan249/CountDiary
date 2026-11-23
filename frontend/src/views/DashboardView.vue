@@ -33,40 +33,34 @@ const monthModel = computed({
   },
 })
 
-const kpis = computed(() => [
-  {
-    key: 'expense',
-    icon: '支',
-    label: '本月支出',
-    value: `¥${formatMoney(store.overview?.totalExpense)}`,
-    hint: `${store.overview?.expenseCount ?? 0} 笔消费`,
-    tone: 'expense',
-  },
-  {
-    key: 'income',
-    icon: '收',
-    label: '本月收入',
-    value: `¥${formatMoney(store.overview?.totalIncome)}`,
-    hint: `${store.overview?.incomeCount ?? 0} 笔入账`,
-    tone: 'income',
-  },
-  {
-    key: 'balance',
-    icon: '余',
-    label: '本月结余',
-    value: `¥${formatMoney(store.overview?.balance)}`,
-    hint: (store.overview?.balance ?? 0) >= 0 ? '收支为正，继续保持' : '支出超过收入',
-    tone: 'balance',
-  },
-  {
-    key: 'zero',
-    icon: '零',
-    label: '零消费日',
-    value: `${store.heatmap?.zeroExpenseDays ?? 0} 天`,
-    hint: '本月自控打卡',
-    tone: 'zero',
-  },
-])
+const nickname = computed(() => store.me?.nickname ?? '同学')
+
+const kpis = computed(() => {
+  const balance = store.overview?.balance ?? 0
+  return [
+    {
+      key: 'balance',
+      label: '剩余结余',
+      value: `¥${formatMoney(balance)}`,
+      hint: balance >= 0 ? '收支为正，继续保持' : '支出超过收入',
+      tone: 'balance',
+    },
+    {
+      key: 'expense',
+      label: '本月支出',
+      value: `¥${formatMoney(store.overview?.totalExpense)}`,
+      hint: `${store.overview?.expenseCount ?? 0} 笔消费`,
+      tone: 'expense',
+    },
+    {
+      key: 'income',
+      label: '本月收入',
+      value: `¥${formatMoney(store.overview?.totalIncome)}`,
+      hint: `${store.overview?.incomeCount ?? 0} 笔入账`,
+      tone: 'income',
+    },
+  ]
+})
 
 async function refresh(): Promise<void> {
   refreshing.value = true
@@ -92,10 +86,21 @@ function onUserCommand(command: string): void {
   <div v-loading="store.loading" class="app-shell">
     <header class="app-header">
       <div class="brand">
-        <div class="brand-mark">账</div>
+        <div class="brand-mark" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect x="4.5" y="3.5" width="15" height="17" rx="3.2" />
+            <path d="M8.5 8h7M8.5 12h7M8.5 16h4.5" />
+          </svg>
+        </div>
         <div class="brand-text">
-          <h1>校园账本</h1>
-          <p>每一笔都算数</p>
+          <h1>记账小助手</h1>
         </div>
       </div>
 
@@ -108,13 +113,11 @@ function onUserCommand(command: string): void {
           :clearable="false"
           class="month-picker"
         />
-        <el-button :loading="refreshing" @click="refresh">刷新</el-button>
-        <el-button class="ai-action" @click="aiOpen = true">AI 记账</el-button>
-        <el-button type="primary" plain @click="diagnosisOpen = true">月度诊断</el-button>
+        <el-button class="ghost-action" :loading="refreshing" @click="refresh">刷新</el-button>
         <el-dropdown @command="onUserCommand">
           <span class="user-chip">
-            <span class="user-avatar">{{ (store.me?.nickname ?? '同学').slice(0, 1) }}</span>
-            {{ store.me?.nickname ?? '同学' }}
+            <span class="user-avatar">{{ nickname.slice(0, 1) }}</span>
+            {{ nickname }}
           </span>
           <template #dropdown>
             <el-dropdown-menu>
@@ -126,15 +129,35 @@ function onUserCommand(command: string): void {
     </header>
 
     <main class="dashboard">
-      <section class="kpi-grid">
-        <article v-for="kpi in kpis" :key="kpi.key" :class="['kpi-card', `tone-${kpi.tone}`]">
-          <div class="kpi-icon">{{ kpi.icon }}</div>
-          <div class="kpi-body">
-            <p class="kpi-label">{{ kpi.label }}</p>
-            <p class="kpi-value">{{ kpi.value }}</p>
-            <p class="kpi-hint">{{ kpi.hint }}</p>
+      <section class="page-intro">
+        <div>
+          <h1>你好，{{ nickname }}</h1>
+          <p>今天每笔账都要记？本月已打卡 {{ store.heatmap?.zeroExpenseDays ?? 0 }} 个零消费日</p>
+        </div>
+        <div class="intro-actions">
+          <el-button class="soft-action" @click="diagnosisOpen = true">月度诊断</el-button>
+          <el-button class="ai-action" @click="aiOpen = true">AI 记账</el-button>
+        </div>
+      </section>
+
+      <section class="overview">
+        <header class="section-head">
+          <div>
+            <h2>现款概览</h2>
+            <p>看看本月钱的流动方向</p>
           </div>
-        </article>
+        </header>
+        <div class="overview-strip">
+          <article
+            v-for="kpi in kpis"
+            :key="kpi.key"
+            :class="['overview-tile', `tone-${kpi.tone}`]"
+          >
+            <p class="overview-label">{{ kpi.label }}</p>
+            <p class="overview-value">{{ kpi.value }}</p>
+            <p class="overview-hint">{{ kpi.hint }}</p>
+          </article>
+        </div>
       </section>
 
       <section class="dashboard-grid">
