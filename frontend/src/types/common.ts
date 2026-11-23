@@ -1,6 +1,9 @@
 /** 收支类型：1-支出，2-收入 */
 export type RecordType = 1 | 2
 
+/** 账单快捷时间范围 */
+export type RecordRange = 'today' | 'week' | 'month' | 'year' | 'all'
+
 /** 账单来源：0-手动录入，1-固定模板生成，2-AI助手记账 */
 export type RecordSource = 0 | 1 | 2
 

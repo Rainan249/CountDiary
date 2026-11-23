@@ -21,6 +21,10 @@ const props = withDefaults(
   },
 )
 
+const emit = defineEmits<{
+  'chart-click': [payload: { dataIndex?: number; name?: string; seriesName?: string }]
+}>()
+
 const container = ref<HTMLDivElement | null>(null)
 let chart: EChartsType | null = null
 let observer: ResizeObserver | null = null
@@ -29,6 +33,13 @@ onMounted(() => {
   if (!container.value) return
   chart = echarts.init(container.value)
   chart.setOption(props.option)
+  chart.on('click', (params) => {
+    emit('chart-click', {
+      dataIndex: typeof params.dataIndex === 'number' ? params.dataIndex : undefined,
+      name: typeof params.name === 'string' ? params.name : undefined,
+      seriesName: typeof params.seriesName === 'string' ? params.seriesName : undefined,
+    })
+  })
   observer = new ResizeObserver(() => chart?.resize())
   observer.observe(container.value)
 })

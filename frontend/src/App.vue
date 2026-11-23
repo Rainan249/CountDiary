@@ -5,8 +5,9 @@ import { setErrorNotifier, setUnauthorizedHandler } from '@/api'
 
 const router = useRouter()
 
-setErrorNotifier((message) => {
-  ElMessage.error(message)
+setErrorNotifier((message, code) => {
+  if (code === 403) ElMessage.warning(message)
+  else ElMessage.error(message)
 })
 
 setUnauthorizedHandler(() => {

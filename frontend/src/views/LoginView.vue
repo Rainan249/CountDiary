@@ -92,8 +92,8 @@ async function submitRegister(): Promise<void> {
 
 <template>
   <div class="login-page">
-    <section class="login-visual">
-      <div class="brand light">
+    <section class="login-intro">
+      <div class="brand">
         <div class="brand-mark" aria-hidden="true">
           <svg
             viewBox="0 0 24 24"
@@ -109,9 +109,11 @@ async function submitRegister(): Promise<void> {
         </div>
         <div class="brand-text">
           <h1>记账小助手</h1>
-          <p>Ledger Assistant</p>
+          <p>Student Ledger</p>
         </div>
       </div>
+
+      <span class="login-badge">AI 记账 · 月度复盘</span>
       <h2>把校园生活<br />记成一笔明白账</h2>
       <p class="login-lead">
         食堂、奶茶、校园网、室友聚餐——每一笔都自动进入月度复盘，预算快超支时提前提醒你。
@@ -121,68 +123,75 @@ async function submitRegister(): Promise<void> {
         <li>预算预警、零消费打卡与分类排行</li>
         <li>月度诊断报告，告诉你钱花在了哪里</li>
       </ul>
-      <p class="login-footnote">Mock 演示数据已就绪，无需后端即可体验完整读写。</p>
+      <p class="login-footnote">演示数据已就绪，无需后端即可体验完整读写。</p>
     </section>
 
-    <section class="login-card">
-      <el-tabs v-model="tab" class="login-tabs">
-        <el-tab-pane label="登录" name="login">
-          <el-form
-            ref="loginFormRef"
-            :model="loginForm"
-            :rules="loginRules"
-            label-position="top"
-            @submit.prevent="submitLogin"
-          >
-            <el-form-item label="用户名" prop="username">
-              <el-input v-model="loginForm.username" size="large" placeholder="rainan" />
-            </el-form-item>
-            <el-form-item label="密码" prop="password">
-              <el-input
-                v-model="loginForm.password"
-                size="large"
-                type="password"
-                show-password
-                placeholder="Password123"
-                @keyup.enter="submitLogin"
-              />
-            </el-form-item>
-            <el-button type="primary" size="large" class="login-submit" :loading="loading" @click="submitLogin">
-              进入账本
-            </el-button>
-          </el-form>
-          <p class="demo-hint">演示账号：rainan / Password123</p>
-        </el-tab-pane>
+    <section class="login-form-side">
+      <div class="login-card">
+        <div class="login-card-head">
+          <h3>进入你的账本</h3>
+          <p>登录后即可查看复盘看板与账单流水</p>
+        </div>
 
-        <el-tab-pane label="注册" name="register">
-          <el-form
-            ref="registerFormRef"
-            :model="registerForm"
-            :rules="registerRules"
-            label-position="top"
-          >
-            <el-form-item label="用户名" prop="username">
-              <el-input v-model="registerForm.username" size="large" placeholder="4-32 位字母/数字/下划线" />
-            </el-form-item>
-            <el-form-item label="昵称" prop="nickname">
-              <el-input v-model="registerForm.nickname" size="large" placeholder="显示在账本里的名字" />
-            </el-form-item>
-            <el-form-item label="密码" prop="password">
-              <el-input
-                v-model="registerForm.password"
-                size="large"
-                type="password"
-                show-password
-                placeholder="6-20 位"
-              />
-            </el-form-item>
-            <el-button type="primary" size="large" class="login-submit" :loading="loading" @click="submitRegister">
-              注册并登录
-            </el-button>
-          </el-form>
-          <p class="demo-hint">新账号拥有独立账本，不会看到演示账号的数据。</p>
-        </el-tab-pane>
-      </el-tabs>
+        <el-tabs v-model="tab" class="login-tabs">
+          <el-tab-pane label="登录" name="login">
+            <el-form
+              ref="loginFormRef"
+              :model="loginForm"
+              :rules="loginRules"
+              label-position="top"
+              @submit.prevent="submitLogin"
+            >
+              <el-form-item label="用户名" prop="username">
+                <el-input v-model="loginForm.username" size="large" placeholder="rainan" />
+              </el-form-item>
+              <el-form-item label="密码" prop="password">
+                <el-input
+                  v-model="loginForm.password"
+                  size="large"
+                  type="password"
+                  show-password
+                  placeholder="Password123"
+                  @keyup.enter="submitLogin"
+                />
+              </el-form-item>
+              <el-button type="primary" size="large" class="login-submit" :loading="loading" @click="submitLogin">
+                进入账本
+              </el-button>
+            </el-form>
+            <p class="demo-hint">演示账号：rainan / Password123</p>
+          </el-tab-pane>
+
+          <el-tab-pane label="注册" name="register">
+            <el-form
+              ref="registerFormRef"
+              :model="registerForm"
+              :rules="registerRules"
+              label-position="top"
+            >
+              <el-form-item label="用户名" prop="username">
+                <el-input v-model="registerForm.username" size="large" placeholder="4-32 位字母/数字/下划线" />
+              </el-form-item>
+              <el-form-item label="昵称" prop="nickname">
+                <el-input v-model="registerForm.nickname" size="large" placeholder="显示在账本里的名字" />
+              </el-form-item>
+              <el-form-item label="密码" prop="password">
+                <el-input
+                  v-model="registerForm.password"
+                  size="large"
+                  type="password"
+                  show-password
+                  placeholder="6-20 位"
+                />
+              </el-form-item>
+              <el-button type="primary" size="large" class="login-submit" :loading="loading" @click="submitRegister">
+                注册并登录
+              </el-button>
+            </el-form>
+            <p class="demo-hint">新账号拥有独立账本，不会看到演示账号的数据。</p>
+          </el-tab-pane>
+        </el-tabs>
+      </div>
     </section>
   </div>
 </template>

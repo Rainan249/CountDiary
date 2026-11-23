@@ -13,6 +13,7 @@ import * as categories from './categories'
 import * as records from './records'
 import * as templates from './templates'
 import { diagnose, latestDiagnosis, streamChat } from './ai'
+import { fetchModels, getAiConfig, saveAiConfig } from './ai-config'
 
 interface MockRoute {
   method: MockMethod
@@ -46,6 +47,9 @@ const routes: MockRoute[] = [
   { method: 'GET', pattern: /^\/analytics\/monthly-comparison$/, handler: analytics.monthlyComparison },
   { method: 'POST', pattern: /^\/ai\/diagnosis$/, handler: diagnose },
   { method: 'GET', pattern: /^\/ai\/diagnosis\/latest$/, handler: latestDiagnosis },
+  { method: 'GET', pattern: /^\/ai\/config$/, handler: getAiConfig },
+  { method: 'PUT', pattern: /^\/ai\/config$/, handler: saveAiConfig },
+  { method: 'POST', pattern: /^\/ai\/models$/, handler: fetchModels },
 ]
 
 /** 从 axios 配置还原 mock 请求；baseURL + url 已经过 axios 合并 */

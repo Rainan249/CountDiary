@@ -28,6 +28,24 @@ export function exportRecords(params: RecordExportQuery = {}): Promise<{ blob: B
   return requestBlob({ url: '/records/export', method: 'get', params })
 }
 
+/** 拉取筛选条件下的全部账单（自动翻页，供预览与周期汇总使用） */
+export async function listAllRecords(params: RecordExportQuery = {}): Promise<RecordItem[]> {
+  const size = 100
+  const firstPage = await listRecords({ ...params, page: 1, size })
+  let list = firstPage.list
+  const pageSize = firstPage.size || size
+  const pageCount = Math.ceil(firstPage.total / pageSize)
+  if (pageCount > 1) {
+    const rest = await Promise.all(
+      Array.from({ length: pageCount - 1 }, (_, index) =>
+        listRecords({ ...params, page: index + 2, size: pageSize }),
+      ),
+    )
+    for (const page of rest) list = list.concat(page.list)
+  }
+  return list
+}
+
 /** 触发浏览器下载，文件名优先使用 Content-Disposition */
 export async function downloadRecordsExcel(params: RecordExportQuery = {}): Promise<void> {
   const { blob, filename } = await exportRecords(params)
@@ -41,6 +59,7 @@ export async function downloadRecordsExcel(params: RecordExportQuery = {}): Prom
 
 export const recordApi = {
   list: listRecords,
+  listAll: listAllRecords,
   create: createRecord,
   update: updateRecord,
   remove: deleteRecord,

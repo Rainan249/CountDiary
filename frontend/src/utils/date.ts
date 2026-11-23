@@ -2,14 +2,32 @@ export function pad2(value: number): string {
   return String(value).padStart(2, '0')
 }
 
+export function formatDate(date: Date): string {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
+}
+
 export function todayStr(): string {
-  const now = new Date()
-  return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`
+  return formatDate(new Date())
 }
 
 export function currentMonth(): string {
   const now = new Date()
   return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}`
+}
+
+/** 自然周：周一至周日 */
+export function weekRange(reference = new Date()): { startDate: string; endDate: string } {
+  const base = new Date(reference.getFullYear(), reference.getMonth(), reference.getDate())
+  const offset = (base.getDay() + 6) % 7
+  const start = new Date(base.getFullYear(), base.getMonth(), base.getDate() - offset)
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6)
+  return { startDate: formatDate(start), endDate: formatDate(end) }
+}
+
+/** 当前自然年：1 月 1 日至 12 月 31 日 */
+export function yearRange(reference = new Date()): { startDate: string; endDate: string } {
+  const year = reference.getFullYear()
+  return { startDate: `${year}-01-01`, endDate: `${year}-12-31` }
 }
 
 export function monthRange(month: string): { startDate: string; endDate: string } {

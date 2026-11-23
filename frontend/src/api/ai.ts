@@ -1,9 +1,12 @@
 import type {
+  AiConfig,
+  AiConfigSaveDTO,
   AiStreamEvent,
   AiStreamHandlers,
   ChatPayload,
   DiagnosisPayload,
   DiagnosisReport,
+  FetchModelsDTO,
 } from '@/types'
 import { getToken } from '@/utils/token'
 import { streamChat as mockStreamChat } from '@/mock/ai'
@@ -14,7 +17,11 @@ export function createConversationId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID()
   }
-  return `conv-${Date.now()}-${Math.random().toString(16).slice(2)}`
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+    const value = Math.floor(Math.random() * 16)
+    const digit = char === 'x' ? value : (value & 0x3) | 0x8
+    return digit.toString(16)
+  })
 }
 
 function toStreamEvent(value: unknown): AiStreamEvent | null {
@@ -138,9 +145,24 @@ export function latestDiagnosis(month: string): Promise<DiagnosisReport | null> 
   return request<DiagnosisReport | null>({ url: '/ai/diagnosis/latest', method: 'get', params: { month } })
 }
 
+export function getAiConfig(): Promise<AiConfig> {
+  return request<AiConfig>({ url: '/ai/config', method: 'get' })
+}
+
+export function saveAiConfig(payload: AiConfigSaveDTO): Promise<null> {
+  return request<null>({ url: '/ai/config', method: 'put', data: payload })
+}
+
+export function fetchAvailableModels(payload: FetchModelsDTO): Promise<string[]> {
+  return request<string[]>({ url: '/ai/models', method: 'post', data: payload })
+}
+
 export const aiApi = {
   chat,
   diagnose,
   latestDiagnosis,
+  getAiConfig,
+  saveAiConfig,
+  fetchAvailableModels,
   createConversationId,
 }

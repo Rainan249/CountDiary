@@ -48,3 +48,28 @@ export interface DiagnosisReport {
   /** YYYY-MM-DD HH:mm:ss */
   createdAt: string
 }
+
+/** 当前用户 AI 模型配置 */
+export interface AiConfig {
+  /** OpenAI 兼容接口地址 */
+  baseUrl: string
+  /** 已保存时返回脱敏密钥，如 sk-****89ab */
+  apiKey: string
+  hasApiKey: boolean
+  modelName: string
+}
+
+/** 保存 AI 模型配置入参 */
+export interface AiConfigSaveDTO {
+  baseUrl: string
+  /** 包含 **** 时表示沿用原密钥 */
+  apiKey: string
+  modelName: string
+}
+
+/** 拉取可用模型入参 */
+export interface FetchModelsDTO {
+  baseUrl: string
+  /** 包含 **** 时后端使用已存密钥 */
+  apiKey: string
+}

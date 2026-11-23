@@ -1,4 +1,4 @@
-export type { RecordType, RecordSource, Result, PageResult, IdResult, PageQuery } from './common'
+export type { RecordType, RecordRange, RecordSource, Result, PageResult, IdResult, PageQuery } from './common'
 export type {
   RegisterPayload,
   RegisterResult,
@@ -34,4 +34,7 @@ export type {
   AiStreamHandlers,
   DiagnosisPayload,
   DiagnosisReport,
+  AiConfig,
+  AiConfigSaveDTO,
+  FetchModelsDTO,
 } from './ai'

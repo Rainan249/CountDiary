@@ -5,6 +5,7 @@ export { categoryApi, listCategories } from './categories'
 export {
   recordApi,
   listRecords,
+  listAllRecords,
   createRecord,
   updateRecord,
   deleteRecord,
@@ -28,4 +29,13 @@ export {
   getDailyTrend,
   getMonthlyComparison,
 } from './analytics'
-export { aiApi, chat, diagnose, latestDiagnosis, createConversationId } from './ai'
+export {
+  aiApi,
+  chat,
+  diagnose,
+  latestDiagnosis,
+  getAiConfig,
+  saveAiConfig,
+  fetchAvailableModels,
+  createConversationId,
+} from './ai'

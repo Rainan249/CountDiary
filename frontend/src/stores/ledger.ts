@@ -9,6 +9,7 @@ import type {
   MonthlyOverview,
   RecurringTemplate,
   RecordItem,
+  RecordRange,
   RecordType,
   UserInfo,
   BudgetOverview,
@@ -21,7 +22,7 @@ import {
   recordApi,
   templateApi,
 } from '@/api'
-import { currentMonth, monthRange } from '@/utils/date'
+import { currentMonth, monthRange, todayStr, weekRange, yearRange } from '@/utils/date'
 
 export const useLedgerStore = defineStore('ledger', () => {
   const me = ref<UserInfo | null>(null)
@@ -42,10 +43,16 @@ export const useLedgerStore = defineStore('ledger', () => {
     type?: RecordType
     categoryId?: number
     keyword: string
+    date?: string
+    range?: RecordRange
   }>({ keyword: '' })
+  const recordSummary = ref({ expense: 0, income: 0, balance: 0 })
+  const summaryLoading = ref(false)
   const loading = ref(false)
   const recordsLoading = ref(false)
   const templatesLoading = ref(false)
+  let summarySeq = 0
+  let recordsSeq = 0
 
   const expenseCategories = computed(() => categories.value.filter((item) => item.type === 1))
   const incomeCategories = computed(() => categories.value.filter((item) => item.type === 2))
@@ -68,10 +75,87 @@ export const useLedgerStore = defineStore('ledger', () => {
     comparison.value = comparisonData
   }
 
+  function resolvePeriod(): {
+    mode: 'today' | 'week' | 'month' | 'year' | 'all' | 'date' | 'custom-month'
+    label: string
+    startDate?: string
+    endDate?: string
+  } {
+    if (filters.date) {
+      return {
+        mode: 'date',
+        label: '指定日期',
+        startDate: filters.date,
+        endDate: filters.date,
+      }
+    }
+    if (filters.range === 'today') {
+      const today = todayStr()
+      return { mode: 'today', label: '本日', startDate: today, endDate: today }
+    }
+    if (filters.range === 'week') {
+      return { mode: 'week', label: '本周', ...weekRange() }
+    }
+    if (filters.range === 'month') {
+      return { mode: 'month', label: '本月', ...monthRange(month.value) }
+    }
+    if (filters.range === 'year') {
+      return { mode: 'year', label: '本年', ...yearRange() }
+    }
+    if (filters.range === 'all') {
+      return { mode: 'all', label: '全部' }
+    }
+    return { mode: 'custom-month', label: '按月', ...monthRange(month.value) }
+  }
+
+  const recordPeriod = computed(resolvePeriod)
+
+  function recordRange(): { startDate?: string; endDate?: string } {
+    const period = recordPeriod.value
+    return { startDate: period.startDate, endDate: period.endDate }
+  }
+
+  async function loadRecordSummary(): Promise<void> {
+    const seq = ++summarySeq
+    const range = recordRange()
+    summaryLoading.value = true
+    try {
+      const list = await recordApi.listAll({
+        startDate: range.startDate,
+        endDate: range.endDate,
+        type: filters.type || undefined,
+        categoryId: filters.categoryId || undefined,
+        keyword: filters.keyword.trim() || undefined,
+      })
+      if (seq !== summarySeq) return
+      let expense = 0
+      let income = 0
+      for (const record of list) {
+        if (record.type === 1) expense += record.amount
+        else income += record.amount
+      }
+      recordSummary.value = {
+        expense: Number(expense.toFixed(2)),
+        income: Number(income.toFixed(2)),
+        balance: Number((income - expense).toFixed(2)),
+      }
+    } catch {
+      if (seq === summarySeq) {
+        recordSummary.value = { expense: 0, income: 0, balance: 0 }
+      }
+    } finally {
+      if (seq === summarySeq) summaryLoading.value = false
+    }
+  }
+
   async function loadRecords(): Promise<void> {
+    const seq = ++recordsSeq
     recordsLoading.value = true
     try {
-      const range = monthRange(month.value)
+      const range = recordRange()
+      if (page.value === 1) {
+        void loadRecordSummary().catch(() => undefined)
+      }
       const result = await recordApi.list({
         page: page.value,
         size: size.value,
@@ -81,10 +165,11 @@ export const useLedgerStore = defineStore('ledger', () => {
         categoryId: filters.categoryId || undefined,
         keyword: filters.keyword.trim() || undefined,
       })
+      if (seq !== recordsSeq) return
       records.value = result.list
       recordTotal.value = result.total
     } finally {
-      recordsLoading.value = false
+      if (seq === recordsSeq) recordsLoading.value = false
     }
   }
 
@@ -125,6 +210,8 @@ export const useLedgerStore = defineStore('ledger', () => {
     filters.type = undefined
     filters.categoryId = undefined
     filters.keyword = ''
+    filters.date = undefined
+    filters.range = undefined
     await searchRecords()
   }
 
@@ -134,11 +221,20 @@ export const useLedgerStore = defineStore('ledger', () => {
   }
 
   async function refreshAll(): Promise<void> {
-    await Promise.all([refreshDashboard(), loadRecords(), loadTemplates()])
+    await Promise.all([
+      refreshDashboard(),
+      loadRecords(),
+      loadTemplates(),
+      page.value === 1 ? Promise.resolve() : loadRecordSummary(),
+    ])
   }
 
   async function silentRefresh(): Promise<void> {
-    await Promise.all([refreshDashboard(), loadRecords()])
+    await Promise.all([
+      refreshDashboard(),
+      loadRecords(),
+      page.value === 1 ? Promise.resolve() : loadRecordSummary(),
+    ])
   }
 
   async function saveBudget(amount: number): Promise<void> {
@@ -147,7 +243,7 @@ export const useLedgerStore = defineStore('ledger', () => {
   }
 
   async function exportRecords(): Promise<void> {
-    const range = monthRange(month.value)
+    const range = recordRange()
     await recordApi.download({
       startDate: range.startDate,
       endDate: range.endDate,
@@ -180,6 +276,9 @@ export const useLedgerStore = defineStore('ledger', () => {
     templates,
     records,
     recordTotal,
+    recordPeriod,
+    recordSummary,
+    summaryLoading,
     page,
     size,
     filters,

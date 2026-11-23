@@ -116,7 +116,7 @@ export function listRecords(request: MockRequest): MockResponse {
   const pageRaw = Number(request.query.get('page') ?? 1)
   const sizeRaw = Number(request.query.get('size') ?? 10)
   const page = Number.isFinite(pageRaw) && pageRaw > 0 ? Math.floor(pageRaw) : 1
-  const size = Number.isFinite(sizeRaw) && sizeRaw > 0 ? Math.min(100, Math.floor(sizeRaw)) : 10
+  const size = Number.isFinite(sizeRaw) && sizeRaw > 0 ? Math.floor(sizeRaw) : 10
 
   const matched = filterRecords(request.userId, filters)
   const start = (page - 1) * size

@@ -11,6 +11,8 @@ interface ChatMessage {
 }
 
 const visible = defineModel<boolean>({ default: false })
+const props = defineProps<{ modelName?: string }>()
+const emit = defineEmits<{ 'open-config': [] }>()
 const store = useLedgerStore()
 const scrollRef = ref<HTMLDivElement | null>(null)
 const input = ref('')
@@ -108,8 +110,19 @@ function sendSuggestion(text: string): void {
   <el-drawer v-model="visible" size="420px" :with-header="false" class="ai-drawer">
     <div class="ai-shell">
       <header class="ai-head">
-        <div>
-          <h3>AI 记账助手</h3>
+        <div class="ai-head-main">
+          <div class="ai-head-title">
+            <h3>AI 财务管家</h3>
+            <button
+              type="button"
+              class="ai-model-badge"
+              :title="`当前模型：${props.modelName || '未配置'}，点击配置`"
+              @click="emit('open-config')"
+            >
+              <span class="ai-model-dot" aria-hidden="true" />
+              <span class="ai-model-name">{{ props.modelName || '未配置' }}</span>
+            </button>
+          </div>
           <p class="muted small">一句话记账、查账、问预算</p>
         </div>
         <el-button link type="primary" @click="resetConversation">新对话</el-button>

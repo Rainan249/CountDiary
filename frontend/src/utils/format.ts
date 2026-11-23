@@ -15,12 +15,6 @@ export const SOURCE_LABELS: Record<RecordSource, string> = {
   2: 'AI',
 }
 
-export const SOURCE_TAG_TYPES: Record<RecordSource, 'primary' | 'warning' | 'success'> = {
-  0: 'primary',
-  1: 'warning',
-  2: 'success',
-}
-
 export const ALERT_LABELS = {
   NONE: '未设置',
   NORMAL: '正常',
