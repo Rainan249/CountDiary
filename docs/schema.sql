@@ -18,7 +18,7 @@ CREATE TABLE `biz_category` (
                                 `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
                                 `name` VARCHAR(20) NOT NULL COMMENT '分类名称',
                                 `type` TINYINT NOT NULL COMMENT '收支类型：1-支出，2-收入',
-                                `icon` VARCHAR(50) NOT NULL COMMENT '前端图标标识（如 Lucide/ElementPlus 图标名）',
+                                `icon` VARCHAR(50) NOT NULL COMMENT '前端图标标识（Lucide图标名）',
                                 `color` VARCHAR(16) NOT NULL COMMENT '图表展示十六进制色值',
                                 `sort_order` INT NOT NULL DEFAULT 0 COMMENT '排序权重（升序）',
                                 PRIMARY KEY (`id`),
@@ -82,6 +82,19 @@ CREATE TABLE `biz_ai_report` (
                                  PRIMARY KEY (`id`),
                                  KEY `idx_user_month` (`user_id`, `target_month`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI月度消费诊断报告表';
+
+-- 7. 用户自定义 AI 模型配置表（BYOK）
+CREATE TABLE `biz_ai_config` (
+                                 `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+                                 `user_id` BIGINT UNSIGNED NOT NULL COMMENT '所属用户ID',
+                                 `base_url` VARCHAR(255) NOT NULL DEFAULT 'https://api.deepseek.com/v1' COMMENT 'OpenAI兼容接口地址',
+                                 `api_key` VARCHAR(255) NOT NULL DEFAULT '' COMMENT 'API密钥',
+                                 `model_name` VARCHAR(100) NOT NULL DEFAULT 'deepseek-chat' COMMENT '选定的模型标识',
+                                 `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+                                 `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+                                 PRIMARY KEY (`id`),
+                                 UNIQUE KEY `uk_user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户AI模型配置表';
 
 -- 初始化 13 项内置全覆盖分类
 INSERT INTO `biz_category` (`id`, `name`, `type`, `icon`, `color`, `sort_order`) VALUES

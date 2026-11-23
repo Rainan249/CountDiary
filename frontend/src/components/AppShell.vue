@@ -1,0 +1,377 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import type { AiConfig } from '@/types'
+import { getAiConfig } from '@/api'
+import { useLedgerStore } from '@/stores/ledger'
+import { clearToken } from '@/utils/token'
+import { todayStr } from '@/utils/date'
+import AiChatDrawer from '@/components/AiChatDrawer.vue'
+import AiConfigDialog from '@/components/AiConfigDialog.vue'
+import RecordFormDialog from '@/components/RecordFormDialog.vue'
+import BudgetDialog from '@/components/BudgetDialog.vue'
+import AccountDialog from '@/components/AccountDialog.vue'
+
+const store = useLedgerStore()
+const route = useRoute()
+const router = useRouter()
+const aiOpen = ref(false)
+const aiConfigOpen = ref(false)
+const aiConfig = ref<AiConfig | null>(null)
+const recordOpen = ref(false)
+const settingsOpen = ref(false)
+const budgetOpen = ref(false)
+const accountOpen = ref(false)
+const refreshing = ref(false)
+const isCompact = ref(false)
+
+let compactQuery: MediaQueryList | null = null
+
+function syncCompact(): void {
+  isCompact.value = compactQuery?.matches ?? false
+}
+
+async function loadAiConfig(): Promise<void> {
+  try {
+    aiConfig.value = await getAiConfig()
+  } catch {
+    // 错误提示由全局响应拦截器统一弹出
+  }
+}
+
+onMounted(() => {
+  void store.bootstrap().catch(() => undefined)
+  void loadAiConfig()
+  compactQuery = window.matchMedia('(max-width: 720px)')
+  syncCompact()
+  compactQuery.addEventListener('change', syncCompact)
+})
+
+onBeforeUnmount(() => {
+  compactQuery?.removeEventListener('change', syncCompact)
+})
+
+const monthModel = computed({
+  get: () => store.month,
+  set: (value: string) => {
+    if (!value) return
+    store.filters.date = undefined
+    store.filters.range = undefined
+    if (route.name === 'records') {
+      const query: Record<string, string> = { month: value }
+      if (store.filters.categoryId !== undefined) {
+        query.categoryId = String(store.filters.categoryId)
+      }
+      if (store.filters.type !== undefined) {
+        query.type = String(store.filters.type)
+      }
+      const keyword = store.filters.keyword.trim()
+      if (keyword) query.keyword = keyword
+      void router.replace({ name: 'records', query }).catch(() => undefined)
+      return
+    }
+    void store.setMonth(value).catch(() => undefined)
+  },
+})
+
+const nickname = computed(() => store.me?.nickname ?? '同学')
+const sectionTitle = computed(() => (route.meta.title as string | undefined) ?? '复盘看板')
+const dockTipPlacement = computed(() => (isCompact.value ? 'top' : 'right'))
+const settingsActive = computed(() => settingsOpen.value || route.name === 'templates')
+
+async function refresh(): Promise<void> {
+  refreshing.value = true
+  try {
+    await store.refreshAll()
+    ElMessage.success('数据已刷新')
+  } catch {
+    // 错误提示由全局响应拦截器统一弹出
+  } finally {
+    refreshing.value = false
+  }
+}
+
+function goTodayRecords(): void {
+  const isCleanToday =
+    route.name === 'records' &&
+    route.query.range === 'today' &&
+    Object.keys(route.query).length === 1
+  if (isCleanToday) {
+    store.filters.date = undefined
+    store.filters.range = 'today'
+    store.filters.categoryId = undefined
+    store.filters.type = undefined
+    store.filters.keyword = ''
+    store.page = 1
+    const targetMonth = todayStr().slice(0, 7)
+    if (targetMonth !== store.month) {
+      void store.setMonth(targetMonth).catch(() => undefined)
+    } else {
+      void store.loadRecords().catch(() => undefined)
+    }
+    return
+  }
+  void router.push({ name: 'records', query: { range: 'today' } })
+}
+
+function goDashboard(): void {
+  void router.push({ name: 'dashboard' })
+}
+
+function onUserCommand(command: string): void {
+  if (command !== 'logout') return
+  clearToken()
+  ElMessage.success('已退出登录')
+  void router.push({ name: 'login' })
+}
+
+function goTemplates(): void {
+  settingsOpen.value = false
+  void router.push({ name: 'templates' })
+}
+
+function openBudget(): void {
+  settingsOpen.value = false
+  budgetOpen.value = true
+}
+
+function openAccount(): void {
+  settingsOpen.value = false
+  accountOpen.value = true
+}
+
+function openAiConfig(): void {
+  settingsOpen.value = false
+  aiOpen.value = false
+  aiConfigOpen.value = true
+}
+</script>
+
+<template>
+  <div class="app-layout">
+    <nav class="dock" aria-label="主导航">
+      <el-tooltip content="本日账单" :placement="dockTipPlacement" :show-after="200">
+        <button
+          type="button"
+          class="dock-btn"
+          :class="{ 'is-active': route.name === 'records' }"
+          aria-label="本日账单"
+          @click="goTodayRecords"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+          >
+            <path d="M4 6h16M4 12h16M4 18h10" />
+          </svg>
+        </button>
+      </el-tooltip>
+
+      <el-tooltip content="复盘统计" :placement="dockTipPlacement" :show-after="200">
+        <button
+          type="button"
+          class="dock-btn"
+          :class="{ 'is-active': route.name === 'dashboard' }"
+          aria-label="复盘统计"
+          @click="goDashboard"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+          >
+            <path d="M5 20V10M12 20V4M19 20v-7" />
+          </svg>
+        </button>
+      </el-tooltip>
+
+      <el-tooltip content="设置与更多" :placement="dockTipPlacement" :show-after="200">
+        <button
+          type="button"
+          class="dock-btn"
+          :class="{ 'is-active': settingsActive }"
+          aria-label="设置与更多"
+          @click="settingsOpen = true"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="5" cy="12" r="1.4" fill="currentColor" />
+            <circle cx="12" cy="12" r="1.4" fill="currentColor" />
+            <circle cx="19" cy="12" r="1.4" fill="currentColor" />
+          </svg>
+        </button>
+      </el-tooltip>
+    </nav>
+
+    <div class="fab-stack">
+      <el-tooltip content="AI 财务管家" placement="left" :show-after="200">
+        <button
+          type="button"
+          class="fab-ai"
+          aria-label="AI 财务管家"
+          @click="aiOpen = true"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 3.5 13.6 9l5.4 1.6-5.4 1.6L12 17.6l-1.6-5.4L5 10.6 10.4 9 12 3.5Z" />
+            <path d="M18.5 15.5 19.2 18l2.3.7-2.3.7-.7 2.3-.7-2.3-2.3-.7 2.3-.7.7-2.5Z" />
+          </svg>
+        </button>
+      </el-tooltip>
+
+      <el-tooltip content="手动记一笔" placement="left" :show-after="200">
+        <button
+          type="button"
+          class="fab-add"
+          aria-label="手动记一笔"
+          @click="recordOpen = true"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+          >
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </button>
+      </el-tooltip>
+    </div>
+
+    <div class="app-main">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div class="topbar-left">
+            <span class="topbar-context">{{ sectionTitle }}</span>
+            <el-date-picker
+              v-model="monthModel"
+              type="month"
+              value-format="YYYY-MM"
+              format="YYYY 年 MM 月"
+              :clearable="false"
+              class="month-picker"
+            />
+            <el-button class="ghost-action" :loading="refreshing" @click="refresh">刷新</el-button>
+          </div>
+
+          <div class="topbar-right">
+            <el-dropdown @command="onUserCommand">
+              <span class="user-chip">
+                <span class="user-avatar">{{ nickname.slice(0, 1) }}</span>
+                <span class="user-name">{{ nickname }}</span>
+              </span>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="logout">退出登录</el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </div>
+        </div>
+      </header>
+
+      <div v-loading="store.loading" class="app-content">
+        <RouterView />
+      </div>
+    </div>
+
+    <el-dialog v-model="settingsOpen" title="设置" width="min(380px, 92vw)">
+      <div class="settings-list">
+        <button type="button" class="settings-item is-ai" @click="openAiConfig">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 3.5 13.6 9l5.4 1.6-5.4 1.6L12 17.6l-1.6-5.4L5 10.6 10.4 9 12 3.5Z" />
+            <path d="M18.5 15.5 19.2 18l2.3.7-2.3.7-.7 2.3-.7-2.3-2.3-.7 2.3-.7.7-2.5Z" />
+          </svg>
+          <span>
+            <strong>AI 模型配置</strong>
+            <em>配置 API 地址、密钥与当前生效模型</em>
+          </span>
+        </button>
+
+        <button type="button" class="settings-item" @click="goTemplates">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 9a8 8 0 0 1 13.7-5.6L20 5.5" />
+            <path d="M20 15a8 8 0 0 1-13.7 5.6L4 18.5" />
+            <path d="M20 3.5v4h-4M4 20.5v-4h4" />
+          </svg>
+          <span>
+            <strong>固定支出模板</strong>
+            <em>管理校园网、话费、会员等周期账单</em>
+          </span>
+        </button>
+
+        <button type="button" class="settings-item" @click="openBudget">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect x="3.5" y="6.5" width="17" height="12" rx="2.5" />
+            <path d="M3.5 10.5h17M16 15h1.5" />
+          </svg>
+          <span>
+            <strong>月度预算设置</strong>
+            <em>调整本月预算与日均可用额度</em>
+          </span>
+        </button>
+
+        <button type="button" class="settings-item" @click="openAccount">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <circle cx="12" cy="8" r="3.5" />
+            <path d="M5 20a7 7 0 0 1 14 0" />
+          </svg>
+          <span>
+            <strong>账号与修改密码</strong>
+            <em>查看账号信息并更新登录密码</em>
+          </span>
+        </button>
+      </div>
+    </el-dialog>
+
+    <RecordFormDialog v-model="recordOpen" />
+    <BudgetDialog v-model="budgetOpen" />
+    <AccountDialog v-model="accountOpen" />
+    <AiChatDrawer
+      v-model="aiOpen"
+      :model-name="aiConfig?.modelName"
+      @open-config="openAiConfig"
+    />
+    <AiConfigDialog v-model="aiConfigOpen" @saved="loadAiConfig" />
+  </div>
+</template>

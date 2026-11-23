@@ -14,8 +14,8 @@ const loginFormRef = ref<FormInstance>()
 const registerFormRef = ref<FormInstance>()
 
 const loginForm = reactive({
-  username: 'rainan',
-  password: 'Password123',
+  username: '',
+  password: '',
 })
 
 const registerForm = reactive({
@@ -123,7 +123,7 @@ async function submitRegister(): Promise<void> {
         <li>预算预警、零消费打卡与分类排行</li>
         <li>月度诊断报告，告诉你钱花在了哪里</li>
       </ul>
-      <p class="login-footnote">演示数据已就绪，无需后端即可体验完整读写。</p>
+      <p class="login-footnote">大学生智能日常记账与复盘工作台</p>
     </section>
 
     <section class="login-form-side">
@@ -143,7 +143,7 @@ async function submitRegister(): Promise<void> {
               @submit.prevent="submitLogin"
             >
               <el-form-item label="用户名" prop="username">
-                <el-input v-model="loginForm.username" size="large" placeholder="rainan" />
+                <el-input v-model="loginForm.username" size="large" placeholder="请输入用户名" />
               </el-form-item>
               <el-form-item label="密码" prop="password">
                 <el-input
@@ -151,7 +151,7 @@ async function submitRegister(): Promise<void> {
                   size="large"
                   type="password"
                   show-password
-                  placeholder="Password123"
+                  placeholder="请输入密码"
                   @keyup.enter="submitLogin"
                 />
               </el-form-item>
@@ -159,7 +159,6 @@ async function submitRegister(): Promise<void> {
                 进入账本
               </el-button>
             </el-form>
-            <p class="demo-hint">演示账号：rainan / Password123</p>
           </el-tab-pane>
 
           <el-tab-pane label="注册" name="register">
@@ -188,7 +187,7 @@ async function submitRegister(): Promise<void> {
                 注册并登录
               </el-button>
             </el-form>
-            <p class="demo-hint">新账号拥有独立账本，不会看到演示账号的数据。</p>
+            <p class="demo-hint">新账号拥有独立账本，数据彼此隔离。</p>
           </el-tab-pane>
         </el-tabs>
       </div>

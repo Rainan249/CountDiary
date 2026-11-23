@@ -1,0 +1,42 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: student-ledger-backend
+  datasource:
+    # 第 1 切片使用 SQLite（文件位于 backend/ 工作目录）；切换 MySQL 时替换 url/driver 并停用 sql.init
+    driver-class-name: org.sqlite.JDBC
+    url: jdbc:sqlite:student_ledger.db
+    hikari:
+      # SQLite 单写者，限制单连接避免 SQLITE_BUSY
+      maximum-pool-size: 1
+      minimum-idle: 1
+  sql:
+    init:
+      mode: always
+      encoding: UTF-8
+      schema-locations: classpath:db/schema-sqlite.sql
+      data-locations: classpath:db/data-sqlite.sql
+  mvc:
+    async:
+      # SSE 对话可能持续较久，避免 MVC 默认异步超时中断流
+      request-timeout: 300000
+  ai:
+    openai:
+      # 占位密钥仅用于让 Spring AI 自动配置在启动期完成；第 3 切片按用户 biz_ai_config 动态构建 ChatClient
+      api-key: ${OPENAI_API_KEY:sk-placeholder}
+
+jwt:
+  secret: ${JWT_SECRET:student-ledger-development-secret-key-change-in-production}
+  expiration-millis: ${JWT_EXPIRATION_MILLIS:604800000}
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+
+logging:
+  level:
+    com.rainan.ledger: info

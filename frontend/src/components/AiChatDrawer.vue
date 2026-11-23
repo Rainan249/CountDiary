@@ -3,6 +3,7 @@ import { nextTick, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { aiApi } from '@/api'
 import { useLedgerStore } from '@/stores/ledger'
+import { renderMarkdown } from '@/utils/markdown'
 
 interface ChatMessage {
   id: number
@@ -134,7 +135,15 @@ function sendSuggestion(text: string): void {
           :key="message.id"
           :class="['ai-message', `is-${message.role}`]"
         >
-          <div class="ai-bubble">{{ message.content || '正在记账…' }}</div>
+          <div v-if="message.role === 'user'" class="ai-bubble">{{ message.content }}</div>
+          <div v-else class="ai-bubble is-md">
+            <div
+              v-if="message.content"
+              class="markdown-body ai-markdown"
+              v-html="renderMarkdown(message.content)"
+            ></div>
+            <span v-else class="ai-typing">正在思考…</span>
+          </div>
         </div>
       </div>
 

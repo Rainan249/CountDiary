@@ -30,3 +30,9 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### SQLite local runtime files ###
+*.db
+*.db-journal
+*.db-wal
+*.db-shm

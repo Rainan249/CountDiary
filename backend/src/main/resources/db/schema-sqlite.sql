@@ -1,0 +1,83 @@
+-- SQLite 版表结构，字段/约束与 docs/schema.sql 保持一致。
+-- 金额列保留 DECIMAL(10,2) 声明以对齐 MySQL 语义；SQLite 无原生 DECIMAL，精度由 Java BigDecimal + Jackson 保证。
+
+CREATE TABLE IF NOT EXISTS sys_user (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    username   TEXT    NOT NULL,
+    password   TEXT    NOT NULL,
+    nickname   TEXT    NOT NULL,
+    created_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    updated_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_username ON sys_user (username);
+
+CREATE TABLE IF NOT EXISTS biz_category (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    name       TEXT    NOT NULL,
+    type       INTEGER NOT NULL,
+    icon       TEXT    NOT NULL,
+    color      TEXT    NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_type_sort ON biz_category (type, sort_order);
+
+CREATE TABLE IF NOT EXISTS biz_record (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL,
+    category_id INTEGER NOT NULL,
+    type       INTEGER NOT NULL,
+    amount     DECIMAL(10, 2) NOT NULL,
+    record_date TEXT   NOT NULL,
+    remark     TEXT    DEFAULT '',
+    source     INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    updated_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_user_date_type ON biz_record (user_id, record_date, type);
+CREATE INDEX IF NOT EXISTS idx_user_category ON biz_record (user_id, category_id);
+
+CREATE TABLE IF NOT EXISTS biz_budget (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id      INTEGER NOT NULL,
+    target_month TEXT    NOT NULL,
+    amount       DECIMAL(10, 2) NOT NULL,
+    created_at   TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    updated_at   TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_user_month ON biz_budget (user_id, target_month);
+
+CREATE TABLE IF NOT EXISTS biz_recurring_template (
+    id                   INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id              INTEGER NOT NULL,
+    category_id          INTEGER NOT NULL,
+    title                TEXT    NOT NULL,
+    amount               DECIMAL(10, 2) NOT NULL,
+    billing_day          INTEGER NOT NULL,
+    auto_generate        INTEGER NOT NULL DEFAULT 1,
+    last_generated_month TEXT    DEFAULT NULL,
+    remark               TEXT    DEFAULT '',
+    created_at           TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    updated_at           TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_auto_day ON biz_recurring_template (auto_generate, billing_day);
+CREATE INDEX IF NOT EXISTS idx_template_user ON biz_recurring_template (user_id);
+
+CREATE TABLE IF NOT EXISTS biz_ai_report (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id      INTEGER NOT NULL,
+    target_month TEXT    NOT NULL,
+    content      TEXT    NOT NULL,
+    created_at   TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_report_user_month ON biz_ai_report (user_id, target_month);
+
+CREATE TABLE IF NOT EXISTS biz_ai_config (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL,
+    base_url   TEXT    NOT NULL DEFAULT 'https://api.deepseek.com/v1',
+    api_key    TEXT    NOT NULL DEFAULT '',
+    model_name TEXT    NOT NULL DEFAULT 'deepseek-chat',
+    created_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    updated_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_config_user ON biz_ai_config (user_id);

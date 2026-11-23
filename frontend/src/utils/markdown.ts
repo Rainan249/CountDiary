@@ -31,13 +31,20 @@ export function renderMarkdown(markdown: string): string {
   const lines = markdown.replace(/\r\n/g, '\n').split('\n')
   const blocks: string[] = []
   let index = 0
-  let listOpen = false
+  let openListTag: 'ul' | 'ol' | null = null
 
   const closeList = (): void => {
-    if (listOpen) {
-      blocks.push('</ul>')
-      listOpen = false
+    if (openListTag) {
+      blocks.push(`</${openListTag}>`)
+      openListTag = null
     }
+  }
+
+  const startList = (tag: 'ul' | 'ol'): void => {
+    if (openListTag === tag) return
+    closeList()
+    blocks.push(`<${tag}>`)
+    openListTag = tag
   }
 
   while (index < lines.length) {
@@ -91,12 +98,16 @@ export function renderMarkdown(markdown: string): string {
       continue
     }
 
-    if (/^\s*-\s+/.test(line)) {
-      if (!listOpen) {
-        blocks.push('<ul>')
-        listOpen = true
-      }
-      blocks.push(`<li>${inline(line.replace(/^\s*-\s+/, ''))}</li>`)
+    if (/^\s*[-*]\s+/.test(line)) {
+      startList('ul')
+      blocks.push(`<li>${inline(line.replace(/^\s*[-*]\s+/, ''))}</li>`)
+      index += 1
+      continue
+    }
+
+    if (/^\s*\d+\.\s+/.test(line)) {
+      startList('ol')
+      blocks.push(`<li>${inline(line.replace(/^\s*\d+\.\s+/, ''))}</li>`)
       index += 1
       continue
     }
@@ -109,7 +120,8 @@ export function renderMarkdown(markdown: string): string {
       if (
         /^\s*$/.test(current) ||
         /^(#{1,4})\s+/.test(current) ||
-        /^\s*-\s+/.test(current) ||
+        /^\s*[-*]\s+/.test(current) ||
+        /^\s*\d+\.\s+/.test(current) ||
         /^&gt;\s?/.test(current) ||
         current.includes('|')
       ) {

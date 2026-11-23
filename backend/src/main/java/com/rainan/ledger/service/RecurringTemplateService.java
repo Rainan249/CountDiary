@@ -1,0 +1,160 @@
+package com.rainan.ledger.service;
+
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.rainan.ledger.common.BusinessException;
+import com.rainan.ledger.common.LedgerMath;
+import com.rainan.ledger.common.UserContext;
+import com.rainan.ledger.dto.TemplateSaveRequest;
+import com.rainan.ledger.entity.BizCategory;
+import com.rainan.ledger.entity.BizRecord;
+import com.rainan.ledger.entity.BizRecurringTemplate;
+import com.rainan.ledger.mapper.BizCategoryMapper;
+import com.rainan.ledger.mapper.BizRecordMapper;
+import com.rainan.ledger.mapper.BizRecurringTemplateMapper;
+import com.rainan.ledger.vo.TemplateVO;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class RecurringTemplateService {
+
+    private static final int REMARK_MAX_LENGTH = 200;
+
+    private final BizRecurringTemplateMapper templateMapper;
+    private final BizCategoryMapper categoryMapper;
+    private final BizRecordMapper recordMapper;
+
+    public List<TemplateVO> list() {
+        Long userId = UserContext.requireCurrentUserId();
+        List<BizRecurringTemplate> templates = templateMapper.selectList(
+                Wrappers.<BizRecurringTemplate>lambdaQuery()
+                        .eq(BizRecurringTemplate::getUserId, userId)
+                        .orderByAsc(BizRecurringTemplate::getId));
+        Map<Long, BizCategory> categories = loadCategories(templates);
+        return templates.stream()
+                .map(template -> TemplateVO.from(template, categories.get(template.getCategoryId())))
+                .toList();
+    }
+
+    public Long create(TemplateSaveRequest request) {
+        requireExpenseCategory(request.getCategoryId());
+        BizRecurringTemplate template = new BizRecurringTemplate();
+        template.setUserId(UserContext.requireCurrentUserId());
+        applyRequest(template, request);
+        templateMapper.insert(template);
+        return template.getId();
+    }
+
+    public void update(Long id, TemplateSaveRequest request) {
+        BizRecurringTemplate template = requireOwnedTemplate(id);
+        requireExpenseCategory(request.getCategoryId());
+        applyRequest(template, request);
+        templateMapper.updateById(template);
+    }
+
+    public void delete(Long id) {
+        BizRecurringTemplate template = requireOwnedTemplate(id);
+        templateMapper.deleteById(template.getId());
+    }
+
+    /**
+     * 手动一键入账：不受 lastGeneratedMonth 限制，可随时补录。
+     */
+    public Long trigger(Long id, LocalDate recordDate) {
+        BizRecurringTemplate template = requireOwnedTemplate(id);
+        BizRecord record = buildRecord(template, recordDate != null ? recordDate : LocalDate.now());
+        recordMapper.insert(record);
+        return record.getId();
+    }
+
+    /**
+     * 定时任务入口：到期且本月未生成时入账，并写回 lastGeneratedMonth 保证幂等。
+     */
+    @Transactional
+    public Long generateScheduledRecord(BizRecurringTemplate template, LocalDate today) {
+        YearMonth month = YearMonth.from(today);
+        String monthText = month.toString();
+        if (monthText.equals(template.getLastGeneratedMonth())) {
+            return null;
+        }
+        int dueDay = Math.min(template.getBillingDay(), month.lengthOfMonth());
+        if (today.getDayOfMonth() < dueDay) {
+            return null;
+        }
+
+        BizRecord record = buildRecord(template, month.atDay(dueDay));
+        recordMapper.insert(record);
+        template.setLastGeneratedMonth(monthText);
+        templateMapper.updateById(template);
+        return record.getId();
+    }
+
+    private void applyRequest(BizRecurringTemplate template, TemplateSaveRequest request) {
+        template.setCategoryId(request.getCategoryId());
+        template.setTitle(request.getTitle());
+        template.setAmount(LedgerMath.money(request.getAmount()));
+        template.setBillingDay(request.getBillingDay());
+        template.setAutoGenerate(request.getAutoGenerate());
+        template.setRemark(request.getRemark() == null ? "" : request.getRemark());
+    }
+
+    private BizRecord buildRecord(BizRecurringTemplate template, LocalDate recordDate) {
+        BizRecord record = new BizRecord();
+        record.setUserId(template.getUserId());
+        record.setCategoryId(template.getCategoryId());
+        record.setType(1);
+        record.setAmount(LedgerMath.money(template.getAmount()));
+        record.setRecordDate(recordDate);
+        record.setRemark(fixedRemark(template));
+        record.setSource(1);
+        return record;
+    }
+
+    private String fixedRemark(BizRecurringTemplate template) {
+        String remark = "[固定支出] " + template.getTitle();
+        if (template.getRemark() != null && !template.getRemark().isBlank()) {
+            remark = remark + " " + template.getRemark();
+        }
+        return remark.length() > REMARK_MAX_LENGTH ? remark.substring(0, REMARK_MAX_LENGTH) : remark;
+    }
+
+    private BizCategory requireExpenseCategory(Long categoryId) {
+        BizCategory category = categoryMapper.selectById(categoryId);
+        if (category == null) {
+            throw new BusinessException(400, "分类不存在");
+        }
+        if (category.getType() != 1) {
+            throw new BusinessException(400, "固定支出模板仅支持支出类分类");
+        }
+        return category;
+    }
+
+    private BizRecurringTemplate requireOwnedTemplate(Long id) {
+        BizRecurringTemplate template = templateMapper.selectById(id);
+        if (template == null) {
+            throw new BusinessException(400, "固定支出模板不存在");
+        }
+        if (!template.getUserId().equals(UserContext.requireCurrentUserId())) {
+            throw new BusinessException(403, "无权操作该固定支出模板");
+        }
+        return template;
+    }
+
+    private Map<Long, BizCategory> loadCategories(List<BizRecurringTemplate> templates) {
+        List<Long> categoryIds = templates.stream().map(BizRecurringTemplate::getCategoryId).distinct().toList();
+        if (categoryIds.isEmpty()) {
+            return Map.of();
+        }
+        return categoryMapper.selectBatchIds(categoryIds).stream()
+                .collect(Collectors.toMap(BizCategory::getId, Function.identity()));
+    }
+}

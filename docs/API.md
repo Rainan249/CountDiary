@@ -10,9 +10,9 @@
 - **Base URL**: `/api/v1`
 - **数据格式**: `application/json; charset=UTF-8`（文件导出与 SSE 流式接口除外）
 - **日期格式**:
-    - 日期 (`DATE`): `YYYY-MM-DD`（如 `"2026-11-22"`）
-    - 月份 (`MONTH`): `YYYY-MM`（如 `"2026-11"`）
-    - 日期时间 (`DATETIME`): `YYYY-MM-DD HH:mm:ss`（如 `"2026-11-22 20:30:00"`）
+  - 日期 (`DATE`): `YYYY-MM-DD`（如 `"2026-11-22"`）
+  - 月份 (`MONTH`): `YYYY-MM`（如 `"2026-11"`）
+  - 日期时间 (`DATETIME`): `YYYY-MM-DD HH:mm:ss`（如 `"2026-11-22 20:30:00"`）
 - **金额精度**: JSON 中统一为保留 2 位小数的数字（后端对应 `BigDecimal`），如 `16.50`。
 
 ### 0.2 鉴权规则
@@ -114,7 +114,7 @@
 - **接口**: `GET /categories`
 - **鉴权**: 是
 - **Query 参数**:
-    - `type` (Integer, 可选): `1`-支出，`2`-收入；不传则返回全部 13 项分类（按 `type ASC, sort_order ASC` 排序）。
+  - `type` (Integer, 可选): `1`-支出，`2`-收入；不传则返回全部 13 项分类（按 `type ASC, sort_order ASC` 排序）。
 - **Response `data`**:
 ```json
 [
@@ -145,13 +145,13 @@
 - **接口**: `GET /records`
 - **鉴权**: 是
 - **Query 参数**:
-    - `page` (Integer, 默认 `1`): 页码
-    - `size` (Integer, 默认 `10`): 每页条数
-    - `startDate` (String, 可选): 开始日期 `YYYY-MM-DD`
-    - `endDate` (String, 可选): 结束日期 `YYYY-MM-DD`
-    - `type` (Integer, 可选): `1`-支出，`2`-收入
-    - `categoryId` (Long, 可选): 分类 ID
-    - `keyword` (String, 可选): 备注关键词模糊匹配
+  - `page` (Integer, 默认 `1`): 页码
+  - `size` (Integer, 默认 `10`): 每页条数
+  - `startDate` (String, 可选): 开始日期 `YYYY-MM-DD`
+  - `endDate` (String, 可选): 结束日期 `YYYY-MM-DD`
+  - `type` (Integer, 可选): `1`-支出，`2`-收入
+  - `categoryId` (Long, 可选): 分类 ID
+  - `keyword` (String, 可选): 备注关键词模糊匹配
 - **排序规则**: 默认按 `recordDate DESC, id DESC` 倒序排列。
 - **Response `data`**:
 ```json
@@ -215,9 +215,9 @@
 - **鉴权**: 是
 - **Query 参数**: 同 `3.1 分页查询账单列表` 中的 `startDate`、`endDate`、`type`、`categoryId`、`keyword`（无分页参数，导出全部匹配数据）。
 - **Response**:
-    - Header: `Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`
-    - Header: `Content-Disposition: attachment; filename="ledger_export_20261122.xlsx"`
-    - Body: EasyExcel 生成的二进制流（列：日期、收支类型、分类、金额、来源、备注）。
+  - Header: `Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`
+  - Header: `Content-Disposition: attachment; filename="ledger_export_20261122.xlsx"`
+  - Body: EasyExcel 生成的二进制流（列：日期、收支类型、分类、金额、来源、备注）。
 
 ---
 
@@ -227,17 +227,17 @@
 - **接口**: `GET /budgets`
 - **鉴权**: 是
 - **Query 参数**:
-    - `month` (String, 必填): 目标月份 `YYYY-MM`（如 `"2026-11"`）
+  - `month` (String, 必填): 目标月份 `YYYY-MM`（如 `"2026-11"`）
 - **业务计算逻辑**:
-    - `usedAmount`: 当月 `type = 1`（支出）的累计金额。
-    - `remainingAmount`: `budgetAmount - usedAmount`（超支时可为负数，前端展示超支金额）。
-    - `usageRate`: `(usedAmount / budgetAmount) * 100`，保留 2 位小数。
-    - `dailyAvailable`: 若查询当月，为 `max(0, remainingAmount) / 当月剩余天数(含今天)`；若为历史月份，为 `0.00`；若为未来月份，为 `budgetAmount / 该月总天数`。
-    - `alertLevel`:
-        - 未设置预算 (`hasBudget = false`): `"NONE"`
-        - `usageRate < 80`: `"NORMAL"`
-        - `80 <= usageRate <= 100`: `"WARNING"`
-        - `usageRate > 100`: `"EXCEEDED"`
+  - `usedAmount`: 当月 `type = 1`（支出）的累计金额。
+  - `remainingAmount`: `budgetAmount - usedAmount`（超支时可为负数，前端展示超支金额）。
+  - `usageRate`: `(usedAmount / budgetAmount) * 100`，保留 2 位小数。
+  - `dailyAvailable`: 若查询当月，为 `max(0, remainingAmount) / 当月剩余天数(含今天)`；若为历史月份，为 `0.00`；若为未来月份，为 `budgetAmount / 该月总天数`。
+  - `alertLevel`:
+    - 未设置预算 (`hasBudget = false`): `"NONE"`
+    - `usageRate < 80`: `"NORMAL"`
+    - `80 <= usageRate <= 100`: `"WARNING"`
+    - `usageRate > 100`: `"EXCEEDED"`
 - **Response `data`（已设置预算）**:
 ```json
 {
@@ -378,8 +378,8 @@
 - **接口**: `GET /analytics/category-ranking`
 - **鉴权**: 是
 - **Query 参数**:
-    - `startDate` (String, 必填, `YYYY-MM-DD`)
-    - `endDate` (String, 必填, `YYYY-MM-DD`)
+  - `startDate` (String, 必填, `YYYY-MM-DD`)
+  - `endDate` (String, 必填, `YYYY-MM-DD`)
 - **业务规则**: 仅统计 `type = 1`（支出）的分类，按 `totalAmount DESC` 降序排列；`budgetRatio` 仅当查询区间属于单个自然月且该月已设预算时计算，否则返回 `null`。
 - **Response `data`**:
 ```json
@@ -402,8 +402,8 @@
 - **鉴权**: 是
 - **Query 参数**: `month` (String, 必填, `YYYY-MM`)
 - **业务规则**:
-    - 返回该月每一天的支出总额（仅统计 `type = 1`，无消费日期补 `0.00`）。
-    - `zeroExpenseDays`: 统计从月初至 `min(月末最后一天, 今天)` 之间 `amount == 0` 的天数（未来日期不计入零消费打卡）。
+  - 返回该月每一天的支出总额（仅统计 `type = 1`，无消费日期补 `0.00`）。
+  - `zeroExpenseDays`: 统计从月初至 `min(月末最后一天, 今天)` 之间 `amount == 0` 的天数（未来日期不计入零消费打卡）。
 - **Response `data`**:
 ```json
 {
@@ -432,7 +432,7 @@
 - **接口**: `GET /analytics/monthly-comparison`
 - **鉴权**: 是
 - **Query 参数**:
-    - `months` (Integer, 可选, 默认 `6`, 范围 `3-12`): 向前追溯的月数（含当前月）。
+  - `months` (Integer, 可选, 默认 `6`, 范围 `3-12`): 向前追溯的月数（含当前月）。
 - **Response `data`**:
 ```json
 [
@@ -444,11 +444,11 @@
 
 ---
 
-## 7. Spring AI 财务管家模块 (`AiController`)
+## 7. Spring AI 财务管家与模型配置模块 (`AiController`)
 
 ### 7.1 AI 对话与一句话智能记账 (SSE 流式)
 - **接口**: `POST /ai/chat`
-- **鉴权**: 是
+- **鉴权**: 是（后端优先读取当前用户在 `biz_ai_config` 中配置的 `baseUrl`、`apiKey`、`modelName` 动态构建 `ChatClient`；若未配置则回退至系统默认配置或提示先配置 API Key）
 - **Request Body**:
 ```json
 {
@@ -457,18 +457,18 @@
 }
 ```
 - **Response**:
-    - Header: `Content-Type: text/event-stream; charset=UTF-8`
-    - 数据流格式（标准 SSE `data:` 帧，以 `[DONE]` 结束）：
-      ```text
-      data: {"type":"text","content":"已为你记录一笔支出："}
-  
-      data: {"type":"text","content":"餐饮美食 18.50 元（二食堂麻辣烫）。"}
-  
-      data: {"type":"action_refresh","content":"RECORD_CREATED"}
-  
-      data: [DONE]
-      ```
-    - **前端刷新约定**: 当流中出现 `"type": "action_refresh"` 时，前端自动静默刷新账单列表与看板统计数据。
+  - Header: `Content-Type: text/event-stream; charset=UTF-8`
+  - 数据流格式（标准 SSE `data:` 帧，以 `[DONE]` 结束）：
+    ```text
+    data: {"type":"text","content":"已为你记录一笔支出："}
+
+    data: {"type":"text","content":"餐饮美食 18.50 元（二食堂麻辣烫）。"}
+
+    data: {"type":"action_refresh","content":"RECORD_CREATED"}
+
+    data: [DONE]
+    ```
+  - **前端刷新约定**: 当流中出现 `"type": "action_refresh"` 时，前端自动静默刷新账单列表与看板统计数据。
 
 ### 7.2 一键生成《月度消费诊断报告》
 - **接口**: `POST /ai/diagnosis`
@@ -496,6 +496,52 @@
 - **鉴权**: 是
 - **Query 参数**: `month` (String, 必填, `YYYY-MM`)
 - **Response `data`**: 同 `7.2` 响应结构（若该月从未生成过报告，`data` 返回 `null`）。
+
+### 7.4 获取当前用户 AI 模型配置
+- **接口**: `GET /ai/config`
+- **鉴权**: 是
+- **业务逻辑**: 若用户尚未保存过配置，返回系统默认值；已配置时 `apiKey` 建议做脱敏返回（如 `sk-****89ab`），若前端未修改脱敏串直接保存，后端保持原 Key 不变。
+- **Response `data`**:
+```json
+{
+  "baseUrl": "[https://api.deepseek.com/v1](https://api.deepseek.com/v1)",
+  "apiKey": "sk-****89ab",
+  "hasApiKey": true,
+  "modelName": "deepseek-chat"
+}
+```
+
+### 7.5 保存或更新 AI 模型配置
+- **接口**: `PUT /ai/config`
+- **鉴权**: 是
+- **Request Body**:
+```json
+{
+  "baseUrl": "[https://api.deepseek.com/v1](https://api.deepseek.com/v1)", // 必填，OpenAI兼容接口地址
+  "apiKey": "sk-xxxxxxxxxxxxxxxxxxxxxxxx",  // 必填（若包含 '****' 则表示未改动原密钥）
+  "modelName": "deepseek-chat"              // 必填，选定的模型名称
+}
+```
+- **Response `data`**: `null`
+
+### 7.6 从云端自动拉取可用模型列表
+- **接口**: `POST /ai/models`
+- **鉴权**: 是
+- **业务逻辑**: 后端代理向 `{baseUrl}/models` 发起 HTTP GET 请求（Header 携带 `Authorization: Bearer {apiKey}`；若 `apiKey` 为脱敏占位符则自动读取数据库已存真实密钥），解析 OpenAI 标准响应 `data[].id` 并按字母排序返回，解决前端浏览器直连第三方 API 的 CORS 跨域问题。
+- **Request Body**:
+```json
+{
+  "baseUrl": "[https://api.deepseek.com/v1](https://api.deepseek.com/v1)", // 必填
+  "apiKey": "sk-xxxxxxxxxxxxxxxxxxxxxxxx"   // 必填
+}
+```
+- **Response `data`**:
+```json
+[
+  "deepseek-chat",
+  "deepseek-reasoner"
+]
+```
 
 ---
 

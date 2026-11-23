@@ -1,0 +1,43 @@
+package com.rainan.ledger.vo;
+
+import com.rainan.ledger.common.LedgerMath;
+import com.rainan.ledger.entity.BizCategory;
+import com.rainan.ledger.entity.BizRecord;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+@Data
+@AllArgsConstructor
+public class RecordVO {
+
+    private Long id;
+    private Long categoryId;
+    private String categoryName;
+    private String categoryIcon;
+    private String categoryColor;
+    private Integer type;
+    private BigDecimal amount;
+    private LocalDate recordDate;
+    private String remark;
+    private Integer source;
+    private LocalDateTime createdAt;
+
+    public static RecordVO from(BizRecord record, BizCategory category) {
+        return new RecordVO(
+                record.getId(),
+                record.getCategoryId(),
+                category != null ? category.getName() : "",
+                category != null ? category.getIcon() : "",
+                category != null ? category.getColor() : "",
+                record.getType(),
+                LedgerMath.money(record.getAmount()),
+                record.getRecordDate(),
+                record.getRemark(),
+                record.getSource(),
+                record.getCreatedAt());
+    }
+}

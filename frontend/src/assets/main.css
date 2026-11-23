@@ -1447,6 +1447,53 @@ a {
   color: #fff;
 }
 
+.ai-bubble.is-md {
+  white-space: normal;
+}
+
+.ai-bubble .markdown-body {
+  max-height: none;
+  overflow: visible;
+  padding-right: 0;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.ai-bubble .markdown-body > :first-child {
+  margin-top: 0;
+}
+
+.ai-bubble .markdown-body > :last-child {
+  margin-bottom: 0;
+}
+
+.ai-bubble .markdown-body h1,
+.ai-bubble .markdown-body h2,
+.ai-bubble .markdown-body h3,
+.ai-bubble .markdown-body h4 {
+  margin: 10px 0 6px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.ai-bubble .markdown-body table {
+  margin: 8px 0;
+}
+
+.ai-bubble .markdown-body th,
+.ai-bubble .markdown-body td {
+  padding: 4px 6px;
+}
+
+.ai-bubble .markdown-body blockquote {
+  margin: 8px 0;
+}
+
+.ai-typing {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
 .ai-suggestions {
   display: flex;
   gap: 6px;
@@ -1752,7 +1799,8 @@ a {
   margin: 8px 0;
 }
 
-.markdown-body ul {
+.markdown-body ul,
+.markdown-body ol {
   padding-left: 20px;
   margin: 8px 0;
 }
