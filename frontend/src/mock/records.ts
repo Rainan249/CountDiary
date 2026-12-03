@@ -1,4 +1,4 @@
-import type { RecordItem, RecordSource, RecordType, Result } from '@/types'
+import type { RecordItem, RecordSource, Result } from '@/types'
 import { asBody, asNumber, asString, failure, pathId, success } from './http'
 import type { MockRequest, MockResponse } from './http'
 import { findCategory, getDb, nextId, saveDb } from './db'
@@ -9,14 +9,12 @@ import { createXlsxBlob } from './xlsx'
 interface RecordFilters {
   startDate?: string
   endDate?: string
-  type?: RecordType
   categoryId?: number
   keyword?: string
 }
 
 interface RecordPayload {
   categoryId: number
-  type: RecordType
   amount: number
   recordDate: string
   remark: string
@@ -35,10 +33,7 @@ function dateFilters(query: URLSearchParams): { filters?: RecordFilters; error?:
   if (endDate && !isValidDateString(endDate)) return { error: failure('endDate 格式需为 YYYY-MM-DD') }
   if (startDate && endDate && startDate > endDate) return { error: failure('开始日期不能晚于结束日期') }
 
-  const typeRaw = query.get('type')
   const categoryRaw = query.get('categoryId')
-  const type = typeRaw === '1' ? 1 : typeRaw === '2' ? 2 : undefined
-  if (typeRaw && type === undefined) return { error: failure('收支类型不合法') }
   const categoryId = categoryRaw ? Number(categoryRaw) : undefined
   if (categoryId !== undefined && !Number.isFinite(categoryId)) return { error: failure('分类 ID 不合法') }
 
@@ -47,7 +42,6 @@ function dateFilters(query: URLSearchParams): { filters?: RecordFilters; error?:
     filters: {
       startDate,
       endDate,
-      type,
       categoryId,
       keyword: keyword || undefined,
     },
@@ -60,9 +54,9 @@ function filterRecords(userId: number, filters: RecordFilters): StoredRecord[] {
     .records.filter(
       (record) =>
         record.userId === userId &&
+        record.type === 1 &&
         (!filters.startDate || record.recordDate >= filters.startDate) &&
         (!filters.endDate || record.recordDate <= filters.endDate) &&
-        (filters.type === undefined || record.type === filters.type) &&
         (filters.categoryId === undefined || record.categoryId === filters.categoryId) &&
         (!keyword || record.remark.toLowerCase().includes(keyword)),
     )
@@ -88,7 +82,6 @@ function toRecordItem(record: StoredRecord): RecordItem {
 
 function readPayload(body: Record<string, unknown>): { payload?: RecordPayload; error?: Result<null> } {
   const categoryId = asNumber(body.categoryId)
-  const typeRaw = asNumber(body.type)
   const amount = asNumber(body.amount)
   const recordDate = asString(body.recordDate)
   const remark = asString(body.remark).trim()
@@ -96,8 +89,7 @@ function readPayload(body: Record<string, unknown>): { payload?: RecordPayload; 
   if (categoryId === null) return { error: failure('请选择分类') }
   const category = findCategory(categoryId)
   if (!category) return { error: failure('分类不存在') }
-  if (typeRaw !== 1 && typeRaw !== 2) return { error: failure('收支类型不合法') }
-  if (typeRaw !== category.type) return { error: failure('收支类型与分类不一致') }
+  if (category.type !== 1) return { error: failure('日常流水仅支持支出类分类') }
   if (amount === null || amount <= 0) return { error: failure('金额必须大于 0') }
   if (amount > 99999999.99) return { error: failure('金额超出允许范围') }
   if (Math.abs(amount * 100 - Math.round(amount * 100)) > 1e-6) {
@@ -106,7 +98,7 @@ function readPayload(body: Record<string, unknown>): { payload?: RecordPayload; 
   if (!isValidDateString(recordDate)) return { error: failure('recordDate 格式需为 YYYY-MM-DD') }
   if (remark.length > 200) return { error: failure('备注最多 200 个字符') }
 
-  return { payload: { categoryId, type: typeRaw, amount: round2(amount), recordDate, remark } }
+  return { payload: { categoryId, amount: round2(amount), recordDate, remark } }
 }
 
 export function listRecords(request: MockRequest): MockResponse {
@@ -137,7 +129,7 @@ export function createRecord(request: MockRequest): MockResponse {
     id,
     userId: request.userId,
     categoryId: payload.categoryId,
-    type: payload.type,
+    type: 1,
     amount: payload.amount,
     recordDate: payload.recordDate,
     remark: payload.remark,
@@ -159,7 +151,7 @@ export function updateRecord(request: MockRequest): MockResponse {
   if (error || !payload) return error ?? failure('参数不合法')
 
   record.categoryId = payload.categoryId
-  record.type = payload.type
+  record.type = 1
   record.amount = payload.amount
   record.recordDate = payload.recordDate
   record.remark = payload.remark
@@ -188,14 +180,13 @@ export function exportRecords(request: MockRequest): MockResponse {
     const categoryName = getDb().categories.find((item) => item.id === record.categoryId)?.name ?? '未知分类'
     return [
       record.recordDate,
-      record.type === 1 ? '支出' : '收入',
       categoryName,
       record.amount,
       SOURCE_TEXT[record.source],
       record.remark,
     ]
   })
-  const blob = createXlsxBlob(['日期', '收支类型', '分类', '金额', '来源', '备注'], rows)
+  const blob = createXlsxBlob(['日期', '分类', '金额', '来源', '备注'], rows)
   return {
     type: 'blob',
     blob,

@@ -1158,10 +1158,6 @@ a {
   color: var(--ink);
 }
 
-.money.is-income {
-  color: var(--success);
-}
-
 .row-actions {
   display: inline-flex;
   align-items: center;
@@ -2196,7 +2192,7 @@ a {
 
   .records-summary-metrics {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     width: 100%;
   }

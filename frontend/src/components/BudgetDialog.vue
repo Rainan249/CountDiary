@@ -15,13 +15,13 @@ watch(visible, (open) => {
 
 async function save(): Promise<void> {
   if (!amount.value || amount.value <= 0) {
-    ElMessage.warning('预算金额需大于 0')
+    ElMessage.warning('生活费额度需大于 0')
     return
   }
   saving.value = true
   try {
     await store.saveBudget(amount.value)
-    ElMessage.success('预算已更新')
+    ElMessage.success('本月生活费额度已更新')
     visible.value = false
   } catch {
     // 错误提示由全局响应拦截器统一弹出
@@ -32,9 +32,9 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <el-dialog v-model="visible" title="设置月度预算" width="min(380px, 92vw)">
+  <el-dialog v-model="visible" title="设置本月生活费额度" width="min(380px, 92vw)">
     <el-form label-position="top">
-      <el-form-item :label="`${store.month} 预算总额（元）`">
+      <el-form-item :label="`${store.month} 生活费额度（元）`">
         <el-input-number
           v-model="amount"
           :min="0.01"

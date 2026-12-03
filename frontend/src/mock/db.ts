@@ -1,4 +1,4 @@
-import type { Category, RecordSource, RecordType } from '@/types'
+import type { Category, RecordSource, RecordType, VaultRecordType, VaultSourceTag } from '@/types'
 import { CATEGORY_SEED } from './category-data'
 import { DEMO_NICKNAME, DEMO_PASSWORD, DEMO_USER_ID, DEMO_USERNAME } from './constants'
 import { createSeedDb } from './seed'
@@ -9,6 +9,8 @@ export interface MockUser {
   username: string
   password: string
   nickname: string
+  /** 小金库心愿目标金额 */
+  vaultGoal: number
   /** YYYY-MM-DD HH:mm:ss */
   createdAt: string
 }
@@ -47,6 +49,21 @@ export interface StoredTemplate {
   remark: string
 }
 
+export interface StoredVaultRecord {
+  id: number
+  userId: number
+  type: VaultRecordType
+  sourceTag: VaultSourceTag
+  amount: number
+  /** YYYY-MM-DD */
+  recordDate: string
+  /** 月末结余转入月份，用于幂等防重 */
+  transferMonth: string | null
+  remark: string
+  /** YYYY-MM-DD HH:mm:ss */
+  createdAt: string
+}
+
 export interface StoredReport {
   id: number
   userId: number
@@ -58,18 +75,20 @@ export interface StoredReport {
 }
 
 export interface MockDb {
-  version: 1
+  version: 2
   /** 数据种子所属月份；跨月后自动重新播种，保证演示数据始终贴近“本月” */
   seedMonth: string
   categories: Category[]
   users: MockUser[]
   records: StoredRecord[]
+  vaultRecords: StoredVaultRecord[]
   budgets: StoredBudget[]
   templates: StoredTemplate[]
   reports: StoredReport[]
   seq: {
     user: number
     record: number
+    vault: number
     budget: number
     template: number
     report: number
@@ -78,7 +97,7 @@ export interface MockDb {
 
 export { DEMO_USER_ID, DEMO_USERNAME, DEMO_PASSWORD, DEMO_NICKNAME }
 
-const STORAGE_KEY = 'student_ledger:mock-db:v1'
+const STORAGE_KEY = 'student_ledger:mock-db:v2'
 let cache: MockDb | null = null
 
 function storage(): Storage | null {
@@ -94,7 +113,12 @@ function load(): MockDb | null {
   if (!raw) return null
   try {
     const parsed = JSON.parse(raw) as MockDb
-    if (parsed?.version !== 1 || !Array.isArray(parsed.records) || !Array.isArray(parsed.users)) {
+    if (
+      parsed?.version !== 2 ||
+      !Array.isArray(parsed.records) ||
+      !Array.isArray(parsed.users) ||
+      !Array.isArray(parsed.vaultRecords)
+    ) {
       return null
     }
     return parsed

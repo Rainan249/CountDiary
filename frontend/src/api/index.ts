@@ -30,6 +30,14 @@ export {
   getMonthlyComparison,
 } from './analytics'
 export {
+  vaultApi,
+  getVaultSummary,
+  createVaultRecord,
+  deleteVaultRecord,
+  saveVaultGoal,
+  transferSurplus,
+} from './vault'
+export {
   aiApi,
   chat,
   diagnose,

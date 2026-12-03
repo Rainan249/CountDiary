@@ -15,6 +15,8 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 @Slf4j
@@ -27,6 +29,7 @@ public class AiChatService {
     private final BizRecordMapper recordMapper;
     private final BizCategoryMapper categoryMapper;
     private final BudgetService budgetService;
+    private final VaultService vaultService;
     private final ObjectMapper objectMapper;
 
     /**
@@ -34,7 +37,8 @@ public class AiChatService {
      */
     public Flux<String> chat(Long userId, ChatRequest request) {
         ChatClient chatClient = chatClientFactory.create(userId);
-        LedgerAiTools tools = new LedgerAiTools(userId, recordMapper, categoryMapper, budgetService, objectMapper);
+        LedgerAiTools tools = new LedgerAiTools(userId, recordMapper, categoryMapper, budgetService,
+                vaultService, objectMapper);
         String memoryConversationId = userId + ":" + request.getConversationId();
         MessageChatMemoryAdvisor memoryAdvisor = MessageChatMemoryAdvisor.builder(chatMemory).build();
 
@@ -49,9 +53,16 @@ public class AiChatService {
                 .doOnError(error -> log.error("AI chat stream failed, userId={}", userId, error));
 
         return textFrames
-                .concatWith(Flux.defer(() -> tools.isRecordCreated()
-                        ? Flux.just(actionRefreshFrame())
-                        : Flux.empty()))
+                .concatWith(Flux.defer(() -> {
+                    List<String> frames = new ArrayList<>(2);
+                    if (tools.isRecordCreated()) {
+                        frames.add(actionRefreshFrame("RECORD_CREATED"));
+                    }
+                    if (tools.isVaultUpdated()) {
+                        frames.add(actionRefreshFrame("VAULT_UPDATED"));
+                    }
+                    return Flux.fromIterable(frames);
+                }))
                 .concatWithValues("[DONE]");
     }
 
@@ -59,8 +70,8 @@ public class AiChatService {
         return toJson(Map.of("type", "text", "content", content));
     }
 
-    private String actionRefreshFrame() {
-        return toJson(Map.of("type", "action_refresh", "content", "RECORD_CREATED"));
+    private String actionRefreshFrame(String content) {
+        return toJson(Map.of("type", "action_refresh", "content", content));
     }
 
     private String toJson(Object payload) {

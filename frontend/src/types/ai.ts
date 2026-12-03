@@ -11,10 +11,13 @@ export interface AiTextEvent {
   content: string
 }
 
-/** SSE 动作帧：出现时前端应静默刷新账单与看板 */
+/** SSE 动作帧 content：账单创建或小金库更新 */
+export type AiActionRefreshContent = 'RECORD_CREATED' | 'VAULT_UPDATED'
+
+/** SSE 动作帧：出现时前端应静默刷新对应数据 */
 export interface AiActionRefreshEvent {
   type: 'action_refresh'
-  content: 'RECORD_CREATED'
+  content: AiActionRefreshContent
 }
 
 export type AiStreamEvent = AiTextEvent | AiActionRefreshEvent

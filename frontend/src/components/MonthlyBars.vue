@@ -45,20 +45,20 @@ const option = computed<EChartsOption>(() => ({
   },
   series: [
     {
+      name: '生活费',
+      type: 'bar',
+      data: store.comparison.map((item) => item.budget),
+      barWidth: 9,
+      cursor: 'pointer',
+      itemStyle: { color: chartPalette.income, borderRadius: [3, 3, 0, 0] },
+    },
+    {
       name: '支出',
       type: 'bar',
       data: store.comparison.map((item) => item.expense),
       barWidth: 9,
       cursor: 'pointer',
       itemStyle: { color: chartPalette.brand, borderRadius: [3, 3, 0, 0] },
-    },
-    {
-      name: '收入',
-      type: 'bar',
-      data: store.comparison.map((item) => item.income),
-      barWidth: 9,
-      cursor: 'pointer',
-      itemStyle: { color: chartPalette.income, borderRadius: [3, 3, 0, 0] },
     },
   ],
 }))

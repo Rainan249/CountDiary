@@ -1,6 +1,6 @@
 import type { RecordSource, RecordType } from '@/types'
 import { CATEGORY_SEED } from './category-data'
-import type { MockDb, StoredBudget, StoredRecord, StoredTemplate } from './db'
+import type { MockDb, StoredBudget, StoredRecord, StoredTemplate, StoredVaultRecord } from './db'
 import { DEMO_NICKNAME, DEMO_PASSWORD, DEMO_USER_ID, DEMO_USERNAME } from './constants'
 import { formatDate, lastMonths, pad2, parseMonth, round2 } from './date'
 
@@ -154,19 +154,6 @@ export function createSeedDb(now: Date): MockDb {
     const isCurrentMonth = month === currentMonthKey
     const limitDay = isCurrentMonth ? currentDay : parsed.totalDays
     const rng = mulberry32(20261122 + monthIndex * 977)
-    const monthOffset = months.length - 1 - monthIndex
-
-    // ---- 收入 ----
-    addRecord(11, 2, 2000, `${month}-01`, '家里打的生活费', 0, { hour: 9, minute: 12 })
-    if (monthOffset % 2 === 0 && limitDay >= 10) {
-      addRecord(12, 2, 300, `${month}-10`, '周末家教兼职', 0, { hour: 20, minute: 5 })
-    }
-    if (parsed.monthIndex === 8 && limitDay >= 20) {
-      addRecord(12, 2, 800, `${month}-20`, '校级奖学金', 0, { hour: 16, minute: 40 })
-    }
-    if (monthOffset % 3 === 2 && limitDay >= 14) {
-      addRecord(13, 2, 35, `${month}-14`, '闲鱼卖旧教材', 0, { hour: 19, minute: 25 })
-    }
 
     // ---- 固定支出模板生成（source=1） ----
     if (limitDay >= 1) {
@@ -261,8 +248,41 @@ export function createSeedDb(now: Date): MockDb {
 
   const createdAt = `${formatDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 90))} 10:00:00`
 
+  // 小金库演示流水：只存不取，保留上月“未转入结余”以便看板展示一键转入入口
+  const vaultRecords: StoredVaultRecord[] = []
+  let vaultSeq = 0
+  function addVaultRecord(
+    type: 1 | 2,
+    sourceTag: StoredVaultRecord['sourceTag'],
+    amount: number,
+    month: string,
+    day: number,
+    remark: string,
+  ): void {
+    vaultSeq += 1
+    const date = `${month}-${pad2(Math.min(day, 28))}`
+    vaultRecords.push({
+      id: vaultSeq,
+      userId: DEMO_USER_ID,
+      type,
+      sourceTag,
+      amount: round2(amount),
+      recordDate: date,
+      transferMonth: null,
+      remark,
+      createdAt: `${date} 20:00:00`,
+    })
+  }
+  const olderMonth = months[months.length - 4] ?? currentMonthKey
+  const lastMonthKey = months[months.length - 2] ?? currentMonthKey
+  addVaultRecord(1, '兼职奖学金', 800, olderMonth, 20, '校级奖学金')
+  addVaultRecord(1, '红包回血', 200, lastMonthKey, 14, '生日红包')
+  addVaultRecord(1, '兼职奖学金', 300, lastMonthKey, 10, '周末家教')
+  addVaultRecord(1, '其他存入', 35, lastMonthKey, 25, '闲鱼卖旧教材')
+  addVaultRecord(1, '兼职奖学金', 300, currentMonthKey, 1, '周末家教')
+
   return {
-    version: 1,
+    version: 2,
     seedMonth: currentMonthKey,
     categories: CATEGORY_SEED.map((item) => ({ ...item })),
     users: [
@@ -271,16 +291,19 @@ export function createSeedDb(now: Date): MockDb {
         username: DEMO_USERNAME,
         password: DEMO_PASSWORD,
         nickname: DEMO_NICKNAME,
+        vaultGoal: 3000,
         createdAt,
       },
     ],
     records,
+    vaultRecords,
     budgets,
     templates,
     reports: [],
     seq: {
       user: DEMO_USER_ID,
       record: recordSeq,
+      vault: vaultSeq,
       budget: budgetSeq,
       template: templates.length,
       report: 0,

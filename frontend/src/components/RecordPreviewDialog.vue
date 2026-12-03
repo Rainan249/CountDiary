@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { recordApi } from '@/api'
-import type { RecordItem, RecordType } from '@/types'
+import type { RecordItem } from '@/types'
 import { formatMoney } from '@/utils/format'
 import RecordFormDialog from './RecordFormDialog.vue'
 
@@ -10,7 +10,6 @@ interface PreviewFilterParams {
   startDate: string
   endDate: string
   categoryId?: number
-  type?: RecordType
 }
 
 const props = defineProps<{
@@ -73,9 +72,6 @@ function openDetail(): void {
   if (props.filterParams.categoryId !== undefined) {
     query.categoryId = String(props.filterParams.categoryId)
   }
-  if (props.filterParams.type !== undefined) {
-    query.type = String(props.filterParams.type)
-  }
   visible.value = false
   void router.push({ name: 'records', query })
 }
@@ -129,9 +125,7 @@ watch(visible, (open) => {
             <span class="preview-category-name">{{ item.categoryName }}</span>
           </span>
           <span class="preview-remark" :title="item.remark">{{ item.remark || '—' }}</span>
-          <span :class="['preview-amount', { 'is-income': item.type === 2 }]">
-            {{ item.type === 1 ? '-' : '+' }}¥{{ formatMoney(item.amount) }}
-          </span>
+          <span class="preview-amount">-¥{{ formatMoney(item.amount) }}</span>
         </div>
       </div>
     </div>
@@ -256,10 +250,6 @@ watch(visible, (open) => {
   color: var(--ink);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-
-.preview-amount.is-income {
-  color: var(--success);
 }
 
 .preview-empty {

@@ -4,12 +4,12 @@ import type {
   ChatPayload,
   Category,
   DiagnosisReport,
-  RecordType,
+  VaultSourceTag,
 } from '@/types'
 import { asBody, asString, failure, success } from './http'
 import type { MockRequest, MockResponse } from './http'
 import { getDb, nextId, saveDb, findCategory } from './db'
-import type { StoredRecord } from './db'
+import type { StoredRecord, StoredVaultRecord } from './db'
 import { getToken } from '@/utils/token'
 import { parseMockToken } from './token'
 import {
@@ -34,28 +34,24 @@ import {
 } from './stats'
 
 interface PendingIntent {
-  type: RecordType
+  kind: 'expense' | 'vault'
   categoryId: number
   recordDate: string
   remark: string
+  sourceTag?: VaultSourceTag
 }
 
 interface ChatOutcome {
   text: string
   recordCreated: boolean
+  vaultUpdated: boolean
   recordId?: number
+  vaultRecordId?: number
 }
 
 const conversations = new Map<string, PendingIntent>()
 
-const INCOME_HINTS = ['生活费', '收入', '到账', '进账', '收到', '兼职', '奖学金', '助学金', '工资', '赚了', '退款', '卖出']
-const SPEND_HINTS = ['花了', '消费', '支出', '付了', '充了', '买了', '买', '吃', '喝', '打车', '交', '花']
-
-const INCOME_CATEGORY_HINTS: Array<{ categoryId: number; keywords: string[] }> = [
-  { categoryId: 11, keywords: ['生活费', '家里打', '爸妈给'] },
-  { categoryId: 12, keywords: ['兼职', '奖学金', '助学金', '工资', '家教', '勤工', '补贴'] },
-  { categoryId: 13, keywords: ['退款', '卖', '闲置', '红包'] },
-]
+const VAULT_DEPOSIT_HINTS = ['存进小金库', '存入小金库', '存起来', '攒起来', '兼职', '奖学金', '助学金', '家教', '工资', '闲鱼', '赚了']
 
 const EXPENSE_CATEGORY_HINTS: Array<{ categoryId: number; keywords: string[] }> = [
   { categoryId: 2, keywords: ['奶茶', '咖啡', '瑞幸', '蜜雪', '柠檬水', '薯片', '零食', '饮料', '可乐', '酸奶', '水果', '关东煮'] },
@@ -117,26 +113,30 @@ function parseRecordDate(text: string): string {
   return todayStr()
 }
 
-function parseType(text: string): RecordType {
-  const income = INCOME_HINTS.some((hint) => text.includes(hint))
-  const spend = SPEND_HINTS.some((hint) => text.includes(hint))
-  return income && !spend ? 2 : 1
-}
-
-function matchCategoryByName(text: string, type: RecordType): Category | undefined {
+function matchCategoryByName(text: string): Category | undefined {
   return getDb().categories.find(
-    (item) => item.type === type && (text.includes(item.name) || text.includes(item.name.slice(0, 2))),
+    (item) => item.type === 1 && (text.includes(item.name) || text.includes(item.name.slice(0, 2))),
   )
 }
 
-function parseCategoryId(text: string, type: RecordType): number {
-  const named = matchCategoryByName(text, type)
+function parseCategoryId(text: string): number {
+  const named = matchCategoryByName(text)
   if (named) return named.id
-  const table = type === 2 ? INCOME_CATEGORY_HINTS : EXPENSE_CATEGORY_HINTS
-  for (const item of table) {
+  for (const item of EXPENSE_CATEGORY_HINTS) {
     if (item.keywords.some((keyword) => text.includes(keyword))) return item.categoryId
   }
-  return type === 2 ? 13 : 10
+  return 10
+}
+
+function wantsVaultDeposit(text: string): boolean {
+  if (VAULT_DEPOSIT_HINTS.some((hint) => text.includes(hint))) return true
+  return /收到/.test(text) && /红包/.test(text)
+}
+
+function vaultSourceTag(text: string): VaultSourceTag {
+  if (/红包/.test(text)) return '红包回血'
+  if (/兼职|奖学金|助学金|家教|工资|勤工|补贴|赚了/.test(text)) return '兼职奖学金'
+  return '其他存入'
 }
 
 function deriveRemark(text: string, category: Category): string {
@@ -156,7 +156,7 @@ function deriveRemark(text: string, category: Category): string {
 }
 
 function wantsSummary(text: string): boolean {
-  return /(花了多少|消费多少|支出多少|收入多少|预算|还剩|结余|用超|零消费|花了多少钱)/.test(text)
+  return /(花了多少|消费多少|支出多少|预算|生活费|小金库|攒了|存了|还剩|结余|用超|零消费|花了多少钱)/.test(text)
 }
 
 function wantsRecent(text: string): boolean {
@@ -184,13 +184,21 @@ function summaryPeriod(text: string): { startDate: string; endDate: string; labe
     : { startDate: today, endDate: today, label: '今天' }
 }
 
+function vaultBalance(userId: number): number {
+  const balance = getDb()
+    .vaultRecords.filter((record) => record.userId === userId)
+    .reduce((sum, record) => sum + (record.type === 2 ? -record.amount : record.amount), 0)
+  return round2(balance)
+}
+
 function describeSummary(userId: number, text: string): string {
   const db = getDb()
   const period = summaryPeriod(text)
-  const records = recordsInRange(db, userId, period.startDate, period.endDate)
-  const expense = round2(records.filter((r) => r.type === 1).reduce((sum, r) => sum + r.amount, 0))
-  const income = round2(records.filter((r) => r.type === 2).reduce((sum, r) => sum + r.amount, 0))
-  const namedCategory = matchCategoryByName(text, 1)
+  const records = recordsInRange(db, userId, period.startDate, period.endDate).filter(
+    (record) => record.type === 1,
+  )
+  const expense = round2(records.reduce((sum, record) => sum + record.amount, 0))
+  const namedCategory = matchCategoryByName(text)
   const matchedCategoryId = EXPENSE_CATEGORY_HINTS.find((item) =>
     item.keywords.some((keyword) => text.includes(keyword)),
   )?.categoryId
@@ -198,7 +206,7 @@ function describeSummary(userId: number, text: string): string {
     namedCategory ?? (matchedCategoryId === undefined ? undefined : findCategory(matchedCategoryId))
 
   if (category) {
-    const matched = records.filter((record) => record.type === 1 && record.categoryId === category.id)
+    const matched = records.filter((record) => record.categoryId === category.id)
     const categoryExpense = round2(matched.reduce((sum, record) => sum + record.amount, 0))
     return `${period.label}「${category.name}」共花了 ${money(categoryExpense)} 元，共 ${matched.length} 笔。${
       period.label
@@ -206,13 +214,13 @@ function describeSummary(userId: number, text: string): string {
   }
 
   let budgetText = ''
-  if (/预算|还剩|结余|用超/.test(text)) {
+  if (/预算|生活费|还剩|结余|用超/.test(text)) {
     const budget = getBudgetOverview(db, userId, currentMonth())
     budgetText = budget.hasBudget
-      ? `\n本月预算 ${money(budget.budgetAmount)} 元，已使用 ${budget.usageRate.toFixed(2)}%，${
+      ? `\n本月生活费额度 ${money(budget.budgetAmount)} 元，已使用 ${budget.usageRate.toFixed(2)}%，${
           budget.remainingAmount >= 0 ? `还剩 ${money(budget.remainingAmount)} 元` : `已超支 ${money(-budget.remainingAmount)} 元`
         }，日均可用 ${money(budget.dailyAvailable)} 元。`
-      : '\n本月还没有设置预算，可以在预算卡片里设置一个金额，我会按天帮你算可用额度。'
+      : '\n本月还没有设置生活费额度，可以在预算卡片里设置一个金额，我会按天帮你算可用额度。'
   }
 
   const ranking = getCategoryRanking(db, userId, period.startDate, period.endDate).slice(0, 3)
@@ -220,26 +228,26 @@ function describeSummary(userId: number, text: string): string {
     ? ranking.map((item) => `${item.categoryName} ${money(item.totalAmount)} 元`).join('、')
     : '暂无支出'
 
-  return `${period.label}（${period.startDate} ~ ${period.endDate}）支出 ${money(expense)} 元，收入 ${money(
-    income,
-  )} 元，结余 ${money(round2(income - expense))} 元。\n支出 Top3：${rankingText}。${budgetText}`
+  return `${period.label}（${period.startDate} ~ ${period.endDate}）支出 ${money(expense)} 元，共 ${
+    records.length
+  } 笔。\n支出 Top3：${rankingText}。\n小金库余额 ${money(vaultBalance(userId))} 元。${budgetText}`
 }
 
 function describeRecent(userId: number): string {
   const db = getDb()
   const limit = 5
   const records = db.records
-    .filter((record) => record.userId === userId)
+    .filter((record) => record.userId === userId && record.type === 1)
     .sort((a, b) => b.recordDate.localeCompare(a.recordDate) || b.id - a.id)
     .slice(0, limit)
   if (records.length === 0) return '你还没有任何账单记录，直接对我说“午饭食堂牛肉面16.5元”就能开始记账。'
   const lines = records.map((record) => {
     const category = db.categories.find((item) => item.id === record.categoryId)
-    return `· ${record.recordDate} ${category?.name ?? '未知分类'} ${record.type === 1 ? '-' : '+'}${money(
-      record.amount,
-    )} 元${record.remark ? `（${record.remark}）` : ''}`
+    return `· ${record.recordDate} ${category?.name ?? '未知分类'} -${money(record.amount)} 元${
+      record.remark ? `（${record.remark}）` : ''
+    }`
   })
-  return `最近 ${records.length} 笔账单：\n${lines.join('\n')}`
+  return `最近 ${records.length} 笔消费：\n${lines.join('\n')}`
 }
 
 function createAiRecord(
@@ -261,7 +269,7 @@ function createAiRecord(
     id,
     userId,
     categoryId: category.id,
-    type: intent.type,
+    type: 1,
     amount,
     recordDate: intent.recordDate,
     remark: intent.remark,
@@ -275,49 +283,97 @@ function createAiRecord(
 
 function replyForCreatedRecord(userId: number, record: StoredRecord, categoryName: string): string {
   const month = record.recordDate.slice(0, 7)
-  const sameCategory = getDb()
-    .records.filter(
-      (item) =>
-        item.userId === userId && item.type === record.type && item.categoryId === record.categoryId && item.recordDate.startsWith(month),
-    )
+  const sameCategory = getDb().records.filter(
+    (item) =>
+      item.userId === userId &&
+      item.type === 1 &&
+      item.categoryId === record.categoryId &&
+      item.recordDate.startsWith(month),
+  )
   const categoryTotal = round2(sameCategory.reduce((sum, item) => sum + item.amount, 0))
-
-  if (record.type === 2) {
-    const monthIncome = getOverview(getDb(), userId, month).totalIncome
-    return `已记一笔：${categoryName} · ${money(record.amount)} 元\n日期 ${record.recordDate}，备注“${record.remark}”。本月累计收入 ${money(
-      monthIncome,
-    )} 元，其中${categoryName} ${money(categoryTotal)} 元。`
-  }
-
   const monthExpense = getOverview(getDb(), userId, month).totalExpense
   const budget = getBudgetOverview(getDb(), userId, month)
-  return `已记一笔：${categoryName} · ${money(record.amount)} 元\n日期 ${record.recordDate}，备注“${record.remark}”。本月累计支出 ${money(
+  return `已记一笔消费：${categoryName} · ${money(record.amount)} 元\n日期 ${record.recordDate}，备注“${record.remark}”。本月累计支出 ${money(
     monthExpense,
   )} 元，其中${categoryName} ${money(categoryTotal)} 元。${
-    budget.hasBudget ? `预算剩余 ${money(budget.remainingAmount)} 元。` : ''
+    budget.hasBudget ? `生活费剩余 ${money(budget.remainingAmount)} 元。` : ''
   }`
 }
 
+function createVaultDeposit(
+  userId: number,
+  amount: number,
+  sourceTag: VaultSourceTag,
+  recordDate: string,
+  remark: string,
+): StoredVaultRecord {
+  const id = nextId('vault')
+  const record: StoredVaultRecord = {
+    id,
+    userId,
+    type: 1,
+    sourceTag,
+    amount,
+    recordDate,
+    transferMonth: null,
+    remark,
+    createdAt: formatDateTime(new Date()),
+  }
+  getDb().vaultRecords.push(record)
+  saveDb()
+  return record
+}
+
+function replyForVaultDeposit(userId: number, record: StoredVaultRecord): string {
+  return `已存入小金库：${record.sourceTag} · ${money(record.amount)} 元\n日期 ${
+    record.recordDate
+  }，备注“${record.remark || '无'}”。小金库当前余额 ${money(vaultBalance(userId))} 元。`
+}
+
 function askForAmount(pending: PendingIntent): string {
+  if (pending.kind === 'vault') {
+    return `好呀，这笔「${pending.sourceTag ?? '其他存入'}」收入多少钱呢？告诉我金额（例如 200 元）我就帮你存进小金库。`
+  }
   const category = findCategory(pending.categoryId)
   return `好呀，${category?.name ?? '这笔'}我记下来了，具体花了多少钱呢？告诉我金额（例如 15 元）我就帮你入账。`
 }
 
 function createIntent(text: string): PendingIntent {
-  const type = parseType(text)
-  const categoryId = parseCategoryId(text, type)
+  const categoryId = parseCategoryId(text)
   const category = findCategory(categoryId) ?? findCategory(10)!
   return {
-    type,
+    kind: 'expense',
     categoryId,
     recordDate: parseRecordDate(text),
     remark: deriveRemark(text, category),
   }
 }
 
+function createVaultIntent(text: string): PendingIntent {
+  const fallback = findCategory(10)!
+  const remark = deriveRemark(text, fallback)
+    .replace(/(?:存进|存入)小金库/g, '')
+    .replace(/(?:存起来|攒起来)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return {
+    kind: 'vault',
+    categoryId: fallback.id,
+    recordDate: parseRecordDate(text),
+    remark: remark || '小金库存入',
+    sourceTag: vaultSourceTag(text),
+  }
+}
+
 function respond(userId: number, payload: ChatPayload): ChatOutcome {
   const text = payload.message.trim()
-  if (!text) return { text: '想记点什么？告诉我“午饭食堂牛肉面16.5元”这样的描述就行。', recordCreated: false }
+  if (!text) {
+    return {
+      text: '想记点什么？告诉我“午饭食堂牛肉面16.5元”这样的描述就行。',
+      recordCreated: false,
+      vaultUpdated: false,
+    }
+  }
 
   let amount = parseAmount(text)
   const pending = conversations.get(payload.conversationId)
@@ -330,23 +386,51 @@ function respond(userId: number, payload: ChatPayload): ChatOutcome {
   }
 
   if (amount === null && wantsSummary(text)) {
-    return { text: describeSummary(userId, text), recordCreated: false }
+    return { text: describeSummary(userId, text), recordCreated: false, vaultUpdated: false }
   }
   if (amount === null && wantsRecent(text)) {
-    return { text: describeRecent(userId), recordCreated: false }
+    return { text: describeRecent(userId), recordCreated: false, vaultUpdated: false }
   }
 
   if (amount === null) {
+    if (pending?.kind === 'vault' || (pending === undefined && wantsVaultDeposit(text))) {
+      const intent = pending ?? createVaultIntent(text)
+      conversations.set(payload.conversationId, intent)
+      return { text: askForAmount(intent), recordCreated: false, vaultUpdated: false }
+    }
     const intent = createIntent(text)
-    if (intent.type === 1 && intent.categoryId === 10 && !/花|买|吃|消费|支出/.test(text)) {
+    if (intent.categoryId === 10 && !/花|买|吃|消费|支出/.test(text)) {
       conversations.delete(payload.conversationId)
       return {
-        text: '我是你的校园记账搭子：可以一句话记账（如“中午二食堂麻辣烫18.5元”），也能查本月花了多少、预算还剩多少、最近几笔账单。试试对我说一句话吧～',
+        text: '我是你的校园记账搭子：可以一句话记消费（如“中午二食堂麻辣烫18.5元”），可以说“兼职赚了200”存进小金库，也能查本月花了多少、生活费还剩多少、最近几笔账单。试试对我说一句话吧～',
         recordCreated: false,
+        vaultUpdated: false,
       }
     }
     conversations.set(payload.conversationId, intent)
-    return { text: askForAmount(intent), recordCreated: false }
+    return { text: askForAmount(intent), recordCreated: false, vaultUpdated: false }
+  }
+
+  const vaultIntent = pending?.kind === 'vault'
+    ? pending
+    : pending === undefined && wantsVaultDeposit(text)
+      ? createVaultIntent(text)
+      : undefined
+  if (vaultIntent) {
+    conversations.delete(payload.conversationId)
+    const record = createVaultDeposit(
+      userId,
+      amount,
+      vaultIntent.sourceTag ?? '其他存入',
+      vaultIntent.recordDate,
+      vaultIntent.remark,
+    )
+    return {
+      text: replyForVaultDeposit(userId, record),
+      recordCreated: false,
+      vaultUpdated: true,
+      vaultRecordId: record.id,
+    }
   }
 
   const intent = pending ?? createIntent(text)
@@ -355,6 +439,7 @@ function respond(userId: number, payload: ChatPayload): ChatOutcome {
   return {
     text: replyForCreatedRecord(userId, created.record, created.category.name),
     recordCreated: true,
+    vaultUpdated: false,
     recordId: created.record.id,
   }
 }
@@ -397,6 +482,12 @@ function rollbackRecord(recordId: number): void {
   saveDb()
 }
 
+function rollbackVaultRecord(recordId: number): void {
+  const db = getDb()
+  db.vaultRecords = db.vaultRecords.filter((record) => record.id !== recordId)
+  saveDb()
+}
+
 /** 模拟后端 SSE：先流式输出文本，记账成功后再补一帧 action_refresh */
 export async function streamChat(
   payload: ChatPayload,
@@ -411,7 +502,8 @@ export async function streamChat(
   if (signal?.aborted) return
 
   let outcome: ChatOutcome | null = null
-  let refreshDelivered = false
+  let recordRefreshDelivered = false
+  let vaultRefreshDelivered = false
   try {
     outcome = respond(userId, payload)
     for (const chunk of chunkText(outcome.text)) {
@@ -424,12 +516,21 @@ export async function streamChat(
       await wait(120, signal)
       handlers.onEvent?.({ type: 'action_refresh', content: 'RECORD_CREATED' })
       handlers.onRefresh?.('RECORD_CREATED')
-      refreshDelivered = true
+      recordRefreshDelivered = true
+    }
+    if (outcome.vaultUpdated) {
+      await wait(120, signal)
+      handlers.onEvent?.({ type: 'action_refresh', content: 'VAULT_UPDATED' })
+      handlers.onRefresh?.('VAULT_UPDATED')
+      vaultRefreshDelivered = true
     }
     handlers.onDone?.()
   } catch (error) {
     if (signal?.aborted) {
-      if (outcome?.recordId !== undefined && !refreshDelivered) rollbackRecord(outcome.recordId)
+      if (outcome?.recordId !== undefined && !recordRefreshDelivered) rollbackRecord(outcome.recordId)
+      if (outcome?.vaultRecordId !== undefined && !vaultRefreshDelivered) {
+        rollbackVaultRecord(outcome.vaultRecordId)
+      }
       return
     }
     handlers.onError?.(error instanceof Error ? error : new Error(String(error)))
@@ -473,7 +574,7 @@ function buildDiagnosis(userId: number, month: string): string {
   } else if (budget.hasBudget) {
     advice.push('预算执行平稳，可以继续保持当前消费节奏。')
   } else {
-    advice.push('建议先设置一个月度总预算，后续才能按天计算可用额度并触发超支预警。')
+    advice.push('建议先设置本月生活费额度，后续才能按天计算可用额度并触发超支预警。')
   }
   if (topCategory) {
     advice.push(`本月最大开销是「${topCategory.categoryName}」（${money(topCategory.totalAmount)} 元，占 ${topCategory.expenseRatio.toFixed(2)}%），可以每周给这一项设一个软上限。`)
@@ -488,7 +589,7 @@ function buildDiagnosis(userId: number, month: string): string {
   return `### ${month.slice(0, 4)}年${monthNumber}月消费诊断报告
 
 #### 1. 整体健康度评估
-本月累计支出 **${money(overview.totalExpense)} 元**，收入 ${money(overview.totalIncome)} 元，结余 ${money(overview.balance)} 元，共 ${overview.expenseCount} 笔支出。
+本月累计支出 **${money(overview.totalExpense)} 元**，共 ${overview.expenseCount} 笔消费；本月生活费额度 ${money(overview.budgetAmount)} 元，剩余 ${money(overview.remainingBudget)} 元。
 ${
   budget.hasBudget
     ? `预算 ${money(budget.budgetAmount)} 元，已使用 ${budget.usageRate.toFixed(2)}%，剩余 ${money(budget.remainingAmount)} 元，${budgetLevel}。`

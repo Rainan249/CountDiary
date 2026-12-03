@@ -1,6 +1,5 @@
 package com.rainan.ledger.service;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.rainan.ledger.common.BusinessException;
 import com.rainan.ledger.entity.BizCategory;
@@ -21,13 +20,11 @@ public class CategoryService {
         if (type != null && type != 1 && type != 2) {
             throw new BusinessException(400, "type 仅支持 1（支出）或 2（收入）");
         }
+        int resolvedType = type == null ? 1 : type;
 
-        LambdaQueryWrapper<BizCategory> query = Wrappers.lambdaQuery();
-        if (type != null) {
-            query.eq(BizCategory::getType, type);
-        }
-        query.orderByAsc(BizCategory::getType).orderByAsc(BizCategory::getSortOrder);
-
-        return categoryMapper.selectList(query).stream().map(CategoryVO::from).toList();
+        return categoryMapper.selectList(Wrappers.<BizCategory>lambdaQuery()
+                        .eq(BizCategory::getType, resolvedType)
+                        .orderByAsc(BizCategory::getSortOrder))
+                .stream().map(CategoryVO::from).toList();
     }
 }

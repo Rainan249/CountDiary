@@ -49,7 +49,7 @@ public class AiDiagnosisService {
 
         MonthlyOverviewVO overview = analyticsService.overview(month.toString());
         BudgetVO budget = budgetService.getOverview(month.toString());
-        int zeroExpenseDays = analyticsService.heatmap(month.toString()).getZeroExpenseDays();
+        int zeroExpenseDays = overview.getZeroExpenseDays();
         List<CategoryRankingVO> ranking = analyticsService.categoryRanking(month.atDay(1), month.atEndOfMonth());
         MonthlyOverviewVO previousOverview = analyticsService.overview(month.minusMonths(1).toString());
 
@@ -135,9 +135,9 @@ public class AiDiagnosisService {
                 禁止编造或修改任何数字，所有金额保留两位小数。
 
                 ## 真实数据
+                - 本月生活费额度：%s 元
                 - 总支出：%s 元，共 %d 笔
-                - 总收入：%s 元，共 %d 笔
-                - 当月结余：%s 元
+                - 剩余生活费：%s 元
                 - 预算情况：%s
                 - 零消费天数（截至今天）：%d 天
                 - 支出分类 Top 5：
@@ -153,9 +153,10 @@ public class AiDiagnosisService {
                 5. 3-5 条具体可执行的省钱建议
                 语气客观、有针对性，不要泛泛而谈。
                 """.formatted(month.getYear(), month.getMonthValue(),
+                overview.getBudgetAmount().toPlainString(),
                 overview.getTotalExpense().toPlainString(), overview.getExpenseCount(),
-                overview.getTotalIncome().toPlainString(), overview.getIncomeCount(),
-                overview.getBalance().toPlainString(), budgetText, zeroExpenseDays,
+                overview.getRemainingBudget().toPlainString(),
+                budgetText, zeroExpenseDays,
                 topCategories, monthOverMonth);
     }
 }

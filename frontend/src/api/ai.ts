@@ -29,8 +29,9 @@ function toStreamEvent(value: unknown): AiStreamEvent | null {
   if (!('type' in value) || typeof value.type !== 'string') return null
   if (!('content' in value) || typeof value.content !== 'string') return null
   if (value.type === 'text') return { type: 'text', content: value.content }
-  if (value.type === 'action_refresh' && value.content === 'RECORD_CREATED') {
-    return { type: 'action_refresh', content: 'RECORD_CREATED' }
+  if (value.type === 'action_refresh'
+    && (value.content === 'RECORD_CREATED' || value.content === 'VAULT_UPDATED')) {
+    return { type: 'action_refresh', content: value.content }
   }
   return null
 }

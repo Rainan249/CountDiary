@@ -10,6 +10,6 @@ import java.math.BigDecimal;
 public class MonthlyComparisonVO {
 
     private String month;
+    private BigDecimal budget;
     private BigDecimal expense;
-    private BigDecimal income;
 }

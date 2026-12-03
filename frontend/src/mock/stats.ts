@@ -42,16 +42,19 @@ export function sumAmount(records: StoredRecord[], type: 1 | 2): number {
 
 export function getOverview(db: MockDb, userId: number, month: string): MonthlyOverview {
   const bounds = monthBounds(month)
-  const records = bounds ? recordsInRange(db, userId, bounds.start, bounds.end) : []
-  const totalExpense = sumAmount(records, 1)
-  const totalIncome = sumAmount(records, 2)
+  const records = bounds
+    ? recordsInRange(db, userId, bounds.start, bounds.end).filter((record) => record.type === 1)
+    : []
+  const totalExpense = round2(records.reduce((sum, record) => sum + record.amount, 0))
+  const budget = db.budgets.find((item) => item.userId === userId && item.targetMonth === month)
   return {
     month,
+    hasBudget: budget !== undefined,
+    budgetAmount: budget?.amount ?? 0,
     totalExpense,
-    totalIncome,
-    balance: round2(totalIncome - totalExpense),
-    expenseCount: records.filter((record) => record.type === 1).length,
-    incomeCount: records.filter((record) => record.type === 2).length,
+    remainingBudget: budget ? round2(budget.amount - totalExpense) : 0,
+    expenseCount: records.length,
+    zeroExpenseDays: getHeatmap(db, userId, month).zeroExpenseDays,
   }
 }
 
@@ -172,7 +175,8 @@ export function getMonthlyComparison(db: MockDb, userId: number, months: number)
     const date = new Date(now.getFullYear(), now.getMonth() - offset, 1)
     const month = monthOf(date)
     const overview = getOverview(db, userId, month)
-    list.push({ month, expense: overview.totalExpense, income: overview.totalIncome })
+    const budget = db.budgets.find((item) => item.userId === userId && item.targetMonth === month)
+    list.push({ month, budget: budget?.amount ?? 0, expense: overview.totalExpense })
   }
   return list
 }

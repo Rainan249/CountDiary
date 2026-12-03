@@ -6,6 +6,7 @@ CREATE TABLE IF NOT EXISTS sys_user (
     username   TEXT    NOT NULL,
     password   TEXT    NOT NULL,
     nickname   TEXT    NOT NULL,
+    vault_goal DECIMAL(10, 2) NOT NULL DEFAULT 1000.00,
     created_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
     updated_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
@@ -35,6 +36,20 @@ CREATE TABLE IF NOT EXISTS biz_record (
 );
 CREATE INDEX IF NOT EXISTS idx_user_date_type ON biz_record (user_id, record_date, type);
 CREATE INDEX IF NOT EXISTS idx_user_category ON biz_record (user_id, category_id);
+
+CREATE TABLE IF NOT EXISTS biz_vault_record (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id        INTEGER NOT NULL,
+    type           INTEGER NOT NULL,
+    source_tag     TEXT    NOT NULL,
+    amount         DECIMAL(10, 2) NOT NULL,
+    record_date    TEXT    NOT NULL,
+    transfer_month TEXT    DEFAULT NULL,
+    remark         TEXT    DEFAULT '',
+    created_at     TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_vault_user_date ON biz_vault_record (user_id, record_date);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_vault_user_transfer_month ON biz_vault_record (user_id, transfer_month);
 
 CREATE TABLE IF NOT EXISTS biz_budget (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,

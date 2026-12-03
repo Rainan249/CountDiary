@@ -10,9 +10,10 @@ import java.math.BigDecimal;
 public class MonthlyOverviewVO {
 
     private String month;
+    private Boolean hasBudget;
+    private BigDecimal budgetAmount;
     private BigDecimal totalExpense;
-    private BigDecimal totalIncome;
-    private BigDecimal balance;
+    private BigDecimal remainingBudget;
     private Long expenseCount;
-    private Long incomeCount;
+    private Integer zeroExpenseDays;
 }

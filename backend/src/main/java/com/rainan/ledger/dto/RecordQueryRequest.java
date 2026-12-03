@@ -17,7 +17,6 @@ public class RecordQueryRequest {
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate endDate;
 
-    private Integer type;
     private Long categoryId;
     private String keyword;
 }

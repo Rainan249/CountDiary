@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Data
@@ -21,6 +22,11 @@ public class SysUser {
     private String password;
 
     private String nickname;
+
+    /**
+     * 小金库心愿目标金额
+     */
+    private BigDecimal vaultGoal;
 
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createdAt;

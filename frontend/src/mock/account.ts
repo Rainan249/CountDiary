@@ -21,7 +21,14 @@ export function register(request: MockRequest): MockResponse {
 
   const id = db.seq.user + 1
   db.seq.user = id
-  db.users.push({ id, username, password, nickname, createdAt: formatDateTime(new Date()) })
+  db.users.push({
+    id,
+    username,
+    password,
+    nickname,
+    vaultGoal: 1000,
+    createdAt: formatDateTime(new Date()),
+  })
   saveDb()
   return success({ userId: id })
 }

@@ -63,9 +63,6 @@ const monthModel = computed({
       if (store.filters.categoryId !== undefined) {
         query.categoryId = String(store.filters.categoryId)
       }
-      if (store.filters.type !== undefined) {
-        query.type = String(store.filters.type)
-      }
       const keyword = store.filters.keyword.trim()
       if (keyword) query.keyword = keyword
       void router.replace({ name: 'records', query }).catch(() => undefined)
@@ -341,8 +338,8 @@ function openAiConfig(): void {
             <path d="M3.5 10.5h17M16 15h1.5" />
           </svg>
           <span>
-            <strong>月度预算设置</strong>
-            <em>调整本月预算与日均可用额度</em>
+            <strong>本月生活费额度</strong>
+            <em>调整每月生活费预算与日均可用额度</em>
           </span>
         </button>
 

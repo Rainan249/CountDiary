@@ -1,12 +1,16 @@
 CREATE DATABASE IF NOT EXISTS `student_ledger` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE `student_ledger`;
 
+-- 存量库升级（MySQL 不会因建表脚本自动补列）：
+-- ALTER TABLE `sys_user` ADD COLUMN `vault_goal` DECIMAL(10, 2) NOT NULL DEFAULT 1000.00 COMMENT '小金库心愿目标金额';
+
 -- 1. 用户表
 CREATE TABLE `sys_user` (
                             `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
                             `username` VARCHAR(32) NOT NULL COMMENT '登录账号（唯一）',
                             `password` VARCHAR(100) NOT NULL COMMENT 'BCrypt加密密码',
                             `nickname` VARCHAR(32) NOT NULL COMMENT '用户昵称',
+                            `vault_goal` DECIMAL(10, 2) NOT NULL DEFAULT 1000.00 COMMENT '小金库心愿目标金额',
                             `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
                             `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
                             PRIMARY KEY (`id`),
@@ -42,7 +46,23 @@ CREATE TABLE `biz_record` (
                               KEY `idx_user_category` (`user_id`, `category_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='账单流水表';
 
--- 4. 月度总预算表
+-- 4. 小金库流水表（生活费之外的专项攒钱账户）
+CREATE TABLE `biz_vault_record` (
+                                    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+                                    `user_id` BIGINT UNSIGNED NOT NULL COMMENT '所属用户ID',
+                                    `type` TINYINT NOT NULL COMMENT '类型：1-存入，2-取出/心愿兑换',
+                                    `source_tag` VARCHAR(20) NOT NULL COMMENT '来源标签：兼职奖学金/月末结余转入/红包回血/其他存入/心愿支取',
+                                    `amount` DECIMAL(10, 2) NOT NULL COMMENT '金额（必须大于0）',
+                                    `record_date` DATE NOT NULL COMMENT '发生日期',
+                                    `transfer_month` CHAR(7) DEFAULT NULL COMMENT '月末结余转入月份（YYYY-MM），用于幂等防重',
+                                    `remark` VARCHAR(200) DEFAULT '' COMMENT '备注',
+                                    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+                                    PRIMARY KEY (`id`),
+                                    KEY `idx_user_date` (`user_id`, `record_date`),
+                                    UNIQUE KEY `uk_user_transfer_month` (`user_id`, `transfer_month`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='小金库流水表';
+
+-- 5. 月度总预算表（即每月生活费额度）
 CREATE TABLE `biz_budget` (
                               `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
                               `user_id` BIGINT UNSIGNED NOT NULL COMMENT '所属用户ID',

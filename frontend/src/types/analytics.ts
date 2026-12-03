@@ -1,13 +1,15 @@
-/** 月度收支核心概览 */
+/** 月度生活费复盘核心概览 */
 export interface MonthlyOverview {
   /** YYYY-MM */
   month: string
+  hasBudget: boolean
+  /** 本月生活费额度 */
+  budgetAmount: number
   totalExpense: number
-  totalIncome: number
-  /** totalIncome - totalExpense */
-  balance: number
+  /** budgetAmount - totalExpense，超支为负数；未设置预算为 0 */
+  remainingBudget: number
   expenseCount: number
-  incomeCount: number
+  zeroExpenseDays: number
 }
 
 /** 分类累计消耗排行项（仅支出） */
@@ -38,12 +40,13 @@ export interface HeatmapData {
   dailyList: DailyAmount[]
 }
 
-/** 近 N 个月收支对比项 */
+/** 近 N 个月生活费 vs 支出对比项 */
 export interface MonthlyComparisonItem {
   /** YYYY-MM */
   month: string
+  /** 当月生活费额度，未设置为 0 */
+  budget: number
   expense: number
-  income: number
 }
 
 /** 分类排行查询参数 */

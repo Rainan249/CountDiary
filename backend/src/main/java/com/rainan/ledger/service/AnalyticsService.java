@@ -27,6 +27,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -44,24 +45,23 @@ public class AnalyticsService {
 
     public MonthlyOverviewVO overview(String month) {
         YearMonth targetMonth = LedgerMath.parseMonth(month);
-        List<BizRecord> records = selectRecords(targetMonth.atDay(1), targetMonth.atEndOfMonth(), null);
+        Long userId = UserContext.requireCurrentUserId();
+        List<BizRecord> records = selectRecords(targetMonth.atDay(1), targetMonth.atEndOfMonth(), 1);
 
         BigDecimal totalExpense = LedgerMath.zero();
-        BigDecimal totalIncome = LedgerMath.zero();
-        long expenseCount = 0;
-        long incomeCount = 0;
         for (BizRecord record : records) {
-            BigDecimal amount = LedgerMath.money(record.getAmount());
-            if (record.getType() == 1) {
-                totalExpense = totalExpense.add(amount);
-                expenseCount++;
-            } else if (record.getType() == 2) {
-                totalIncome = totalIncome.add(amount);
-                incomeCount++;
-            }
+            totalExpense = totalExpense.add(LedgerMath.money(record.getAmount()));
         }
-        return new MonthlyOverviewVO(targetMonth.toString(), totalExpense, totalIncome,
-                totalIncome.subtract(totalExpense), expenseCount, incomeCount);
+
+        BizBudget budget = budgetMapper.selectOne(Wrappers.<BizBudget>lambdaQuery()
+                .eq(BizBudget::getUserId, userId)
+                .eq(BizBudget::getTargetMonth, targetMonth.toString()));
+        boolean hasBudget = budget != null;
+        BigDecimal budgetAmount = hasBudget ? LedgerMath.money(budget.getAmount()) : LedgerMath.zero();
+        BigDecimal remainingBudget = hasBudget ? budgetAmount.subtract(totalExpense) : LedgerMath.zero();
+
+        return new MonthlyOverviewVO(targetMonth.toString(), hasBudget, budgetAmount, totalExpense,
+                remainingBudget, (long) records.size(), zeroExpenseDays(targetMonth, records));
     }
 
     public List<CategoryRankingVO> categoryRanking(LocalDate startDate, LocalDate endDate) {
@@ -145,29 +145,59 @@ public class AnalyticsService {
 
         YearMonth endMonth = YearMonth.from(LocalDate.now());
         YearMonth startMonth = endMonth.minusMonths(count - 1L);
-        List<BizRecord> records = selectRecords(startMonth.atDay(1), endMonth.atEndOfMonth(), null);
+        List<BizRecord> records = selectRecords(startMonth.atDay(1), endMonth.atEndOfMonth(), 1);
 
         Map<YearMonth, BigDecimal> expenseByMonth = new HashMap<>();
-        Map<YearMonth, BigDecimal> incomeByMonth = new HashMap<>();
         for (BizRecord record : records) {
-            YearMonth recordMonth = YearMonth.from(record.getRecordDate());
-            BigDecimal amount = LedgerMath.money(record.getAmount());
-            if (record.getType() == 1) {
-                expenseByMonth.merge(recordMonth, amount, BigDecimal::add);
-            } else if (record.getType() == 2) {
-                incomeByMonth.merge(recordMonth, amount, BigDecimal::add);
-            }
+            expenseByMonth.merge(YearMonth.from(record.getRecordDate()), LedgerMath.money(record.getAmount()),
+                    BigDecimal::add);
         }
 
-        List<MonthlyComparisonVO> comparison = new ArrayList<>();
+        List<String> monthKeys = new ArrayList<>(count);
+        for (int index = 0; index < count; index++) {
+            monthKeys.add(startMonth.plusMonths(index).toString());
+        }
+        Map<String, BigDecimal> budgetByMonth = new HashMap<>();
+        List<BizBudget> budgets = budgetMapper.selectList(Wrappers.<BizBudget>lambdaQuery()
+                .eq(BizBudget::getUserId, UserContext.requireCurrentUserId())
+                .in(BizBudget::getTargetMonth, monthKeys));
+        for (BizBudget budget : budgets) {
+            budgetByMonth.put(budget.getTargetMonth(), LedgerMath.money(budget.getAmount()));
+        }
+
+        List<MonthlyComparisonVO> comparison = new ArrayList<>(count);
         for (int index = 0; index < count; index++) {
             YearMonth month = startMonth.plusMonths(index);
             comparison.add(new MonthlyComparisonVO(
                     month.toString(),
-                    expenseByMonth.getOrDefault(month, LedgerMath.zero()),
-                    incomeByMonth.getOrDefault(month, LedgerMath.zero())));
+                    budgetByMonth.getOrDefault(month.toString(), LedgerMath.zero()),
+                    expenseByMonth.getOrDefault(month, LedgerMath.zero())));
         }
         return comparison;
+    }
+
+    private int zeroExpenseDays(YearMonth targetMonth, List<BizRecord> expenseRecords) {
+        LocalDate today = LocalDate.now();
+        YearMonth currentMonth = YearMonth.from(today);
+        LocalDate countUntil;
+        if (targetMonth.equals(currentMonth)) {
+            countUntil = today;
+        } else if (targetMonth.isBefore(currentMonth)) {
+            countUntil = targetMonth.atEndOfMonth();
+        } else {
+            return 0;
+        }
+
+        Set<LocalDate> expenseDates = expenseRecords.stream()
+                .map(BizRecord::getRecordDate)
+                .collect(Collectors.toSet());
+        int zeroDays = 0;
+        for (int day = 1; day <= countUntil.getDayOfMonth(); day++) {
+            if (!expenseDates.contains(targetMonth.atDay(day))) {
+                zeroDays++;
+            }
+        }
+        return zeroDays;
     }
 
     private List<DailyAmountVO> dailyAmounts(YearMonth targetMonth) {

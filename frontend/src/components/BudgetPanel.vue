@@ -26,7 +26,7 @@ function openDialog(): void {
   <div class="card budget-card">
     <div class="budget-main">
       <div class="budget-head">
-        <span class="budget-label">本月预算</span>
+        <span class="budget-label">本月生活费额度</span>
         <span class="budget-amount">
           <template v-if="budget?.hasBudget">¥{{ formatMoney(budget.budgetAmount) }}</template>
           <template v-else>未设置</template>
@@ -49,7 +49,7 @@ function openDialog(): void {
           <span>{{ budget.usageRate.toFixed(2) }}%</span>
         </div>
       </template>
-      <p v-else class="budget-meta">设置预算后，按剩余天数计算每日可用额度。</p>
+      <p v-else class="budget-meta">设置本月生活费额度后，按剩余天数计算每日可用。</p>
     </div>
 
     <div class="budget-side">
@@ -75,7 +75,7 @@ function openDialog(): void {
       </template>
 
       <el-button :type="budget?.hasBudget ? 'default' : 'primary'" class="budget-action" @click="openDialog">
-        {{ budget?.hasBudget ? '调整预算' : '设置预算' }}
+        {{ budget?.hasBudget ? '调整额度' : '设置额度' }}
       </el-button>
     </div>
 

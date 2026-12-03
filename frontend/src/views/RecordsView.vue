@@ -17,10 +17,7 @@ const editingRecord = ref<RecordItem | null>(null)
 const exporting = ref(false)
 
 const activeCategoryName = computed(
-  () =>
-    [...store.expenseCategories, ...store.incomeCategories].find(
-      (item) => item.id === store.filters.categoryId,
-    )?.name,
+  () => store.expenseCategories.find((item) => item.id === store.filters.categoryId)?.name,
 )
 
 const periodTitle = computed(() =>
@@ -42,11 +39,6 @@ const recordContext = computed(() => {
   const parts = [periodTitle.value, periodRangeText.value, `共 ${store.recordTotal} 笔记录`]
   if (activeCategoryName.value) parts.push(activeCategoryName.value)
   return parts.filter(Boolean).join(' · ')
-})
-
-const balanceText = computed(() => {
-  const value = store.recordSummary.balance
-  return value < 0 ? `-¥${formatMoney(Math.abs(value))}` : `¥${formatMoney(value)}`
 })
 
 const rangeMode = computed<RecordRange | null>(() => {
@@ -87,7 +79,6 @@ async function syncRouteFilters(): Promise<void> {
   const dateParam = queryValue(route.query.date)
   const categoryParam = queryValue(route.query.categoryId)
   const rangeParam = queryValue(route.query.range)
-  const typeParam = queryValue(route.query.type)
   const keywordParam = queryValue(route.query.keyword)
 
   const drillMonth = monthParam && MONTH_PATTERN.test(monthParam) ? monthParam : undefined
@@ -96,8 +87,6 @@ async function syncRouteFilters(): Promise<void> {
     rangeParam && RANGE_PATTERN.test(rangeParam) ? (rangeParam as RecordRange) : undefined
   const drillCategory =
     categoryParam && /^\d+$/.test(categoryParam) ? Number(categoryParam) : undefined
-  const drillType =
-    typeParam === '1' || typeParam === '2' ? (Number(typeParam) as 1 | 2) : undefined
   const drillKeyword = keywordParam?.trim() || undefined
 
   if (
@@ -105,20 +94,17 @@ async function syncRouteFilters(): Promise<void> {
     !drillDate &&
     !drillRange &&
     drillCategory === undefined &&
-    !drillType &&
     !drillKeyword
   ) {
     const hasActiveFilters =
       store.filters.date !== undefined ||
       store.filters.range !== undefined ||
       store.filters.categoryId !== undefined ||
-      store.filters.type !== undefined ||
       store.filters.keyword !== ''
     if (!hasActiveFilters) return
     store.filters.date = undefined
     store.filters.range = undefined
     store.filters.categoryId = undefined
-    store.filters.type = undefined
     store.filters.keyword = ''
     store.page = 1
     await store.loadRecords()
@@ -134,7 +120,6 @@ async function syncRouteFilters(): Promise<void> {
   store.filters.date = drillDate
   store.filters.range = drillDate ? undefined : drillRange
   store.filters.categoryId = drillCategory
-  store.filters.type = drillType
   store.filters.keyword = drillKeyword ?? ''
   store.page = 1
 
@@ -151,7 +136,6 @@ watch(
     route.query.categoryId,
     route.query.date,
     route.query.range,
-    route.query.type,
     route.query.keyword,
   ],
   () => {
@@ -231,11 +215,6 @@ function applyFilters(): void {
   void store.searchRecords().catch(() => undefined)
 }
 
-function changeTypeFilter(): void {
-  store.filters.categoryId = undefined
-  applyFilters()
-}
-
 function resetFilters(): void {
   void store.resetFilters().catch(() => undefined)
   if (Object.keys(route.query).length) {
@@ -285,16 +264,6 @@ function changePage(value: number): void {
             @clear="applyFilters"
           />
           <el-select
-            v-model="store.filters.type"
-            placeholder="收支类型"
-            clearable
-            style="width: 120px"
-            @change="changeTypeFilter"
-          >
-            <el-option label="支出" :value="1" />
-            <el-option label="收入" :value="2" />
-          </el-select>
-          <el-select
             v-model="store.filters.categoryId"
             placeholder="全部分类"
             clearable
@@ -302,22 +271,12 @@ function changePage(value: number): void {
             style="width: 140px"
             @change="applyFilters"
           >
-            <el-option-group label="支出">
-              <el-option
-                v-for="item in store.expenseCategories"
-                :key="item.id"
-                :label="item.name"
-                :value="item.id"
-              />
-            </el-option-group>
-            <el-option-group label="收入">
-              <el-option
-                v-for="item in store.incomeCategories"
-                :key="item.id"
-                :label="item.name"
-                :value="item.id"
-              />
-            </el-option-group>
+            <el-option
+              v-for="item in store.expenseCategories"
+              :key="item.id"
+              :label="item.name"
+              :value="item.id"
+            />
           </el-select>
           <el-date-picker
             v-model="store.filters.date"
@@ -338,26 +297,16 @@ function changePage(value: number): void {
       <span class="records-summary-label">查询汇总</span>
       <div class="records-summary-metrics">
         <div class="summary-metric">
-          <span>累计支出</span>
+          <span>累计消费</span>
           <strong class="num">
             {{ store.summaryLoading ? '—' : `¥${formatMoney(store.recordSummary.expense)}` }}
           </strong>
         </div>
         <span class="summary-divider" aria-hidden="true" />
         <div class="summary-metric">
-          <span>累计收入</span>
+          <span>消费笔数</span>
           <strong class="num">
-            {{ store.summaryLoading ? '—' : `¥${formatMoney(store.recordSummary.income)}` }}
-          </strong>
-        </div>
-        <span class="summary-divider" aria-hidden="true" />
-        <div class="summary-metric">
-          <span>结余</span>
-          <strong
-            class="num"
-            :class="{ 'is-negative': store.recordSummary.balance < 0 }"
-          >
-            {{ store.summaryLoading ? '—' : balanceText }}
+            {{ store.summaryLoading ? '—' : `${store.recordSummary.count} 笔` }}
           </strong>
         </div>
       </div>
@@ -382,9 +331,7 @@ function changePage(value: number): void {
           </el-table-column>
           <el-table-column label="金额" width="112" align="right">
             <template #default="{ row }">
-              <span :class="['money', row.type === 1 ? 'is-expense' : 'is-income']">
-                {{ row.type === 1 ? '-' : '+' }}¥{{ formatMoney(row.amount) }}
-              </span>
+              <span class="money is-expense">-¥{{ formatMoney(row.amount) }}</span>
             </template>
           </el-table-column>
           <el-table-column prop="remark" label="备注" min-width="180" show-overflow-tooltip>

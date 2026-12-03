@@ -12,6 +12,7 @@ import * as budgets from './budgets'
 import * as categories from './categories'
 import * as records from './records'
 import * as templates from './templates'
+import * as vault from './vault'
 import { diagnose, latestDiagnosis, streamChat } from './ai'
 import { fetchModels, getAiConfig, saveAiConfig } from './ai-config'
 
@@ -35,6 +36,11 @@ const routes: MockRoute[] = [
   { method: 'DELETE', pattern: /^\/records\/\d+$/, handler: records.deleteRecord },
   { method: 'GET', pattern: /^\/budgets$/, handler: budgets.getBudget },
   { method: 'POST', pattern: /^\/budgets$/, handler: budgets.setBudget },
+  { method: 'GET', pattern: /^\/vault\/summary$/, handler: vault.getSummary },
+  { method: 'POST', pattern: /^\/vault\/records$/, handler: vault.createRecord },
+  { method: 'DELETE', pattern: /^\/vault\/records\/\d+$/, handler: vault.deleteRecord },
+  { method: 'PUT', pattern: /^\/vault\/goal$/, handler: vault.saveGoal },
+  { method: 'POST', pattern: /^\/vault\/transfer-surplus$/, handler: vault.transferSurplus },
   { method: 'GET', pattern: /^\/templates$/, handler: templates.listTemplates },
   { method: 'POST', pattern: /^\/templates$/, handler: templates.createTemplate },
   { method: 'PUT', pattern: /^\/templates\/\d+$/, handler: templates.updateTemplate },

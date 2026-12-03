@@ -30,6 +30,7 @@ export type {
   ChatPayload,
   AiTextEvent,
   AiActionRefreshEvent,
+  AiActionRefreshContent,
   AiStreamEvent,
   AiStreamHandlers,
   DiagnosisPayload,
@@ -38,3 +39,15 @@ export type {
   AiConfigSaveDTO,
   FetchModelsDTO,
 } from './ai'
+export type {
+  VaultRecordType,
+  VaultDepositTag,
+  VaultWithdrawTag,
+  VaultSourceTag,
+  VaultRecordItem,
+  VaultSummary,
+  VaultRecordPayload,
+  VaultGoalPayload,
+  VaultTransferPayload,
+  VaultTransferResult,
+} from './vault'

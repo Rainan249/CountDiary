@@ -2,7 +2,7 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
-import type { RecordItem, RecordPayload, RecordType } from '@/types'
+import type { RecordItem, RecordPayload } from '@/types'
 import { recordApi } from '@/api'
 import { useLedgerStore } from '@/stores/ledger'
 import { todayStr } from '@/utils/date'
@@ -19,13 +19,11 @@ const formRef = ref<FormInstance>()
 const submitting = ref(false)
 
 const form = reactive<{
-  type: RecordType
   categoryId?: number
   amount?: number
   recordDate: string
   remark: string
 }>({
-  type: 1,
   categoryId: undefined,
   amount: undefined,
   recordDate: todayStr(),
@@ -47,32 +45,21 @@ const rules: FormRules = {
   recordDate: [{ required: true, message: '请选择消费日期', trigger: 'change' }],
 }
 
-const formCategories = computed(() =>
-  form.type === 1 ? store.expenseCategories : store.incomeCategories,
-)
-
 const editingId = computed(() => props.record?.id ?? null)
-const dialogTitle = computed(() => (editingId.value === null ? '新增账单' : '编辑账单'))
+const dialogTitle = computed(() => (editingId.value === null ? '记一笔消费' : '编辑消费'))
 
 function initForm(): void {
   if (props.record) {
-    form.type = props.record.type
     form.categoryId = props.record.categoryId
     form.amount = props.record.amount
     form.recordDate = props.record.recordDate
     form.remark = props.record.remark
     return
   }
-  form.type = 1
   form.categoryId = props.defaultCategoryId
   form.amount = 12
   form.recordDate = props.defaultDate ?? todayStr()
   form.remark = ''
-}
-
-function onTypeChange(): void {
-  const matched = formCategories.value.some((item) => item.id === form.categoryId)
-  if (!matched) form.categoryId = undefined
 }
 
 async function submit(): Promise<void> {
@@ -81,7 +68,6 @@ async function submit(): Promise<void> {
 
   const payload: RecordPayload = {
     categoryId: form.categoryId,
-    type: form.type,
     amount: form.amount,
     recordDate: form.recordDate,
     remark: form.remark.trim(),
@@ -120,16 +106,10 @@ watch(
 <template>
   <el-dialog v-model="visible" :title="dialogTitle" width="min(460px, 94vw)">
     <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
-      <el-form-item label="收支类型">
-        <el-radio-group v-model="form.type" @change="onTypeChange">
-          <el-radio-button :value="1">支出</el-radio-button>
-          <el-radio-button :value="2">收入</el-radio-button>
-        </el-radio-group>
-      </el-form-item>
-      <el-form-item label="分类" prop="categoryId">
+      <el-form-item label="消费分类" prop="categoryId">
         <el-select v-model="form.categoryId" placeholder="选择分类" filterable style="width: 100%">
           <el-option
-            v-for="item in formCategories"
+            v-for="item in store.expenseCategories"
             :key="item.id"
             :label="item.name"
             :value="item.id"

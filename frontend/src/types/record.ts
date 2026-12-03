@@ -22,15 +22,13 @@ export interface RecordItem {
 export interface RecordQuery extends PageQuery {
   startDate?: string
   endDate?: string
-  type?: RecordType
   categoryId?: number
   keyword?: string
 }
 
-/** 新增 / 修改账单入参 */
+/** 新增 / 修改账单入参（固定为支出） */
 export interface RecordPayload {
   categoryId: number
-  type: RecordType
   amount: number
   recordDate: string
   remark?: string

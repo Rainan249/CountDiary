@@ -52,13 +52,12 @@ public class RecordService {
     }
 
     public Long create(RecordSaveRequest request) {
-        BizCategory category = requireCategory(request.getCategoryId());
-        requireTypeMatches(request.getType(), category);
+        requireExpenseCategory(request.getCategoryId());
 
         BizRecord record = new BizRecord();
         record.setUserId(UserContext.requireCurrentUserId());
         record.setCategoryId(request.getCategoryId());
-        record.setType(request.getType());
+        record.setType(1);
         record.setAmount(LedgerMath.money(request.getAmount()));
         record.setRecordDate(request.getRecordDate());
         record.setRemark(request.getRemark() == null ? "" : request.getRemark());
@@ -69,11 +68,10 @@ public class RecordService {
 
     public void update(Long id, RecordSaveRequest request) {
         BizRecord record = requireOwnedRecord(id);
-        BizCategory category = requireCategory(request.getCategoryId());
-        requireTypeMatches(request.getType(), category);
+        requireExpenseCategory(request.getCategoryId());
 
         record.setCategoryId(request.getCategoryId());
-        record.setType(request.getType());
+        record.setType(1);
         record.setAmount(LedgerMath.money(request.getAmount()));
         record.setRecordDate(request.getRecordDate());
         record.setRemark(request.getRemark() == null ? "" : request.getRemark());
@@ -94,24 +92,19 @@ public class RecordService {
     }
 
     private LambdaQueryWrapper<BizRecord> buildWrapper(RecordQueryRequest query, Long userId) {
-        if (query.getType() != null && query.getType() != 1 && query.getType() != 2) {
-            throw new BusinessException(400, "type 仅支持 1（支出）或 2（收入）");
-        }
         if (query.getStartDate() != null && query.getEndDate() != null
                 && query.getStartDate().isAfter(query.getEndDate())) {
             throw new BusinessException(400, "开始日期不能晚于结束日期");
         }
 
         LambdaQueryWrapper<BizRecord> wrapper = Wrappers.lambdaQuery();
-        wrapper.eq(BizRecord::getUserId, userId);
+        wrapper.eq(BizRecord::getUserId, userId)
+                .eq(BizRecord::getType, 1);
         if (query.getStartDate() != null) {
             wrapper.ge(BizRecord::getRecordDate, query.getStartDate());
         }
         if (query.getEndDate() != null) {
             wrapper.le(BizRecord::getRecordDate, query.getEndDate());
-        }
-        if (query.getType() != null) {
-            wrapper.eq(BizRecord::getType, query.getType());
         }
         if (query.getCategoryId() != null) {
             wrapper.eq(BizRecord::getCategoryId, query.getCategoryId());
@@ -123,18 +116,15 @@ public class RecordService {
         return wrapper;
     }
 
-    private BizCategory requireCategory(Long categoryId) {
+    private BizCategory requireExpenseCategory(Long categoryId) {
         BizCategory category = categoryMapper.selectById(categoryId);
         if (category == null) {
             throw new BusinessException(400, "分类不存在");
         }
-        return category;
-    }
-
-    private void requireTypeMatches(Integer type, BizCategory category) {
-        if (!category.getType().equals(type)) {
-            throw new BusinessException(400, "收支类型与分类不匹配");
+        if (category.getType() != 1) {
+            throw new BusinessException(400, "日常流水仅支持支出类分类");
         }
+        return category;
     }
 
     private BizRecord requireOwnedRecord(Long id) {
@@ -160,7 +150,6 @@ public class RecordService {
     private RecordExportRow toExportRow(BizRecord record, BizCategory category) {
         RecordExportRow row = new RecordExportRow();
         row.setDate(record.getRecordDate().toString());
-        row.setTypeName(record.getType() == 1 ? "支出" : "收入");
         row.setCategoryName(category != null ? category.getName() : "");
         row.setAmount(LedgerMath.money(record.getAmount()));
         row.setSourceName(sourceName(record.getSource()));

@@ -114,7 +114,7 @@
 - **接口**: `GET /categories`
 - **鉴权**: 是
 - **Query 参数**:
-  - `type` (Integer, 可选): `1`-支出，`2`-收入；不传则返回全部 13 项分类（按 `type ASC, sort_order ASC` 排序）。
+  - `type` (Integer, 可选): `1`-支出，`2`-收入；**不传默认仅返回 `type = 1` 的 10 项支出分类**（日常流水只管消费）。传 `2` 仅用于兼容查询内置收入分类。
 - **Response `data`**:
 ```json
 [
@@ -124,14 +124,6 @@
     "type": 1,
     "icon": "Utensils",
     "color": "#FF6B6B",
-    "sortOrder": 1
-  },
-  {
-    "id": 11,
-    "name": "生活费",
-    "type": 2,
-    "icon": "Wallet",
-    "color": "#2B8A3E",
     "sortOrder": 1
   }
 ]
@@ -149,10 +141,10 @@
   - `size` (Integer, 默认 `10`): 每页条数
   - `startDate` (String, 可选): 开始日期 `YYYY-MM-DD`
   - `endDate` (String, 可选): 结束日期 `YYYY-MM-DD`
-  - `type` (Integer, 可选): `1`-支出，`2`-收入
   - `categoryId` (Long, 可选): 分类 ID
   - `keyword` (String, 可选): 备注关键词模糊匹配
 - **排序规则**: 默认按 `recordDate DESC, id DESC` 倒序排列。
+- **业务规则**: 账单流水只记录日常消费支出，后端固定按 `type = 1` 过滤与返回。
 - **Response `data`**:
 ```json
 {
@@ -166,7 +158,7 @@
       "categoryName": "餐饮美食",
       "categoryIcon": "Utensils",
       "categoryColor": "#FF6B6B",
-      "type": 1,
+      "type": 1, // 固定为 1（支出）
       "amount": 16.50,
       "recordDate": "2026-11-22",
       "remark": "一食堂牛肉面",
@@ -183,13 +175,13 @@
 - **Request Body**:
 ```json
 {
-  "categoryId": 1,              // 必填，必须存在于 biz_category
-  "type": 1,                    // 必填，1-支出，2-收入（后端需校验与 category.type 一致）
+  "categoryId": 1,              // 必填，必须存在于 biz_category 且为支出分类 (type = 1)
   "amount": 16.50,              // 必填，必须 > 0，最多 2 位小数
   "recordDate": "2026-11-22",   // 必填，格式 YYYY-MM-DD
   "remark": "一食堂牛肉面"       // 可选，最长 200 字符
 }
 ```
+- **业务规则**: 不再接收 `type` 字段，后端固定写入 `type = 1`（支出）；传入收入分类返回 `400`。
 - **Response `data`**:
 ```json
 {
@@ -213,15 +205,17 @@
 ### 3.5 导出账单 Excel
 - **接口**: `GET /records/export`
 - **鉴权**: 是
-- **Query 参数**: 同 `3.1 分页查询账单列表` 中的 `startDate`、`endDate`、`type`、`categoryId`、`keyword`（无分页参数，导出全部匹配数据）。
+- **Query 参数**: 同 `3.1 分页查询账单列表` 中的 `startDate`、`endDate`、`categoryId`、`keyword`（无分页参数，导出全部匹配数据）。
 - **Response**:
   - Header: `Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`
   - Header: `Content-Disposition: attachment; filename="ledger_export_20261122.xlsx"`
-  - Body: EasyExcel 生成的二进制流（列：日期、收支类型、分类、金额、来源、备注）。
+  - Body: EasyExcel 生成的二进制流（列：日期、分类、金额、来源、备注）。
 
 ---
 
-## 4. 月度预算模块 (`BudgetController`)
+## 4. 月度生活费预算模块 (`BudgetController`)
+
+> 每月生活费直接作为该月的支出预算上限，`biz_budget.amount` 即“本月生活费额度”。
 
 ### 4.1 查询指定月份预算与预警状态
 - **接口**: `GET /budgets`
@@ -358,19 +352,24 @@
 
 ## 6. 复盘看板统计模块 (`AnalyticsController`)
 
-### 6.1 月度收支核心概览
+### 6.1 月度生活费复盘核心概览
 - **接口**: `GET /analytics/overview`
 - **鉴权**: 是
 - **Query 参数**: `month` (String, 必填, `YYYY-MM`)
+- **业务规则**:
+  - `budgetAmount`: 当月 `biz_budget.amount`（本月生活费额度），未设置时为 `0.00`。
+  - `remainingBudget`: `budgetAmount - totalExpense`，超支时可为负数；未设置预算时为 `0.00`。
+  - `zeroExpenseDays`: 从月初至 `min(月末, 今天)` 之间没有支出的天数（未来日期不计入）。
 - **Response `data`**:
 ```json
 {
   "month": "2026-11",
-  "totalExpense": 1650.00, // 当月支出总额
-  "totalIncome": 2500.00,  // 当月收入总额
-  "balance": 850.00,       // 当月结余 (totalIncome - totalExpense)
-  "expenseCount": 42,      // 支出笔数
-  "incomeCount": 2         // 收入笔数
+  "hasBudget": true,
+  "budgetAmount": 1500.00,
+  "totalExpense": 1180.50,
+  "remainingBudget": 319.50,
+  "expenseCount": 42,
+  "zeroExpenseDays": 5
 }
 ```
 
@@ -428,17 +427,18 @@
 ]
 ```
 
-### 6.5 近 N 个月收支对比柱状图
+### 6.5 近 N 个月生活费 vs 支出对比柱状图
 - **接口**: `GET /analytics/monthly-comparison`
 - **鉴权**: 是
 - **Query 参数**:
   - `months` (Integer, 可选, 默认 `6`, 范围 `3-12`): 向前追溯的月数（含当前月）。
+- **业务规则**: 每月 `budget` 取该月 `biz_budget.amount`，未设置预算时为 `0.00`；`expense` 为该月实际支出。
 - **Response `data`**:
 ```json
 [
-  { "month": "2026-06", "expense": 1520.00, "income": 2000.00 },
-  { "month": "2026-07", "expense": 1380.00, "income": 2000.00 },
-  { "month": "2026-11", "expense": 1650.00, "income": 2500.00 }
+  { "month": "2026-06", "budget": 1500.00, "expense": 1520.00 },
+  { "month": "2026-07", "budget": 1500.00, "expense": 1380.00 },
+  { "month": "2026-11", "budget": 1700.00, "expense": 1180.50 }
 ]
 ```
 
@@ -468,7 +468,9 @@
 
     data: [DONE]
     ```
-  - **前端刷新约定**: 当流中出现 `"type": "action_refresh"` 时，前端自动静默刷新账单列表与看板统计数据。
+  - **前端刷新约定**: 当流中出现 `"type": "action_refresh"` 时，前端自动静默刷新：
+    - `"content": "RECORD_CREATED"`：刷新账单列表与看板统计。
+    - `"content": "VAULT_UPDATED"`：刷新看板小金库卡片与小金库明细。
 
 ### 7.2 一键生成《月度消费诊断报告》
 - **接口**: `POST /ai/diagnosis`
@@ -545,17 +547,119 @@
 
 ---
 
-## 8. 附录：Spring AI `@Tool` 函数调用契约 (`LedgerAiTools`)
+## 8. 小金库模块 (`VaultController`)
 
-后端在配置 `ChatClient` 时注册以下 3 个 `@Tool` 方法（**必须通过 `UserContext.getCurrentUserId()` 获取当前用户，严禁将 `userId` 暴露为大模型入参**）：
+> 小金库是生活费之外的专项攒钱账户，与日常消费流水物理隔离。奖学金、兼职、红包、闲鱼回血以及月末未花完的生活费结余统一进入小金库，不计入日常账单流水。
+> - `type`: `1`-存入，`2`-取出/心愿兑换
+> - `sourceTag` 固定枚举：存入为 `兼职奖学金`、`月末结余转入`、`红包回血`、`其他存入`；支取为 `心愿支取`
+
+### 8.1 小金库概览
+- **接口**: `GET /vault/summary`
+- **鉴权**: 是
+- **业务规则**:
+  - `totalBalance`: `Σ type=1 金额 - Σ type=2 金额`，Java 层 `BigDecimal` 聚合。
+  - `goalAmount`: 用户心愿目标（`sys_user.vault_goal`，默认 `1000.00`）。
+  - `progressRate`: `totalBalance / goalAmount * 100`，保留 2 位小数；可超过 100。
+  - `lastMonthSurplus`: 上月生活费额度减去上月实际支出后的正结余；上月未设置生活费、无结余或已转入时为 `0.00`。
+  - `records`: 最近 10 笔小金库流水，按 `recordDate DESC, id DESC` 排序。
+- **Response `data`**:
+```json
+{
+  "totalBalance": 2350.00,
+  "goalAmount": 3000.00,
+  "progressRate": 78.33,
+  "lastMonth": "2026-11",
+  "lastMonthSurplus": 319.50,
+  "records": [
+    {
+      "id": 8,
+      "type": 1,
+      "sourceTag": "兼职奖学金",
+      "amount": 300.00,
+      "recordDate": "2026-11-20",
+      "remark": "周末家教",
+      "createdAt": "2026-11-20 20:05:00"
+    }
+  ]
+}
+```
+
+### 8.2 新增小金库流水
+- **接口**: `POST /vault/records`
+- **鉴权**: 是
+- **Request Body**:
+```json
+{
+  "type": 1,                    // 必填，1-存入，2-取出/心愿兑换
+  "sourceTag": "红包回血",       // 必填，必须与 type 匹配的固定枚举
+  "amount": 200.00,             // 必填，> 0，最多 2 位小数
+  "recordDate": "2026-11-22",   // 必填，YYYY-MM-DD
+  "remark": "生日红包"           // 可选，最长 200 字符
+}
+```
+- **业务规则**:
+  - `type = 1` 的 `sourceTag` 只能为 `兼职奖学金`、`月末结余转入`、`红包回血`、`其他存入`；`type = 2` 只能为 `心愿支取`。
+  - 取出金额不得超过当前小金库总余额。
+- **Response `data`**:
+```json
+{
+  "id": 9
+}
+```
+
+### 8.3 删除小金库流水
+- **接口**: `DELETE /vault/records/{id}`
+- **鉴权**: 是（仅允许删除当前用户名下记录）
+- **Response `data`**: `null`
+
+### 8.4 设置攒钱心愿目标
+- **接口**: `PUT /vault/goal`
+- **鉴权**: 是
+- **Request Body**:
+```json
+{
+  "goalAmount": 3000.00 // 必填，> 0，最多 2 位小数
+}
+```
+- **Response `data`**: `null`
+
+### 8.5 一键转入上月生活费结余
+- **接口**: `POST /vault/transfer-surplus`
+- **鉴权**: 是
+- **Request Body**（可选）:
+```json
+{
+  "month": "2026-11" // 可选，指定要转入结余的月份 YYYY-MM，默认上月
+}
+```
+- **业务规则**:
+  - 该月必须早于当前自然月；结余 = `该月生活费额度 - 该月实际支出`，`<= 0` 时返回 `400`。
+  - 该月未设置生活费额度时返回 `400`。
+  - 同一用户同一月份只能转入一次（`biz_vault_record.transfer_month` 唯一约束幂等防重），重复调用返回 `400`。
+- **Response `data`**:
+```json
+{
+  "recordId": 10,
+  "month": "2026-11",
+  "amount": 319.50
+}
+```
+
+---
+
+## 9. 附录：Spring AI `@Tool` 函数调用契约 (`LedgerAiTools`)
+
+后端在配置 `ChatClient` 时注册以下 4 个 `@Tool` 方法（**必须通过 `UserContext.getCurrentUserId()` 获取当前用户，严禁将 `userId` 暴露为大模型入参**）：
 
 | Tool 方法名 | 触发场景描述 (`@Tool description`) | 入参定义 | 返回值约定 |
 | :--- | :--- | :--- | :--- |
-| `createLedgerRecord` | 当用户明确表达记账意图且包含具体金额时调用，将自然语言转换为账单入库。 | `type` (Integer: 1支出/2收入)<br>`categoryName` (String: 必须严格匹配内置13个分类名之一)<br>`amount` (BigDecimal: 必须大于0)<br>`recordDate` (String: `YYYY-MM-DD`，未提及默认当天)<br>`remark` (String: 消费内容摘要) | 返回入库成功确认信息（含分类、金额、日期），同时通过请求上下文标记 `recordCreated = true` 通知 SSE 发送刷新事件。 |
-| `queryPeriodSummary` | 当用户询问某段时间（如本周、本月、上个月）花了多少钱、某分类累计消费或预算剩余情况时调用。 | `startDate` (String: `YYYY-MM-DD`)<br>`endDate` (String: `YYYY-MM-DD`)<br>`categoryName` (String, 可选: 指定分类名) | 返回该区间总支出、总收入、预算剩余及各分类消费汇总 JSON 字符串。 |
-| `queryRecentRecords` | 当用户询问最近几笔消费记录、核对刚刚是否记账成功或查询某关键词历史账单时调用。 | `limit` (Integer: 查询条数，默认 10，最大 20)<br>`keyword` (String, 可选: 备注关键词) | 返回最近匹配的账单列表（日期、分类、金额、备注）JSON 字符串。 |
+| `createLedgerRecord` | 当用户明确表达日常消费记账意图且包含具体金额时调用，将自然语言转换为支出账单入库。 | `categoryName` (String: 必须严格匹配内置 10 个支出分类名之一)<br>`amount` (BigDecimal: 必须大于0)<br>`recordDate` (String: `YYYY-MM-DD`，未提及默认当天)<br>`remark` (String: 消费内容摘要) | 固定写入 `type = 1` 支出，返回入库成功确认信息，同时标记 `recordCreated = true`，通知 SSE 发送 `RECORD_CREATED`。 |
+| `depositToVault` | 当用户表示收到兼职收入、奖学金、红包、闲鱼回血等并希望存起来时调用，只存入小金库，不进入日常流水。 | `amount` (BigDecimal: 必须大于0)<br>`sourceTag` (String: `兼职奖学金` / `红包回血` / `其他存入`)<br>`recordDate` (String: `YYYY-MM-DD`，未提及默认当天)<br>`remark` (String: 来源摘要) | 写入 `biz_vault_record`（`type = 1`），返回存入成功信息，同时标记 `vaultUpdated = true`，通知 SSE 发送 `VAULT_UPDATED`。 |
+| `queryPeriodSummary` | 当用户询问某段时间（如本周、本月、上个月）花了多少钱、某分类累计消费、生活费剩余或小金库余额时调用。 | `startDate` (String: `YYYY-MM-DD`)<br>`endDate` (String: `YYYY-MM-DD`)<br>`categoryName` (String, 可选: 指定分类名) | 返回该区间总支出、生活费剩余、小金库余额及各分类消费汇总 JSON 字符串。 |
+| `queryRecentRecords` | 当用户询问最近几笔消费记录、核对刚刚是否记账成功或查询某关键词历史账单时调用。 | `limit` (Integer: 查询条数，默认 10，最大 20)<br>`keyword` (String, 可选: 备注关键词) | 返回最近匹配的支出账单列表（日期、分类、金额、备注）JSON 字符串。 |
 
 ### System Prompt 约束要点
 1. 注入当前服务器日期（`Today is {currentDate}`），用于准确推算“昨天”、“前天”、“本周”、“本月”。
-2. 明确列出内置 13 个合法分类名称，要求模型自动完成语义映射（例如“买奶茶” -> `零食饮料`，“买考研资料” -> `学习资料`，“发生活费” -> `生活费`）。
-3. **安全兜底**：若用户只说“今天吃午饭了”但未说明金额，禁止调用 `createLedgerRecord` 猜测金额，必须先礼貌追问具体金额。
+2. 明确列出内置 10 个合法支出分类名称，要求模型自动完成语义映射（例如“买奶茶” -> `零食饮料`，“买考研资料” -> `学习资料`）；日常流水禁止写入收入。
+3. 用户提到“兼职赚了”“发了奖学金”“收到红包存起来”“闲鱼卖了”等**非生活费收入**时，调用 `depositToVault` 存入小金库，不得调用 `createLedgerRecord`。
+4. **安全兜底**：若用户只说“今天吃午饭了”但未说明金额，禁止调用 `createLedgerRecord` 猜测金额，必须先礼貌追问具体金额。

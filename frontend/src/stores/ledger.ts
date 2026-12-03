@@ -10,9 +10,9 @@ import type {
   RecurringTemplate,
   RecordItem,
   RecordRange,
-  RecordType,
   UserInfo,
   BudgetOverview,
+  VaultSummary,
 } from '@/types'
 import {
   analyticsApi,
@@ -21,6 +21,7 @@ import {
   categoryApi,
   recordApi,
   templateApi,
+  vaultApi,
 } from '@/api'
 import { currentMonth, monthRange, todayStr, weekRange, yearRange } from '@/utils/date'
 
@@ -34,19 +35,19 @@ export const useLedgerStore = defineStore('ledger', () => {
   const trend = ref<DailyAmount[]>([])
   const heatmap = ref<HeatmapData | null>(null)
   const comparison = ref<MonthlyComparisonItem[]>([])
+  const vault = ref<VaultSummary | null>(null)
   const templates = ref<RecurringTemplate[]>([])
   const records = ref<RecordItem[]>([])
   const recordTotal = ref(0)
   const page = ref(1)
   const size = ref(10)
   const filters = reactive<{
-    type?: RecordType
     categoryId?: number
     keyword: string
     date?: string
     range?: RecordRange
   }>({ keyword: '' })
-  const recordSummary = ref({ expense: 0, income: 0, balance: 0 })
+  const recordSummary = ref({ expense: 0, count: 0 })
   const summaryLoading = ref(false)
   const loading = ref(false)
   const recordsLoading = ref(false)
@@ -55,24 +56,30 @@ export const useLedgerStore = defineStore('ledger', () => {
   let recordsSeq = 0
 
   const expenseCategories = computed(() => categories.value.filter((item) => item.type === 1))
-  const incomeCategories = computed(() => categories.value.filter((item) => item.type === 2))
 
   async function refreshDashboard(): Promise<void> {
     const range = monthRange(month.value)
-    const [overviewData, budgetData, rankingData, trendData, heatmapData, comparisonData] = await Promise.all([
-      analyticsApi.overview(month.value),
-      budgetApi.get(month.value),
-      analyticsApi.categoryRanking(range),
-      analyticsApi.dailyTrend(month.value),
-      analyticsApi.heatmap(month.value),
-      analyticsApi.monthlyComparison(6),
-    ])
+    const [overviewData, budgetData, rankingData, trendData, heatmapData, comparisonData, vaultData] =
+      await Promise.all([
+        analyticsApi.overview(month.value),
+        budgetApi.get(month.value),
+        analyticsApi.categoryRanking(range),
+        analyticsApi.dailyTrend(month.value),
+        analyticsApi.heatmap(month.value),
+        analyticsApi.monthlyComparison(6),
+        vaultApi.summary(),
+      ])
     overview.value = overviewData
     budget.value = budgetData
     ranking.value = rankingData
     trend.value = trendData
     heatmap.value = heatmapData
     comparison.value = comparisonData
+    vault.value = vaultData
+  }
+
+  async function loadVaultSummary(): Promise<void> {
+    vault.value = await vaultApi.summary()
   }
 
   function resolvePeriod(): {
@@ -123,25 +130,21 @@ export const useLedgerStore = defineStore('ledger', () => {
       const list = await recordApi.listAll({
         startDate: range.startDate,
         endDate: range.endDate,
-        type: filters.type || undefined,
         categoryId: filters.categoryId || undefined,
         keyword: filters.keyword.trim() || undefined,
       })
       if (seq !== summarySeq) return
       let expense = 0
-      let income = 0
       for (const record of list) {
-        if (record.type === 1) expense += record.amount
-        else income += record.amount
+        expense += record.amount
       }
       recordSummary.value = {
         expense: Number(expense.toFixed(2)),
-        income: Number(income.toFixed(2)),
-        balance: Number((income - expense).toFixed(2)),
+        count: list.length,
       }
     } catch {
       if (seq === summarySeq) {
-        recordSummary.value = { expense: 0, income: 0, balance: 0 }
+        recordSummary.value = { expense: 0, count: 0 }
       }
     } finally {
       if (seq === summarySeq) summaryLoading.value = false
@@ -161,7 +164,6 @@ export const useLedgerStore = defineStore('ledger', () => {
         size: size.value,
         startDate: range.startDate,
         endDate: range.endDate,
-        type: filters.type || undefined,
         categoryId: filters.categoryId || undefined,
         keyword: filters.keyword.trim() || undefined,
       })
@@ -207,7 +209,6 @@ export const useLedgerStore = defineStore('ledger', () => {
   }
 
   async function resetFilters(): Promise<void> {
-    filters.type = undefined
     filters.categoryId = undefined
     filters.keyword = ''
     filters.date = undefined
@@ -247,7 +248,6 @@ export const useLedgerStore = defineStore('ledger', () => {
     await recordApi.download({
       startDate: range.startDate,
       endDate: range.endDate,
-      type: filters.type || undefined,
       categoryId: filters.categoryId || undefined,
       keyword: filters.keyword.trim() || undefined,
     })
@@ -273,6 +273,7 @@ export const useLedgerStore = defineStore('ledger', () => {
     trend,
     heatmap,
     comparison,
+    vault,
     templates,
     records,
     recordTotal,
@@ -286,7 +287,6 @@ export const useLedgerStore = defineStore('ledger', () => {
     recordsLoading,
     templatesLoading,
     expenseCategories,
-    incomeCategories,
     bootstrap,
     setMonth,
     loadRecords,
@@ -301,5 +301,6 @@ export const useLedgerStore = defineStore('ledger', () => {
     removeTemplate,
     loadTemplates,
     refreshDashboard,
+    loadVaultSummary,
   }
 })

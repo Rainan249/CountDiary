@@ -20,7 +20,13 @@ const input = ref('')
 const sending = ref(false)
 const conversationId = ref(aiApi.createConversationId())
 
-const suggestions = ['本月花了多少？', '预算还剩多少？', '最近 5 笔账单', '奶茶 12 元']
+const suggestions = [
+  '本月花了多少？',
+  '生活费还剩多少？',
+  '兼职赚了 200 元存进小金库',
+  '最近 5 笔账单',
+  '奶茶 12 元',
+]
 
 let messageSeq = 1
 let controller: AbortController | null = null
@@ -30,7 +36,7 @@ function greeting(): ChatMessage {
     id: ++messageSeq,
     role: 'assistant',
     content:
-      '你好，我是你的校园记账助手。可以直接说“中午二食堂麻辣烫18.5元”让我记账，也可以问“这个月花了多少”“预算还剩多少”。',
+      '你好，我是你的校园记账助手。可以一句话记消费（如“中午二食堂麻辣烫18.5元”），也可以说“兼职赚了200元存进小金库”，还能问“这个月花了多少”“生活费还剩多少”。',
   }
 }
 
@@ -68,7 +74,8 @@ async function send(): Promise<void> {
   const assistantIndex = messages.value.length - 1
   sending.value = true
   controller = new AbortController()
-  let refreshed = false
+  let recordRefreshed = false
+  let vaultRefreshed = false
   scrollToBottom()
 
   let streamFailed = false
@@ -81,8 +88,9 @@ async function send(): Promise<void> {
         target.content += chunk
         scrollToBottom()
       },
-      onRefresh: () => {
-        refreshed = true
+      onRefresh: (content) => {
+        if (content === 'VAULT_UPDATED') vaultRefreshed = true
+        else recordRefreshed = true
         void store.silentRefresh().catch(() => undefined)
       },
       onError: (error) => {
@@ -98,7 +106,9 @@ async function send(): Promise<void> {
   sending.value = false
   controller = null
   if (streamFailed) return
-  if (refreshed) ElMessage.success('账单与月度统计已同步')
+  if (vaultRefreshed && recordRefreshed) ElMessage.success('账单与小金库已同步')
+  else if (vaultRefreshed) ElMessage.success('小金库已同步')
+  else if (recordRefreshed) ElMessage.success('账单与月度统计已同步')
 }
 
 function sendSuggestion(text: string): void {
@@ -166,7 +176,7 @@ function sendSuggestion(text: string): void {
           type="textarea"
           :rows="2"
           resize="none"
-          placeholder="例如：中午二食堂麻辣烫18.5元"
+          placeholder="例如：中午麻辣烫18.5元 / 兼职赚了200元存起来"
           @keydown.enter.exact.prevent="send"
         />
         <div class="ai-input-actions">
