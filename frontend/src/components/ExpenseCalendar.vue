@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useLedgerStore } from '@/stores/ledger'
 import { monthStartWeekday, todayStr } from '@/utils/date'
 import { formatMoney } from '@/utils/format'
+import MoneyText from './MoneyText.vue'
 
 interface CalendarCell {
   date: string
@@ -67,7 +68,7 @@ function selectCell(cell: CalendarCell): void {
   <div class="calendar">
     <div class="calendar-summary">
       <span>零消费 <strong>{{ zeroDays }}</strong> 天</span>
-      <span class="muted">月支出 ¥{{ formatMoney(totalExpense) }}</span>
+      <span class="muted">月支出 <MoneyText :value="totalExpense" /></span>
     </div>
     <div class="calendar-grid">
       <span v-for="label in weekdayLabels" :key="label" class="calendar-weekday">{{ label }}</span>

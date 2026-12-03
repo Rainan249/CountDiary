@@ -218,13 +218,13 @@ watch(visible, (open) => {
 }
 
 .preset-pill:hover {
-  border-color: #c7d2fe;
+  border-color: var(--brand-line);
   color: var(--brand);
 }
 
 .preset-pill.is-active {
   background: var(--brand-soft);
-  border-color: #c7d2fe;
+  border-color: var(--brand-line);
   color: var(--brand);
 }
 

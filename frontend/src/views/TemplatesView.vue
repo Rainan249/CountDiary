@@ -5,7 +5,7 @@ import type { FormInstance, FormRules } from 'element-plus'
 import type { RecurringTemplate, TemplatePayload } from '@/types'
 import { templateApi } from '@/api'
 import { useLedgerStore } from '@/stores/ledger'
-import { formatMoney } from '@/utils/format'
+import MoneyText from '@/components/MoneyText.vue'
 
 const store = useLedgerStore()
 const dialogVisible = ref(false)
@@ -149,7 +149,7 @@ async function remove(templateId: number, title: string): Promise<void> {
           <el-tag size="small" effect="plain">{{ item.billingDay }} 日</el-tag>
         </div>
 
-        <p class="template-amount">¥{{ formatMoney(item.amount) }}</p>
+        <p class="template-amount"><MoneyText :value="item.amount" /></p>
 
         <div class="template-meta">
           <span>每月 <strong>{{ item.billingDay }}</strong> 日扣款</span>

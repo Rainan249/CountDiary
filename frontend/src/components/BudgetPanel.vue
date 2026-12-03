@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useLedgerStore } from '@/stores/ledger'
-import { ALERT_LABELS, ALERT_TAG_TYPES, formatMoney } from '@/utils/format'
+import { ALERT_LABELS, ALERT_TAG_TYPES } from '@/utils/format'
 import { chartPalette } from '@/utils/palette'
 import BudgetDialog from './BudgetDialog.vue'
+import MoneyText from './MoneyText.vue'
 
 const store = useLedgerStore()
 const dialogVisible = ref(false)
@@ -28,7 +29,7 @@ function openDialog(): void {
       <div class="budget-head">
         <span class="budget-label">本月生活费额度</span>
         <span class="budget-amount">
-          <template v-if="budget?.hasBudget">¥{{ formatMoney(budget.budgetAmount) }}</template>
+          <MoneyText v-if="budget?.hasBudget" :value="budget.budgetAmount" />
           <template v-else>未设置</template>
         </span>
         <el-tag :type="ALERT_TAG_TYPES[status]" effect="plain" size="small">
@@ -45,7 +46,7 @@ function openDialog(): void {
           class="budget-progress"
         />
         <div class="budget-meta">
-          <span>已用 ¥{{ formatMoney(budget.usedAmount) }}</span>
+          <span>已用 <MoneyText :value="budget.usedAmount" /></span>
           <span>{{ budget.usageRate.toFixed(2) }}%</span>
         </div>
       </template>
@@ -57,19 +58,19 @@ function openDialog(): void {
         <div class="budget-stat">
           <p class="stat-label">剩余</p>
           <p class="stat-value" :class="{ 'is-negative': (budget.remainingAmount ?? 0) < 0 }">
-            ¥{{ formatMoney(budget.remainingAmount) }}
+            <MoneyText :value="budget.remainingAmount" />
           </p>
         </div>
         <div class="budget-stat">
           <p class="stat-label">日均可用</p>
-          <p class="stat-value">¥{{ formatMoney(budget.dailyAvailable) }}</p>
+          <p class="stat-value"><MoneyText :value="budget.dailyAvailable" /></p>
         </div>
         <p :class="['budget-side-note', { 'is-warning': budget.remainingAmount < 0 }]">
           <template v-if="budget.remainingAmount < 0">
-            已超支 ¥{{ formatMoney(-budget.remainingAmount) }}，建议收紧非必要开销。
+            已超支 <MoneyText :value="-budget.remainingAmount" />，建议收紧非必要开销。
           </template>
           <template v-else>
-            今天起每天可花 ¥{{ formatMoney(budget.dailyAvailable) }}。
+            今天起每天可花 <MoneyText :value="budget.dailyAvailable" />。
           </template>
         </p>
       </template>

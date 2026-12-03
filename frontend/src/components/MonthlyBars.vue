@@ -19,8 +19,14 @@ const option = computed<EChartsOption>(() => ({
   tooltip: {
     trigger: 'axis',
     backgroundColor: chartPalette.surface,
-    borderColor: chartPalette.axis,
+    borderColor: chartPalette.tooltipBorder,
+    borderWidth: 1,
+    padding: [10, 12],
     textStyle: { color: chartPalette.ink, fontSize: 12 },
+    extraCssText: 'border-radius: 14px; box-shadow: 0 18px 40px -20px rgba(18,21,23,.35);',
+    axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(31, 94, 80, 0.05)' } },
+    valueFormatter: (value) =>
+      `¥${Number(value).toLocaleString('zh-CN', { maximumFractionDigits: 2 })}`,
   },
   legend: {
     top: 0,
@@ -30,7 +36,7 @@ const option = computed<EChartsOption>(() => ({
     icon: 'circle',
     textStyle: { color: chartPalette.muted, fontSize: 11 },
   },
-  grid: { left: 44, right: 8, top: 32, bottom: 22 },
+  grid: { left: 46, right: 8, top: 34, bottom: 22 },
   xAxis: {
     type: 'category',
     data: store.comparison.map((item) => `${Number(item.month.slice(5))}月`),
@@ -49,8 +55,22 @@ const option = computed<EChartsOption>(() => ({
       type: 'bar',
       data: store.comparison.map((item) => item.budget),
       barWidth: 9,
+      barGap: '40%',
       cursor: 'pointer',
-      itemStyle: { color: chartPalette.income, borderRadius: [3, 3, 0, 0] },
+      itemStyle: {
+        borderRadius: [4, 4, 0, 0],
+        color: {
+          type: 'linear',
+          x: 0,
+          y: 0,
+          x2: 0,
+          y2: 1,
+          colorStops: [
+            { offset: 0, color: '#9da39a' },
+            { offset: 1, color: '#d5d8d1' },
+          ],
+        },
+      },
     },
     {
       name: '支出',
@@ -58,7 +78,20 @@ const option = computed<EChartsOption>(() => ({
       data: store.comparison.map((item) => item.expense),
       barWidth: 9,
       cursor: 'pointer',
-      itemStyle: { color: chartPalette.brand, borderRadius: [3, 3, 0, 0] },
+      itemStyle: {
+        borderRadius: [4, 4, 0, 0],
+        color: {
+          type: 'linear',
+          x: 0,
+          y: 0,
+          x2: 0,
+          y2: 1,
+          colorStops: [
+            { offset: 0, color: '#17463c' },
+            { offset: 1, color: '#3d8a78' },
+          ],
+        },
+      },
     },
   ],
 }))

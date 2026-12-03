@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useLedgerStore } from '@/stores/ledger'
 import { monthLabel } from '@/utils/date'
-import { formatMoney } from '@/utils/format'
+import MoneyText from './MoneyText.vue'
 
 interface CategoryRow {
   categoryId: number
@@ -54,7 +54,7 @@ const totalExpense = computed(() => store.overview?.totalExpense ?? 0)
       <div class="category-detail-summary">
         <div>
           <span>本月总支出</span>
-          <strong>¥{{ formatMoney(totalExpense) }}</strong>
+          <strong><MoneyText :value="totalExpense" /></strong>
         </div>
         <div>
           <span>有消费分类</span>
@@ -80,7 +80,7 @@ const totalExpense = computed(() => store.overview?.totalExpense ?? 0)
             <span class="dot" :style="{ background: row.color }" />
             <span class="category-detail-name-text">{{ row.categoryName }}</span>
           </div>
-          <span class="category-detail-amount">¥{{ formatMoney(row.totalAmount) }}</span>
+          <MoneyText :value="row.totalAmount" class="category-detail-amount" />
           <span class="category-detail-meta">{{ row.count }} 笔</span>
           <span class="category-detail-ratio" data-label="支出占比">
             {{ row.expenseRatio.toFixed(1) }}%

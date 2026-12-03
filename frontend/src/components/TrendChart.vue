@@ -13,10 +13,19 @@ const option = computed<EChartsOption>(() => {
     tooltip: {
       trigger: 'axis',
       backgroundColor: chartPalette.surface,
-      borderColor: chartPalette.axis,
+      borderColor: chartPalette.tooltipBorder,
+      borderWidth: 1,
+      padding: [10, 12],
       textStyle: { color: chartPalette.ink, fontSize: 12 },
+      extraCssText: 'border-radius: 14px; box-shadow: 0 18px 40px -20px rgba(18,21,23,.35);',
+      axisPointer: {
+        type: 'line',
+        lineStyle: { color: 'rgba(31, 94, 80, 0.28)', type: 'dashed' },
+      },
+      valueFormatter: (value) =>
+        `¥${Number(value).toLocaleString('zh-CN', { maximumFractionDigits: 2 })}`,
     },
-    grid: { left: 44, right: 16, top: 20, bottom: 26 },
+    grid: { left: 46, right: 14, top: 18, bottom: 24 },
     xAxis: {
       type: 'category',
       data: data.map((item) => item.date.slice(5)),
@@ -37,9 +46,28 @@ const option = computed<EChartsOption>(() => {
         data: data.map((item) => item.amount),
         smooth: true,
         symbol: 'none',
-        lineStyle: { width: 2, color: chartPalette.brand },
+        lineStyle: {
+          width: 2.4,
+          color: chartPalette.brand,
+          shadowColor: 'rgba(31, 94, 80, 0.24)',
+          shadowBlur: 12,
+          shadowOffsetY: 6,
+        },
         itemStyle: { color: chartPalette.brand },
-        areaStyle: { color: chartPalette.accentArea },
+        areaStyle: {
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
+            colorStops: [
+              { offset: 0, color: 'rgba(31, 94, 80, 0.26)' },
+              { offset: 0.62, color: 'rgba(31, 94, 80, 0.07)' },
+              { offset: 1, color: 'rgba(31, 94, 80, 0)' },
+            ],
+          },
+        },
       },
     ],
   }

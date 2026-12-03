@@ -6,8 +6,9 @@ import type { RecordItem, RecordRange } from '@/types'
 import { recordApi } from '@/api'
 import { useLedgerStore } from '@/stores/ledger'
 import { currentMonth, monthLabel } from '@/utils/date'
-import { formatMoney, SOURCE_LABELS } from '@/utils/format'
+import { SOURCE_LABELS } from '@/utils/format'
 import RecordFormDialog from '@/components/RecordFormDialog.vue'
+import MoneyText from '@/components/MoneyText.vue'
 
 const store = useLedgerStore()
 const route = useRoute()
@@ -299,7 +300,8 @@ function changePage(value: number): void {
         <div class="summary-metric">
           <span>累计消费</span>
           <strong class="num">
-            {{ store.summaryLoading ? '—' : `¥${formatMoney(store.recordSummary.expense)}` }}
+            <template v-if="store.summaryLoading">—</template>
+            <MoneyText v-else :value="store.recordSummary.expense" />
           </strong>
         </div>
         <span class="summary-divider" aria-hidden="true" />
@@ -331,7 +333,7 @@ function changePage(value: number): void {
           </el-table-column>
           <el-table-column label="金额" width="112" align="right">
             <template #default="{ row }">
-              <span class="money is-expense">-¥{{ formatMoney(row.amount) }}</span>
+              <MoneyText :value="row.amount" sign="−" class="is-expense" />
             </template>
           </el-table-column>
           <el-table-column prop="remark" label="备注" min-width="180" show-overflow-tooltip>

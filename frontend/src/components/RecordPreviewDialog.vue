@@ -3,8 +3,8 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { recordApi } from '@/api'
 import type { RecordItem } from '@/types'
-import { formatMoney } from '@/utils/format'
 import RecordFormDialog from './RecordFormDialog.vue'
+import MoneyText from './MoneyText.vue'
 
 interface PreviewFilterParams {
   startDate: string
@@ -101,7 +101,7 @@ watch(visible, (open) => {
         </div>
         <div class="preview-summary-item is-amount">
           <span>累计金额</span>
-          <strong>¥{{ formatMoney(totalAmount) }}</strong>
+          <strong><MoneyText :value="totalAmount" /></strong>
         </div>
       </div>
 
@@ -125,7 +125,7 @@ watch(visible, (open) => {
             <span class="preview-category-name">{{ item.categoryName }}</span>
           </span>
           <span class="preview-remark" :title="item.remark">{{ item.remark || '—' }}</span>
-          <span class="preview-amount">-¥{{ formatMoney(item.amount) }}</span>
+          <MoneyText :value="item.amount" sign="−" class="preview-amount" />
         </div>
       </div>
     </div>
@@ -175,9 +175,15 @@ watch(visible, (open) => {
 
 .preview-summary-item strong {
   color: var(--ink);
-  font-size: 18px;
+  font-family: var(--font-display);
+  font-size: 19px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.preview-summary-item strong .money-symbol {
+  font-size: 0.62em;
+  opacity: 0.52;
 }
 
 .preview-list {
@@ -245,11 +251,16 @@ watch(visible, (open) => {
 }
 
 .preview-amount {
+  justify-content: flex-end;
   text-align: right;
   font-weight: 500;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.preview-amount :deep(.money-symbol) {
+  opacity: 0.5;
 }
 
 .preview-empty {

@@ -9,6 +9,7 @@ import TrendChart from '@/components/TrendChart.vue'
 import CategoryDonut from '@/components/CategoryDonut.vue'
 import MonthlyBars from '@/components/MonthlyBars.vue'
 import ExpenseCalendar from '@/components/ExpenseCalendar.vue'
+import MoneyText from '@/components/MoneyText.vue'
 import BudgetPanel from '@/components/BudgetPanel.vue'
 import CategoryDetailDrawer from '@/components/CategoryDetailDrawer.vue'
 import RecordPreviewDialog from '@/components/RecordPreviewDialog.vue'
@@ -80,37 +81,15 @@ async function transferLastMonthSurplus(): Promise<void> {
   }
 }
 
-const kpis = computed(() => {
-  const remaining = store.overview?.remainingBudget ?? 0
-  const hasBudget = store.overview?.hasBudget ?? false
-  return [
-    {
-      key: 'remaining',
-      label: '剩余生活费',
-      value: `¥${formatMoney(remaining)}`,
-      hint: hasBudget
-        ? `生活费额度 ¥${formatMoney(store.overview?.budgetAmount)} · ${remaining < 0 ? '已超支' : '还可支配'}`
-        : '还未设置本月生活费额度',
-      icon: 'brand',
-      negative: remaining < 0,
-    },
-    {
-      key: 'expense',
-      label: '本月已支出',
-      value: `¥${formatMoney(store.overview?.totalExpense)}`,
-      hint: `${store.overview?.expenseCount ?? 0} 笔消费`,
-      icon: 'danger',
-      negative: false,
-    },
-    {
-      key: 'zero',
-      label: '零消费天数',
-      value: `${zeroDays.value} 天`,
-      hint: '本月没有消费的日子',
-      icon: 'warning',
-      negative: false,
-    },
-  ]
+const remaining = computed(() => store.overview?.remainingBudget ?? 0)
+const hasBudget = computed(() => store.overview?.hasBudget ?? false)
+const budgetAmount = computed(() => store.overview?.budgetAmount ?? 0)
+const totalExpense = computed(() => store.overview?.totalExpense ?? 0)
+const expenseCount = computed(() => store.overview?.expenseCount ?? 0)
+const dailyAvailable = computed(() => store.budget?.dailyAvailable ?? 0)
+const budgetUsedPercent = computed(() => {
+  if (!hasBudget.value || budgetAmount.value <= 0) return 0
+  return Math.min(100, Math.max(0, (totalExpense.value / budgetAmount.value) * 100))
 })
 </script>
 
@@ -129,26 +108,39 @@ const kpis = computed(() => {
     </header>
 
     <section class="kpi-grid">
-      <article v-for="kpi in kpis" :key="kpi.key" class="card kpi-card">
-        <p class="kpi-label">{{ kpi.label }}</p>
-        <p :class="['kpi-value', { 'is-negative': kpi.negative }]">{{ kpi.value }}</p>
-        <p class="kpi-hint">{{ kpi.hint }}</p>
-        <span :class="['kpi-icon', `is-${kpi.icon}`]" aria-hidden="true">
+      <article class="kpi-hero">
+        <div class="hero-head">
+          <p class="hero-label">剩余生活费</p>
+          <span class="hero-period">{{ monthLabel(store.month) }}</span>
+        </div>
+        <p class="hero-value" :class="{ 'is-negative': remaining < 0 }">
+          <MoneyText :value="remaining" />
+        </p>
+        <p class="hero-hint">
+          <template v-if="hasBudget">
+            生活费额度 <MoneyText :value="budgetAmount" /> ·
+            {{ remaining < 0 ? '已超支' : '还可支配' }}
+          </template>
+          <template v-else>还未设置本月生活费额度</template>
+        </p>
+        <div v-if="hasBudget" class="hero-meter" :class="{ 'is-negative': remaining < 0 }">
+          <div class="hero-meter-head">
+            <span>预算已用 {{ budgetUsedPercent.toFixed(1) }}%</span>
+            <span>日均可用 <MoneyText :value="dailyAvailable" /></span>
+          </div>
+          <div class="hero-meter-track">
+            <span :style="{ width: `${budgetUsedPercent}%` }"></span>
+          </div>
+        </div>
+        <p v-else class="hero-empty">设置本月生活费额度后，这里会显示预算消耗进度。</p>
+      </article>
+
+      <article class="card kpi-card kpi-stat">
+        <p class="kpi-label">本月已支出</p>
+        <p class="kpi-value"><MoneyText :value="totalExpense" /></p>
+        <p class="kpi-hint">{{ expenseCount }} 笔消费</p>
+        <span class="kpi-icon is-danger" aria-hidden="true">
           <svg
-            v-if="kpi.key === 'remaining'"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h11a2 2 0 0 1 2 2v1" />
-            <rect x="3.5" y="7.5" width="17" height="12" rx="2.5" />
-            <path d="M16 13.5h1.5" />
-          </svg>
-          <svg
-            v-else-if="kpi.key === 'expense'"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -158,8 +150,15 @@ const kpis = computed(() => {
           >
             <path d="M12 19V5M6.5 10.5 12 5l5.5 5.5" />
           </svg>
+        </span>
+      </article>
+
+      <article class="card kpi-card kpi-stat">
+        <p class="kpi-label">零消费天数</p>
+        <p class="kpi-value">{{ zeroDays }}<span class="kpi-unit">天</span></p>
+        <p class="kpi-hint">本月没有消费的日子</p>
+        <span class="kpi-icon is-warning" aria-hidden="true">
           <svg
-            v-else
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -174,33 +173,37 @@ const kpis = computed(() => {
         </span>
       </article>
 
-      <article class="card kpi-card vault-kpi" @click="vaultOpen = true">
-        <div class="vault-kpi-head">
+      <article class="card kpi-card kpi-vault" @click="vaultOpen = true">
+        <div class="vault-main">
           <p class="kpi-label">我的小金库</p>
+          <p class="vault-value"><MoneyText :value="vaultBalance" /></p>
+          <p class="kpi-hint">点击查看攒钱明细与心愿进度</p>
+        </div>
+        <div class="vault-mid">
+          <div class="vault-goal-line">
+            <span>心愿目标 <MoneyText :value="vaultGoal" /></span>
+            <span>{{ vaultProgress.toFixed(2) }}%</span>
+          </div>
+          <el-progress
+            :percentage="vaultProgress"
+            :stroke-width="6"
+            :show-text="false"
+            color="var(--vault)"
+            class="vault-kpi-progress"
+          />
+        </div>
+        <div class="vault-actions">
           <button type="button" class="vault-quick" @click.stop="vaultOpen = true">+ 攒一笔</button>
+          <button
+            v-if="lastMonthSurplus > 0"
+            type="button"
+            class="vault-transfer-tag"
+            :disabled="transferring"
+            @click.stop="transferLastMonthSurplus"
+          >
+            转入上月结余 <MoneyText :value="lastMonthSurplus" />
+          </button>
         </div>
-        <p class="kpi-value is-vault">¥{{ formatMoney(vaultBalance) }}</p>
-        <div class="vault-goal-line">
-          <span>心愿目标 ¥{{ formatMoney(vaultGoal) }}</span>
-          <span>{{ vaultProgress.toFixed(2) }}%</span>
-        </div>
-        <el-progress
-          :percentage="vaultProgress"
-          :stroke-width="6"
-          :show-text="false"
-          color="#0d9488"
-          class="vault-kpi-progress"
-        />
-        <button
-          v-if="lastMonthSurplus > 0"
-          type="button"
-          class="vault-transfer-tag"
-          :disabled="transferring"
-          @click.stop="transferLastMonthSurplus"
-        >
-          转入上月结余 ¥{{ formatMoney(lastMonthSurplus) }}
-        </button>
-        <p v-else class="kpi-hint">点击查看攒钱明细与心愿进度</p>
       </article>
     </section>
 
@@ -274,86 +277,3 @@ const kpis = computed(() => {
     <DiagnosisDialog v-model="diagnosisOpen" />
   </div>
 </template>
-
-<style scoped>
-.kpi-value.is-negative {
-  color: var(--danger);
-}
-
-.vault-kpi {
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.vault-kpi:hover {
-  border-color: #b9ded8;
-  box-shadow: 0 10px 26px rgba(15, 118, 110, 0.08);
-}
-
-.vault-kpi-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.vault-quick {
-  padding: 2px 8px;
-  border: 1px solid #cfe9e4;
-  border-radius: 999px;
-  background: #f0fdfa;
-  color: #0f766e;
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.6;
-  cursor: pointer;
-}
-
-.vault-quick:hover {
-  background: #d9f5ef;
-}
-
-.kpi-value.is-vault {
-  color: #0f766e;
-}
-
-.vault-goal-line {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 2px;
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.vault-kpi-progress {
-  margin-top: 7px;
-}
-
-.vault-transfer-tag {
-  align-self: flex-start;
-  margin-top: 9px;
-  padding: 2px 9px;
-  border: 1px solid #fde68a;
-  border-radius: 999px;
-  background: #fffbeb;
-  color: #b45309;
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.6;
-  cursor: pointer;
-}
-
-.vault-transfer-tag:hover {
-  background: #fef3c7;
-}
-
-.vault-transfer-tag:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
-</style>

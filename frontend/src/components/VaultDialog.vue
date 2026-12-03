@@ -6,6 +6,7 @@ import { vaultApi } from '@/api'
 import { useLedgerStore } from '@/stores/ledger'
 import { formatMoney } from '@/utils/format'
 import { monthLabel, todayStr } from '@/utils/date'
+import MoneyText from './MoneyText.vue'
 
 const visible = defineModel<boolean>({ default: false })
 const store = useLedgerStore()
@@ -143,15 +144,15 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
       <section class="vault-hero">
         <div class="vault-hero-main">
           <p class="vault-label">小金库余额</p>
-          <p class="vault-balance">¥{{ formatMoney(balance) }}</p>
+          <p class="vault-balance"><MoneyText :value="balance" /></p>
           <p class="vault-goal-text">
-            心愿目标 ¥{{ formatMoney(goal) }} · 已攒 {{ progressPct.toFixed(2) }}%
+            心愿目标 <MoneyText :value="goal" /> · 已攒 {{ progressPct.toFixed(2) }}%
           </p>
           <el-progress
             :percentage="progressPct"
             :stroke-width="7"
             :show-text="false"
-            color="#0d9488"
+            color="#74b8a6"
             class="vault-progress"
           />
         </div>
@@ -172,7 +173,7 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
       <div v-if="lastMonthSurplus > 0" class="vault-surplus">
         <span>
           {{ monthLabel(vault?.lastMonth ?? '') }}还有
-          <strong>¥{{ formatMoney(lastMonthSurplus) }}</strong>
+          <strong><MoneyText :value="lastMonthSurplus" /></strong>
           生活费结余未转入
         </span>
         <el-button size="small" type="primary" plain :loading="transferring" @click="transferLastMonth">
@@ -239,9 +240,11 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
               <span class="vault-row-remark">{{ record.remark || '—' }}</span>
             </div>
             <div class="vault-row-side">
-              <span :class="['vault-row-amount', { 'is-out': record.type === 2 }]">
-                {{ record.type === 1 ? '+' : '-' }}¥{{ formatMoney(record.amount) }}
-              </span>
+              <MoneyText
+                :value="record.amount"
+                :sign="record.type === 1 ? '+' : '−'"
+                :class="['vault-row-amount', { 'is-out': record.type === 2 }]"
+              />
               <span class="vault-row-date">{{ record.recordDate }}</span>
               <el-button link type="danger" size="small" @click="removeRecord(record)">删除</el-button>
             </div>
@@ -264,10 +267,16 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
-  padding: 18px 20px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #f0fdfa, #f8fafc);
-  border: 1px solid #d7ece8;
+  padding: 20px;
+  border-radius: 16px;
+  color: #f4f2ea;
+  background:
+    radial-gradient(110% 130% at 100% 0%, rgba(47, 125, 106, 0.28) 0%, rgba(47, 125, 106, 0) 58%),
+    linear-gradient(150deg, #272c2f 0%, #191d20 48%, #101315 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 22px 44px -34px rgba(10, 12, 13, 0.65);
 }
 
 .vault-hero-main {
@@ -277,27 +286,57 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
 
 .vault-label {
   font-size: 12px;
-  color: #64748b;
+  color: rgba(244, 242, 234, 0.55);
 }
 
 .vault-balance {
-  margin-top: 4px;
-  font-size: 30px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-  color: #0f766e;
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: #f7f5ee;
   font-variant-numeric: tabular-nums;
 }
 
+.vault-balance :deep(.money-symbol) {
+  font-size: 0.48em;
+  opacity: 0.4;
+}
+
 .vault-goal-text {
-  margin-top: 4px;
+  margin-top: 5px;
   font-size: 12px;
-  color: #64748b;
+  color: rgba(244, 242, 234, 0.52);
+}
+
+.vault-goal-text :deep(.money-symbol) {
+  opacity: 0.5;
 }
 
 .vault-progress {
-  margin-top: 10px;
+  margin-top: 12px;
   max-width: 320px;
+}
+
+.vault-progress :deep(.el-progress-bar__outer) {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.vault-hero :deep(.el-input__wrapper) {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14) inset;
+}
+
+.vault-hero :deep(.el-input__inner) {
+  color: #f4f2ea;
+}
+
+.vault-hero :deep(.el-input__wrapper.is-focus) {
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.4) inset,
+    0 0 0 4px rgba(255, 255, 255, 0.08);
 }
 
 .vault-goal-edit {
@@ -416,8 +455,12 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
 .vault-row-amount {
   font-size: 13px;
   font-weight: 600;
-  color: #0f766e;
+  color: var(--brand);
   font-variant-numeric: tabular-nums;
+}
+
+.vault-row-amount :deep(.money-symbol) {
+  opacity: 0.5;
 }
 
 .vault-row-amount.is-out {
