@@ -17,10 +17,10 @@ const option = computed<EChartsOption>(() => {
       borderWidth: 1,
       padding: [10, 12],
       textStyle: { color: chartPalette.ink, fontSize: 12 },
-      extraCssText: 'border-radius: 14px; box-shadow: 0 18px 40px -20px rgba(18,21,23,.35);',
+      extraCssText: 'border-radius: 14px; box-shadow: 0 18px 40px -20px rgba(18,14,9,.35);',
       axisPointer: {
         type: 'line',
-        lineStyle: { color: 'rgba(31, 94, 80, 0.28)', type: 'dashed' },
+        lineStyle: { color: 'rgba(184, 134, 11, 0.3)', type: 'dashed' },
       },
       valueFormatter: (value) =>
         `¥${Number(value).toLocaleString('zh-CN', { maximumFractionDigits: 2 })}`,
@@ -49,7 +49,7 @@ const option = computed<EChartsOption>(() => {
         lineStyle: {
           width: 2.4,
           color: chartPalette.brand,
-          shadowColor: 'rgba(31, 94, 80, 0.24)',
+          shadowColor: 'rgba(184, 134, 11, 0.26)',
           shadowBlur: 12,
           shadowOffsetY: 6,
         },
@@ -62,9 +62,8 @@ const option = computed<EChartsOption>(() => {
             x2: 0,
             y2: 1,
             colorStops: [
-              { offset: 0, color: 'rgba(31, 94, 80, 0.26)' },
-              { offset: 0.62, color: 'rgba(31, 94, 80, 0.07)' },
-              { offset: 1, color: 'rgba(31, 94, 80, 0)' },
+              { offset: 0, color: 'rgba(212, 175, 55, 0.22)' },
+              { offset: 1, color: 'rgba(212, 175, 55, 0.01)' },
             ],
           },
         },

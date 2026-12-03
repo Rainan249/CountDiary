@@ -60,7 +60,7 @@ async function generate(force = true): Promise<void> {
   >
     <div class="diagnosis-head">
       <p class="muted small">
-        基于本月真实账单、预算执行率、零消费天数与分类排行自动生成。
+        基于本月真实账单、预算执行率、零消费天数与分类排行自动生成；首次生成约需 20-60 秒，请勿关闭弹窗。
       </p>
       <el-button v-if="report" type="primary" :loading="generating" @click="generate(true)">
         重新生成

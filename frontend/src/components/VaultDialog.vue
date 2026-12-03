@@ -152,7 +152,7 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
             :percentage="progressPct"
             :stroke-width="7"
             :show-text="false"
-            color="#74b8a6"
+            color="#d4af37"
             class="vault-progress"
           />
         </div>
@@ -242,7 +242,7 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
             <div class="vault-row-side">
               <MoneyText
                 :value="record.amount"
-                :sign="record.type === 1 ? '+' : '−'"
+                :sign="record.type === 1 ? '+' : '-'"
                 :class="['vault-row-amount', { 'is-out': record.type === 2 }]"
               />
               <span class="vault-row-date">{{ record.recordDate }}</span>
@@ -269,14 +269,14 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
   gap: 16px;
   padding: 20px;
   border-radius: 16px;
-  color: #f4f2ea;
+  color: #f7f2e6;
   background:
-    radial-gradient(110% 130% at 100% 0%, rgba(47, 125, 106, 0.28) 0%, rgba(47, 125, 106, 0) 58%),
-    linear-gradient(150deg, #272c2f 0%, #191d20 48%, #101315 100%);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+    radial-gradient(110% 130% at 100% 0%, rgba(212, 175, 55, 0.22) 0%, rgba(212, 175, 55, 0) 58%),
+    linear-gradient(150deg, #26211a 0%, #1b1712 48%, #161412 100%);
+  border: 1px solid rgba(212, 175, 55, 0.28);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 22px 44px -34px rgba(10, 12, 13, 0.65);
+    inset 0 1px 0 rgba(212, 175, 55, 0.18),
+    0 22px 44px -34px rgba(10, 8, 5, 0.65);
 }
 
 .vault-hero-main {
@@ -320,7 +320,11 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
 }
 
 .vault-progress :deep(.el-progress-bar__outer) {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(212, 175, 55, 0.16);
+}
+
+.vault-progress :deep(.el-progress-bar__inner) {
+  background: linear-gradient(90deg, #c8a96b 0%, #e5c158 100%) !important;
 }
 
 .vault-hero :deep(.el-input__wrapper) {
@@ -353,15 +357,15 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
   gap: 12px;
   padding: 10px 14px;
   border-radius: 10px;
-  background: #fffbeb;
-  border: 1px solid #fde68a;
+  background: var(--gold-soft);
+  border: 1px solid var(--brand-line);
   font-size: 12px;
-  color: #92400e;
+  color: #7a5b22;
 }
 
 .vault-surplus strong {
   font-size: 14px;
-  color: #b45309;
+  color: var(--brand-dark);
 }
 
 .vault-form {

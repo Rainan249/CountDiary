@@ -36,11 +36,11 @@ const option = computed<EChartsOption>(() => ({
     borderWidth: 1,
     padding: [10, 12],
     textStyle: { color: chartPalette.ink, fontSize: 12 },
-    extraCssText: 'border-radius: 14px; box-shadow: 0 18px 40px -20px rgba(18,21,23,.35);',
+    extraCssText: 'border-radius: 14px; box-shadow: 0 18px 40px -20px rgba(18,14,9,.35);',
     formatter: (params: unknown) => {
       const item = params as { name?: string; value?: unknown; percent?: number }
       return (
-        `<div style="color:#6f7577;font-size:11px;">${item.name ?? ''}</div>` +
+        `<div style="color:#7a7163;font-size:11px;">${item.name ?? ''}</div>` +
         `<div style="margin-top:3px;font-weight:600;">` +
         `<span style="opacity:.42;font-size:11px;margin-right:2px;">¥</span>` +
         `${formatMoney(Number(item.value ?? 0))}` +

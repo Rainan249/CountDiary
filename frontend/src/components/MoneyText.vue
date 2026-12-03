@@ -5,7 +5,7 @@ import { formatMoney } from '@/utils/format'
 const props = withDefaults(
   defineProps<{
     value?: number | null
-    /** 显式符号；缺省时负数自动显示为 − */
+    /** 显式符号；缺省时负数自动显示为 - */
     sign?: string
     symbol?: string
   }>(),
@@ -15,7 +15,7 @@ const props = withDefaults(
   },
 )
 
-const resolvedSign = computed(() => props.sign ?? (Number(props.value) < 0 ? '−' : ''))
+const resolvedSign = computed(() => props.sign ?? (Number(props.value) < 0 ? '-' : ''))
 const amountText = computed(() => formatMoney(Math.abs(Number(props.value ?? 0))))
 </script>
 

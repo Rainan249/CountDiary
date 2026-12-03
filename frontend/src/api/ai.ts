@@ -138,8 +138,16 @@ export async function chat(
   handlers.onDone?.()
 }
 
+/** 大模型生成整篇诊断报告通常需要 20-60 秒，单独放宽超时，避免被全局 15 秒中断 */
+const DIAGNOSIS_TIMEOUT_MS = 180_000
+
 export function diagnose(payload: DiagnosisPayload): Promise<DiagnosisReport> {
-  return request<DiagnosisReport>({ url: '/ai/diagnosis', method: 'post', data: payload })
+  return request<DiagnosisReport>({
+    url: '/ai/diagnosis',
+    method: 'post',
+    data: payload,
+    timeout: DIAGNOSIS_TIMEOUT_MS,
+  })
 }
 
 export function latestDiagnosis(month: string): Promise<DiagnosisReport | null> {

@@ -52,10 +52,15 @@ export const useLedgerStore = defineStore('ledger', () => {
   const loading = ref(false)
   const recordsLoading = ref(false)
   const templatesLoading = ref(false)
+  const aiDrawerOpen = ref(false)
   let summarySeq = 0
   let recordsSeq = 0
 
   const expenseCategories = computed(() => categories.value.filter((item) => item.type === 1))
+
+  function openAiDrawer(): void {
+    aiDrawerOpen.value = true
+  }
 
   async function refreshDashboard(): Promise<void> {
     const range = monthRange(month.value)
@@ -286,6 +291,7 @@ export const useLedgerStore = defineStore('ledger', () => {
     loading,
     recordsLoading,
     templatesLoading,
+    aiDrawerOpen,
     expenseCategories,
     bootstrap,
     setMonth,
@@ -302,5 +308,6 @@ export const useLedgerStore = defineStore('ledger', () => {
     loadTemplates,
     refreshDashboard,
     loadVaultSummary,
+    openAiDrawer,
   }
 })

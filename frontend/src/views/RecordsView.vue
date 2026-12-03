@@ -333,7 +333,7 @@ function changePage(value: number): void {
           </el-table-column>
           <el-table-column label="金额" width="112" align="right">
             <template #default="{ row }">
-              <MoneyText :value="row.amount" sign="−" class="is-expense" />
+              <MoneyText :value="row.amount" sign="-" class="is-expense" />
             </template>
           </el-table-column>
           <el-table-column prop="remark" label="备注" min-width="180" show-overflow-tooltip>

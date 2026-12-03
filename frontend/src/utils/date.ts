@@ -47,6 +47,16 @@ export function monthLabel(month: string): string {
   return `${year} 年 ${Number(monthNumber)} 月`
 }
 
+/** 按 YYYY-MM 平移月份，自动处理跨年 */
+export function shiftMonth(month: string, delta: number): string {
+  const [yearRaw, monthRaw] = month.split('-')
+  const year = Number(yearRaw)
+  const monthNumber = Number(monthRaw)
+  if (!Number.isFinite(year) || !Number.isFinite(monthNumber)) return month
+  const date = new Date(year, monthNumber - 1 + delta, 1)
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}`
+}
+
 export function shortDate(date: string): string {
   return date.slice(5)
 }

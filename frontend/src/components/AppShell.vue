@@ -6,23 +6,30 @@ import type { AiConfig } from '@/types'
 import { getAiConfig } from '@/api'
 import { useLedgerStore } from '@/stores/ledger'
 import { clearToken } from '@/utils/token'
-import { currentMonth } from '@/utils/date'
+import { currentMonth, shiftMonth } from '@/utils/date'
 import AiChatDrawer from '@/components/AiChatDrawer.vue'
 import AiConfigDialog from '@/components/AiConfigDialog.vue'
 import RecordFormDialog from '@/components/RecordFormDialog.vue'
 import BudgetDialog from '@/components/BudgetDialog.vue'
 import AccountDialog from '@/components/AccountDialog.vue'
+import DiagnosisDialog from '@/components/DiagnosisDialog.vue'
 
 const store = useLedgerStore()
 const route = useRoute()
 const router = useRouter()
-const aiOpen = ref(false)
+const aiOpen = computed({
+  get: () => store.aiDrawerOpen,
+  set: (value: boolean) => {
+    store.aiDrawerOpen = value
+  },
+})
 const aiConfigOpen = ref(false)
 const aiConfig = ref<AiConfig | null>(null)
 const recordOpen = ref(false)
 const settingsOpen = ref(false)
 const budgetOpen = ref(false)
 const accountOpen = ref(false)
+const diagnosisOpen = ref(false)
 const refreshing = ref(false)
 const isCompact = ref(false)
 
@@ -54,23 +61,31 @@ onBeforeUnmount(() => {
 
 const monthModel = computed({
   get: () => store.month,
-  set: (value: string) => {
-    if (!value) return
-    store.filters.date = undefined
-    store.filters.range = undefined
-    if (route.name === 'records') {
-      const query: Record<string, string> = { month: value }
-      if (store.filters.categoryId !== undefined) {
-        query.categoryId = String(store.filters.categoryId)
-      }
-      const keyword = store.filters.keyword.trim()
-      if (keyword) query.keyword = keyword
-      void router.replace({ name: 'records', query }).catch(() => undefined)
-      return
-    }
-    void store.setMonth(value).catch(() => undefined)
-  },
+  set: (value: string) => selectMonth(value),
 })
+
+const isCurrentMonth = computed(() => store.month === currentMonth())
+
+function selectMonth(value: string): void {
+  if (!value) return
+  store.filters.date = undefined
+  store.filters.range = undefined
+  if (route.name === 'records') {
+    const query: Record<string, string> = { month: value }
+    if (store.filters.categoryId !== undefined) {
+      query.categoryId = String(store.filters.categoryId)
+    }
+    const keyword = store.filters.keyword.trim()
+    if (keyword) query.keyword = keyword
+    void router.replace({ name: 'records', query }).catch(() => undefined)
+    return
+  }
+  void store.setMonth(value).catch(() => undefined)
+}
+
+function shiftGlobalMonth(delta: number): void {
+  selectMonth(shiftMonth(store.month, delta))
+}
 
 const nickname = computed(() => store.me?.nickname ?? '同学')
 const sectionTitle = computed(() => (route.meta.title as string | undefined) ?? '复盘看板')
@@ -161,7 +176,7 @@ function openAiConfig(): void {
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="1.8"
+            stroke-width="1.9"
             stroke-linecap="round"
           >
             <path d="M4 6h16M4 12h16M4 18h10" />
@@ -181,7 +196,7 @@ function openAiConfig(): void {
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="1.8"
+            stroke-width="1.9"
             stroke-linecap="round"
           >
             <path d="M5 20V10M12 20V4M19 20v-7" />
@@ -197,7 +212,7 @@ function openAiConfig(): void {
           aria-label="设置与更多"
           @click="settingsOpen = true"
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
             <circle cx="5" cy="12" r="1.4" fill="currentColor" />
             <circle cx="12" cy="12" r="1.4" fill="currentColor" />
             <circle cx="19" cy="12" r="1.4" fill="currentColor" />
@@ -263,16 +278,67 @@ function openAiConfig(): void {
             </button>
             <span class="topbar-separator" aria-hidden="true">/</span>
             <span class="topbar-context">{{ sectionTitle }}</span>
-            <el-date-picker
-              v-model="monthModel"
-              type="month"
-              value-format="YYYY-MM"
-              format="YYYY 年 MM 月"
-              :clearable="false"
-              class="month-picker"
-            />
-            <el-button class="ghost-action today-action" @click="goToday">返回今天</el-button>
+            <div class="month-switcher" role="group" aria-label="月份切换">
+              <el-tooltip content="上一个月" placement="bottom" :show-after="200">
+                <button
+                  type="button"
+                  class="month-shift-btn"
+                  aria-label="上一个月"
+                  @click="shiftGlobalMonth(-1)"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M14.5 7 9.5 12l5 5" />
+                  </svg>
+                </button>
+              </el-tooltip>
+              <el-date-picker
+                v-model="monthModel"
+                type="month"
+                value-format="YYYY-MM"
+                format="YYYY 年 MM 月"
+                :clearable="false"
+                class="month-picker"
+              />
+              <el-tooltip content="下一个月" placement="bottom" :show-after="200">
+                <button
+                  type="button"
+                  class="month-shift-btn"
+                  aria-label="下一个月"
+                  @click="shiftGlobalMonth(1)"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M9.5 7l5 5-5 5" />
+                  </svg>
+                </button>
+              </el-tooltip>
+            </div>
+            <el-button
+              class="ghost-action today-action"
+              :class="{ 'is-highlighted': !isCurrentMonth }"
+              @click="goToday"
+            >
+              返回今天
+            </el-button>
             <el-button class="ghost-action" :loading="refreshing" @click="refresh">刷新</el-button>
+            <el-button class="ghost-action diagnosis-action" @click="diagnosisOpen = true">
+              月度诊断
+            </el-button>
           </div>
 
           <div class="topbar-right">
@@ -296,79 +362,96 @@ function openAiConfig(): void {
       </div>
     </div>
 
-    <el-dialog v-model="settingsOpen" title="设置" width="min(380px, 92vw)">
+    <el-dialog
+      v-model="settingsOpen"
+      title="设置"
+      width="540px"
+      class="settings-dialog"
+    >
       <div class="settings-list">
         <button type="button" class="settings-item is-ai" @click="openAiConfig">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M12 3.5 13.6 9l5.4 1.6-5.4 1.6L12 17.6l-1.6-5.4L5 10.6 10.4 9 12 3.5Z" />
-            <path d="M18.5 15.5 19.2 18l2.3.7-2.3.7-.7 2.3-.7-2.3-2.3-.7 2.3-.7.7-2.5Z" />
-          </svg>
-          <span>
+          <span class="settings-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M12 3.5 13.6 9l5.4 1.6-5.4 1.6L12 17.6l-1.6-5.4L5 10.6 10.4 9 12 3.5Z" />
+              <path d="M18.5 15.5 19.2 18l2.3.7-2.3.7-.7 2.3-.7-2.3-2.3-.7 2.3-.7.7-2.5Z" />
+            </svg>
+          </span>
+          <span class="settings-copy">
             <strong>AI 模型配置</strong>
             <em>配置 API 地址、密钥与当前生效模型</em>
           </span>
+          <span class="settings-arrow" aria-hidden="true">›</span>
         </button>
 
         <button type="button" class="settings-item" @click="goTemplates">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M4 9a8 8 0 0 1 13.7-5.6L20 5.5" />
-            <path d="M20 15a8 8 0 0 1-13.7 5.6L4 18.5" />
-            <path d="M20 3.5v4h-4M4 20.5v-4h4" />
-          </svg>
-          <span>
+          <span class="settings-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M4 9a8 8 0 0 1 13.7-5.6L20 5.5" />
+              <path d="M20 15a8 8 0 0 1-13.7 5.6L4 18.5" />
+              <path d="M20 3.5v4h-4M4 20.5v-4h4" />
+            </svg>
+          </span>
+          <span class="settings-copy">
             <strong>固定支出模板</strong>
             <em>管理校园网、话费、会员等周期账单</em>
           </span>
+          <span class="settings-arrow" aria-hidden="true">›</span>
         </button>
 
         <button type="button" class="settings-item" @click="openBudget">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <rect x="3.5" y="6.5" width="17" height="12" rx="2.5" />
-            <path d="M3.5 10.5h17M16 15h1.5" />
-          </svg>
-          <span>
+          <span class="settings-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect x="3.5" y="6.5" width="17" height="12" rx="2.5" />
+              <path d="M3.5 10.5h17M16 15h1.5" />
+            </svg>
+          </span>
+          <span class="settings-copy">
             <strong>本月生活费额度</strong>
             <em>调整每月生活费预算与日均可用额度</em>
           </span>
+          <span class="settings-arrow" aria-hidden="true">›</span>
         </button>
 
         <button type="button" class="settings-item" @click="openAccount">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <circle cx="12" cy="8" r="3.5" />
-            <path d="M5 20a7 7 0 0 1 14 0" />
-          </svg>
-          <span>
+          <span class="settings-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="12" cy="8" r="3.5" />
+              <path d="M5 20a7 7 0 0 1 14 0" />
+            </svg>
+          </span>
+          <span class="settings-copy">
             <strong>账号与修改密码</strong>
             <em>查看账号信息并更新登录密码</em>
           </span>
+          <span class="settings-arrow" aria-hidden="true">›</span>
         </button>
       </div>
     </el-dialog>
@@ -376,6 +459,7 @@ function openAiConfig(): void {
     <RecordFormDialog v-model="recordOpen" />
     <BudgetDialog v-model="budgetOpen" />
     <AccountDialog v-model="accountOpen" />
+    <DiagnosisDialog v-model="diagnosisOpen" />
     <AiChatDrawer
       v-model="aiOpen"
       :model-name="aiConfig?.modelName"

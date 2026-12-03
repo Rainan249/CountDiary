@@ -125,7 +125,7 @@ watch(visible, (open) => {
             <span class="preview-category-name">{{ item.categoryName }}</span>
           </span>
           <span class="preview-remark" :title="item.remark">{{ item.remark || '—' }}</span>
-          <MoneyText :value="item.amount" sign="−" class="preview-amount" />
+          <MoneyText :value="item.amount" sign="-" class="preview-amount" />
         </div>
       </div>
     </div>
