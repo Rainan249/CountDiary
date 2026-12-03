@@ -2155,6 +2155,11 @@ a {
     display: none;
   }
 
+  .topbar-left .ghost-action.today-action {
+    display: inline-flex;
+    padding: 0 10px;
+  }
+
   .user-chip {
     padding: 0 4px;
     gap: 0;

@@ -6,7 +6,7 @@ import type { AiConfig } from '@/types'
 import { getAiConfig } from '@/api'
 import { useLedgerStore } from '@/stores/ledger'
 import { clearToken } from '@/utils/token'
-import { todayStr } from '@/utils/date'
+import { currentMonth } from '@/utils/date'
 import AiChatDrawer from '@/components/AiChatDrawer.vue'
 import AiConfigDialog from '@/components/AiConfigDialog.vue'
 import RecordFormDialog from '@/components/RecordFormDialog.vue'
@@ -80,6 +80,22 @@ const sectionTitle = computed(() => (route.meta.title as string | undefined) ?? 
 const dockTipPlacement = computed(() => (isCompact.value ? 'top' : 'right'))
 const settingsActive = computed(() => settingsOpen.value || route.name === 'templates')
 
+/** 全局时间回到今天：把共用月份切回当前月并清空账单页的日期/范围筛选 */
+function goToday(): void {
+  const targetMonth = currentMonth()
+  if (route.name === 'records') {
+    const query: Record<string, string> = {}
+    if (targetMonth !== store.month) query.month = targetMonth
+    void router.replace({ name: 'records', query }).catch(() => undefined)
+    return
+  }
+  store.filters.date = undefined
+  store.filters.range = undefined
+  if (targetMonth !== store.month) {
+    void store.setMonth(targetMonth).catch(() => undefined)
+  }
+}
+
 async function refresh(): Promise<void> {
   refreshing.value = true
   try {
@@ -92,27 +108,12 @@ async function refresh(): Promise<void> {
   }
 }
 
-function goTodayRecords(): void {
-  const isCleanToday =
-    route.name === 'records' &&
-    route.query.range === 'today' &&
-    Object.keys(route.query).length === 1
-  if (isCleanToday) {
-    store.filters.date = undefined
-    store.filters.range = 'today'
-    store.filters.categoryId = undefined
-    store.filters.type = undefined
-    store.filters.keyword = ''
-    store.page = 1
-    const targetMonth = todayStr().slice(0, 7)
-    if (targetMonth !== store.month) {
-      void store.setMonth(targetMonth).catch(() => undefined)
-    } else {
-      void store.loadRecords().catch(() => undefined)
-    }
-    return
-  }
-  void router.push({ name: 'records', query: { range: 'today' } })
+/** 进入账单流水：沿用左上角共用时间，不强制跳回今天 */
+function goRecords(): void {
+  if (route.name === 'records') return
+  void router
+    .push({ name: 'records', query: { month: store.month } })
+    .catch(() => undefined)
 }
 
 function goDashboard(): void {
@@ -151,13 +152,13 @@ function openAiConfig(): void {
 <template>
   <div class="app-layout">
     <nav class="dock" aria-label="主导航">
-      <el-tooltip content="本日账单" :placement="dockTipPlacement" :show-after="200">
+      <el-tooltip content="账单流水" :placement="dockTipPlacement" :show-after="200">
         <button
           type="button"
           class="dock-btn"
           :class="{ 'is-active': route.name === 'records' }"
-          aria-label="本日账单"
-          @click="goTodayRecords"
+          aria-label="账单流水"
+          @click="goRecords"
         >
           <svg
             viewBox="0 0 24 24"
@@ -263,6 +264,7 @@ function openAiConfig(): void {
               :clearable="false"
               class="month-picker"
             />
+            <el-button class="ghost-action today-action" @click="goToday">返回今天</el-button>
             <el-button class="ghost-action" :loading="refreshing" @click="refresh">刷新</el-button>
           </div>
 
