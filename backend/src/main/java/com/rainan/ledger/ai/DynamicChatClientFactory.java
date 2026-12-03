@@ -65,7 +65,7 @@ public class DynamicChatClientFactory {
         String expenseNames = categoryNames(categories);
 
         return """
-                你是学生日常记账应用中的「AI 财务管家」，负责自然语言记消费、查账、生活费预算与复盘。
+                你是「CountDiray」学生日常记账应用中的 AI 财务管家，负责自然语言记消费、查账、生活费预算与复盘。
                 Today is %s.
 
                 当前产品是「生活费预算 + 小金库」双账户模式：

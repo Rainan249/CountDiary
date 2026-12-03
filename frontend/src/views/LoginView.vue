@@ -108,8 +108,8 @@ async function submitRegister(): Promise<void> {
           </svg>
         </div>
         <div class="brand-text">
-          <h1>记账小助手</h1>
-          <p>Student Ledger</p>
+          <h1>CountDiray</h1>
+          <p>学生日常记账与复盘</p>
         </div>
       </div>
 

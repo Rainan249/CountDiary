@@ -36,7 +36,7 @@ function greeting(): ChatMessage {
     id: ++messageSeq,
     role: 'assistant',
     content:
-      '你好，我是你的校园记账助手。可以一句话记消费（如“中午二食堂麻辣烫18.5元”），也可以说“兼职赚了200元存进小金库”，还能问“这个月花了多少”“生活费还剩多少”。',
+      '你好，我是 CountDiray 的校园记账助手。可以一句话记消费（如“中午二食堂麻辣烫18.5元”），也可以说“兼职赚了200元存进小金库”，还能问“这个月花了多少”“生活费还剩多少”。',
   }
 }
 
@@ -123,7 +123,7 @@ function sendSuggestion(text: string): void {
       <header class="ai-head">
         <div class="ai-head-main">
           <div class="ai-head-title">
-            <h3>AI 财务管家</h3>
+            <h3>CountDiray</h3>
             <button
               type="button"
               class="ai-model-badge"
@@ -134,7 +134,7 @@ function sendSuggestion(text: string): void {
               <span class="ai-model-name">{{ props.modelName || '未配置' }}</span>
             </button>
           </div>
-          <p class="muted small">一句话记账、查账、问预算</p>
+          <p class="muted small">AI 财务管家 · 一句话记账、查账、问预算</p>
         </div>
         <el-button link type="primary" @click="resetConversation">新对话</el-button>
       </header>

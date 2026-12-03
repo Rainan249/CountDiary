@@ -190,6 +190,6 @@ export function exportRecords(request: MockRequest): MockResponse {
   return {
     type: 'blob',
     blob,
-    filename: `ledger_export_${todayStr().replace(/-/g, '')}.xlsx`,
+    filename: `CountDiray_export_${todayStr().replace(/-/g, '')}.xlsx`,
   }
 }

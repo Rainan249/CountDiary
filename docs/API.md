@@ -1,6 +1,6 @@
-# API 契约文档 (`docs/API.md`)
+# CountDiray API 契约文档 (`docs/API.md`)
 
-> 本文档为 `student-ledger` 前后端开发与 AI 编码代理的**唯一接口契约标准**。所有 DTO、VO、Controller 路径及前端 Axios 请求必须严格遵守本文档的字段命名与类型定义。
+> 本文档为 `CountDiray` 前后端开发与 AI 编码代理的**唯一接口契约标准**。所有 DTO、VO、Controller 路径及前端 Axios 请求必须严格遵守本文档的字段命名与类型定义。
 
 ---
 
@@ -208,7 +208,7 @@
 - **Query 参数**: 同 `3.1 分页查询账单列表` 中的 `startDate`、`endDate`、`categoryId`、`keyword`（无分页参数，导出全部匹配数据）。
 - **Response**:
   - Header: `Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`
-  - Header: `Content-Disposition: attachment; filename="ledger_export_20261122.xlsx"`
+  - Header: `Content-Disposition: attachment; filename="CountDiray_export_20261122.xlsx"`
   - Body: EasyExcel 生成的二进制流（列：日期、分类、金额、来源、备注）。
 
 ---

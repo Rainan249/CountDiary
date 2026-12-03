@@ -252,6 +252,7 @@ function openAiConfig(): void {
       <header class="topbar">
         <div class="topbar-inner">
           <div class="topbar-left">
+            <span class="topbar-brand">CountDiray</span>
             <span class="topbar-context">{{ sectionTitle }}</span>
             <el-date-picker
               v-model="monthModel"

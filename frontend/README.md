@@ -1,4 +1,4 @@
-# Student Ledger · Frontend
+# CountDiray · Frontend
 
 面向大学生的日常记账与 AI 消费复盘前端。当前已包含可直接使用的看板页面与浏览器内 Mock 后端，无需 Java 服务即可完整体验记账、预算、固定支出、统计图表和 AI 对话。
 

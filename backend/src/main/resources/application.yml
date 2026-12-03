@@ -3,7 +3,7 @@ server:
 
 spring:
   application:
-    name: student-ledger-backend
+    name: countdiray-backend
   datasource:
     # 第 1 切片使用 SQLite（文件位于 backend/ 工作目录）；切换 MySQL 时替换 url/driver 并停用 sql.init
     driver-class-name: org.sqlite.JDBC
