@@ -252,7 +252,16 @@ function openAiConfig(): void {
       <header class="topbar">
         <div class="topbar-inner">
           <div class="topbar-left">
-            <span class="topbar-brand">CountDiray</span>
+            <button
+              type="button"
+              class="topbar-brand"
+              aria-label="返回 CountDiray 首页"
+              @click="goDashboard"
+            >
+              <img class="topbar-brand-logo" src="/favicon.svg" alt="" width="26" height="26" />
+              <span class="topbar-brand-text">CountDiray</span>
+            </button>
+            <span class="topbar-separator" aria-hidden="true">/</span>
             <span class="topbar-context">{{ sectionTitle }}</span>
             <el-date-picker
               v-model="monthModel"
