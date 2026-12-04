@@ -3,6 +3,12 @@ USE `student_ledger`;
 
 -- 存量库升级（MySQL 不会因建表脚本自动补列）：
 -- ALTER TABLE `sys_user` ADD COLUMN `vault_goal` DECIMAL(10, 2) NOT NULL DEFAULT 1000.00 COMMENT '小金库心愿目标金额';
+-- ALTER TABLE `sys_user` ADD COLUMN `role` VARCHAR(20) NOT NULL DEFAULT 'USER' COMMENT '角色：USER-普通用户，ADMIN-管理员';
+-- ALTER TABLE `sys_user` ADD COLUMN `status` TINYINT NOT NULL DEFAULT 1 COMMENT '账号状态：1-正常，0-已禁用';
+-- ALTER TABLE `sys_user` ADD COLUMN `last_active_at` DATETIME DEFAULT NULL COMMENT '最近活跃时间';
+-- ALTER TABLE `sys_user` ADD COLUMN `active_days` INT NOT NULL DEFAULT 0 COMMENT '累计活跃天数';
+-- ALTER TABLE `sys_user` ADD COLUMN `streak_days` INT NOT NULL DEFAULT 0 COMMENT '连续记账天数';
+-- 默认管理员由后端 DefaultAdminInitializer 在启动时创建（admin / 123456），密码使用 BCrypt 加密。
 
 -- 1. 用户表
 CREATE TABLE `sys_user` (
@@ -10,6 +16,11 @@ CREATE TABLE `sys_user` (
                             `username` VARCHAR(32) NOT NULL COMMENT '登录账号（唯一）',
                             `password` VARCHAR(100) NOT NULL COMMENT 'BCrypt加密密码',
                             `nickname` VARCHAR(32) NOT NULL COMMENT '用户昵称',
+                            `role` VARCHAR(20) NOT NULL DEFAULT 'USER' COMMENT '角色：USER-普通用户，ADMIN-管理员',
+                            `status` TINYINT NOT NULL DEFAULT 1 COMMENT '账号状态：1-正常，0-已禁用',
+                            `last_active_at` DATETIME DEFAULT NULL COMMENT '最近活跃时间',
+                            `active_days` INT NOT NULL DEFAULT 0 COMMENT '累计活跃天数',
+                            `streak_days` INT NOT NULL DEFAULT 0 COMMENT '连续记账天数',
                             `vault_goal` DECIMAL(10, 2) NOT NULL DEFAULT 1000.00 COMMENT '小金库心愿目标金额',
                             `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
                             `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',

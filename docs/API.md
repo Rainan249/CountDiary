@@ -77,9 +77,11 @@
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
   "userId": 1,
   "username": "rainan",
-  "nickname": "Rainan"
+  "nickname": "Rainan",
+  "role": "USER" // USER-普通用户，ADMIN-管理员
 }
 ```
+- **业务规则**: `status = 0` 的禁用账号返回 `403` 与「该账号已被管理员禁用」；已登录账号被禁用后，后续携带 Token 的请求同样返回 `403`。登录成功会刷新 `last_active_at`、`active_days`、`streak_days`。
 
 ### 1.3 获取当前用户信息
 - **接口**: `GET /user/me`
@@ -90,6 +92,7 @@
   "id": 1,
   "username": "rainan",
   "nickname": "Rainan",
+  "role": "USER",
   "createdAt": "2026-11-22 10:00:00"
 }
 ```
@@ -663,3 +666,131 @@
 2. 明确列出内置 10 个合法支出分类名称，要求模型自动完成语义映射（例如“买奶茶” -> `零食饮料`，“买考研资料” -> `学习资料`）；日常流水禁止写入收入。
 3. 用户提到“兼职赚了”“发了奖学金”“收到红包存起来”“闲鱼卖了”等**非生活费收入**时，调用 `depositToVault` 存入小金库，不得调用 `createLedgerRecord`。
 4. **安全兜底**：若用户只说“今天吃午饭了”但未说明金额，禁止调用 `createLedgerRecord` 猜测金额，必须先礼貌追问具体金额。
+
+---
+
+## 10. 管理员控制台模块 (`AdminController`)
+
+> 所有接口仅 `role = ADMIN` 且 `status = 1` 的账号可访问，其他账号统一返回 `403`。
+> **零隐私泄露原则**：管理员接口仅返回脱敏运营指标与匿名聚合占比，严禁返回任何用户的账单明细、备注、具体金额或 AI API Key。
+
+### 10.1 宏观统计与全站八大分类占比
+- **接口**: `GET /admin/overview`
+- **鉴权**: 是（ADMIN）
+- **Response `data`**:
+```json
+{
+  "totalUsers": 128,
+  "todayActiveUsers": 23,
+  "totalRecords": 4567,
+  "aiAdoptedUsers": 37,
+  "categoryShares": [
+    {
+      "categoryName": "餐饮美食",
+      "icon": "Utensils",
+      "color": "#FF6B6B",
+      "percentage": 38.4,
+      "recordCount": 1200
+    }
+  ]
+}
+```
+- **业务规则**:
+  - `categoryShares` 固定返回 8 项：餐饮美食、生活日用、交通出行、学习资料、数码娱乐、服饰美妆、社交聚会、医疗健康；将内置 10 项支出分类归并为上述 8 组（零食饮料并入餐饮美食，其他支出并入生活日用）。
+  - `percentage` 为全站该组消费金额占比，保留 1 位小数；`recordCount` 为全站该组记账笔数。
+  - **不返回任何具体金额**。
+
+### 10.2 分页查询用户运营列表
+- **接口**: `GET /admin/users`
+- **鉴权**: 是（ADMIN）
+- **Query 参数**:
+  - `page` (Integer, 默认 `1`)
+  - `size` (Integer, 默认 `10`，最大 `100`)
+  - `keyword` (String, 可选): 用户名 / 昵称模糊匹配
+  - `status` (Integer, 可选): `1`-正常，`0`-禁用；不传为全部
+  - `hasAi` (Boolean, 可选): 是否已配置 AI Key
+  - `sortBy` (String, 可选): `lastActiveAt`（默认）/ `activeDays` / `streakDays`
+  - `sortOrder` (String, 可选): `desc`（默认）/ `asc`
+- **Response `data`**:
+```json
+{
+  "total": 128,
+  "page": 1,
+  "size": 10,
+  "list": [
+    {
+      "id": 1,
+      "username": "rainan",
+      "nickname": "Rainan",
+      "role": "USER",
+      "status": 1,
+      "recordCount": 68,
+      "activeDays": 21,
+      "streakDays": 6,
+      "hasAiConfig": true,
+      "hasVaultGoal": true,
+      "budgetStatus": "NORMAL",
+      "lastActiveAt": "2026-12-03 09:12:00",
+      "createdAt": "2026-11-22 10:00:00"
+    }
+  ]
+}
+```
+- **字段说明**: `budgetStatus` 为当前自然月预算健康态：`NORMAL` 正常 / `OVER` 超支 / `UNSET` 未设置；`lastActiveAt` 可为 `null`。
+
+### 10.3 新增用户
+- **接口**: `POST /admin/users`
+- **鉴权**: 是（ADMIN）
+- **Request Body**:
+```json
+{
+  "username": "test_user",
+  "password": "123456", // 可选，缺省 123456
+  "nickname": "测试账号",
+  "role": "USER"        // USER / ADMIN
+}
+```
+- **Response `data`**:
+```json
+{ "id": 129 }
+```
+
+### 10.4 编辑用户
+- **接口**: `PUT /admin/users/{id}`
+- **鉴权**: 是（ADMIN）
+- **Request Body**:
+```json
+{
+  "nickname": "新的昵称",
+  "role": "USER"
+}
+```
+- **业务规则**: 不允许取消当前登录管理员的 ADMIN 角色。
+- **Response `data`**: `null`
+
+### 10.5 删除用户
+- **接口**: `DELETE /admin/users/{id}`
+- **鉴权**: 是（ADMIN）
+- **业务规则**:
+  - 同步删除该用户的账单、预算、小金库、固定支出模板、AI 配置与诊断报告。
+  - 不允许删除当前登录账号；至少保留一个管理员账号。
+- **Response `data`**: `null`
+
+### 10.6 启用 / 禁用账号
+- **接口**: `PATCH /admin/users/{id}/status`
+- **鉴权**: 是（ADMIN）
+- **Request Body**:
+```json
+{ "status": 0 } // 1-启用，0-禁用
+```
+- **业务规则**: 不允许禁用当前登录账号；禁用后该账号无法登录。
+- **Response `data`**: `null`
+
+### 10.7 一键重置密码
+- **接口**: `POST /admin/users/{id}/reset-password`
+- **鉴权**: 是（ADMIN）
+- **业务规则**: 将目标用户密码重置为 `123456`。
+- **Response `data`**: `null`
+
+### 10.8 默认管理员账号
+- 后端启动时若不存在 `admin` 账号，自动创建 `admin / 123456` 并赋予 `ADMIN` 角色；已存在同名账号时仅补齐 `ADMIN` 角色，不覆盖已修改的密码。

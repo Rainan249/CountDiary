@@ -3,6 +3,8 @@ package com.rainan.ledger.interceptor;
 import com.rainan.ledger.common.BusinessException;
 import com.rainan.ledger.common.JwtUtil;
 import com.rainan.ledger.common.UserContext;
+import com.rainan.ledger.entity.SysUser;
+import com.rainan.ledger.mapper.SysUserMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +19,7 @@ public class AuthInterceptor implements HandlerInterceptor {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtUtil jwtUtil;
+    private final SysUserMapper userMapper;
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
@@ -31,7 +34,15 @@ public class AuthInterceptor implements HandlerInterceptor {
         if (token.isEmpty()) {
             throw new BusinessException(401, "未登录或登录已过期");
         }
-        UserContext.setCurrentUserId(jwtUtil.parseUserId(token));
+        Long userId = jwtUtil.parseUserId(token);
+        SysUser user = userMapper.selectById(userId);
+        if (user == null) {
+            throw new BusinessException(401, "登录状态已失效，请重新登录");
+        }
+        if (user.getStatus() != null && user.getStatus() == 0) {
+            throw new BusinessException(403, "该账号已被管理员禁用");
+        }
+        UserContext.setCurrentUser(userId, user.getRole());
         return true;
     }
 

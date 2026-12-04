@@ -10,6 +10,7 @@ import com.rainan.ledger.entity.BizRecord;
 import com.rainan.ledger.mapper.BizCategoryMapper;
 import com.rainan.ledger.mapper.BizRecordMapper;
 import com.rainan.ledger.service.BudgetService;
+import com.rainan.ledger.service.UserActivityService;
 import com.rainan.ledger.service.VaultService;
 import com.rainan.ledger.vo.BudgetVO;
 import lombok.extern.slf4j.Slf4j;
@@ -44,17 +45,20 @@ public class LedgerAiTools {
     private final BizCategoryMapper categoryMapper;
     private final BudgetService budgetService;
     private final VaultService vaultService;
+    private final UserActivityService userActivityService;
     private final ObjectMapper objectMapper;
     private final AtomicBoolean recordCreated = new AtomicBoolean(false);
     private final AtomicBoolean vaultUpdated = new AtomicBoolean(false);
 
     public LedgerAiTools(Long userId, BizRecordMapper recordMapper, BizCategoryMapper categoryMapper,
-                         BudgetService budgetService, VaultService vaultService, ObjectMapper objectMapper) {
+                         BudgetService budgetService, VaultService vaultService,
+                         UserActivityService userActivityService, ObjectMapper objectMapper) {
         this.userId = userId;
         this.recordMapper = recordMapper;
         this.categoryMapper = categoryMapper;
         this.budgetService = budgetService;
         this.vaultService = vaultService;
+        this.userActivityService = userActivityService;
         this.objectMapper = objectMapper;
     }
 
@@ -98,6 +102,7 @@ public class LedgerAiTools {
         record.setRemark(truncateRemark(remark));
         record.setSource(2);
         recordMapper.insert(record);
+        userActivityService.touch(userId);
         recordCreated.set(true);
 
         return "记账成功：%s 支出 %s 元，日期 %s，备注：%s。".formatted(

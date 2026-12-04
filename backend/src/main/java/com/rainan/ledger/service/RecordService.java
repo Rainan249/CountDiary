@@ -33,6 +33,7 @@ public class RecordService {
 
     private final BizRecordMapper recordMapper;
     private final BizCategoryMapper categoryMapper;
+    private final UserActivityService userActivityService;
 
     public PageVO<RecordVO> page(RecordQueryRequest query) {
         int pageNo = query.getPage() == null ? 1 : query.getPage();
@@ -63,6 +64,7 @@ public class RecordService {
         record.setRemark(request.getRemark() == null ? "" : request.getRemark());
         record.setSource(0);
         recordMapper.insert(record);
+        userActivityService.touch(record.getUserId());
         return record.getId();
     }
 

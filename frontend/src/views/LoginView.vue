@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { login, register } from '@/api'
-import { setToken } from '@/utils/token'
+import { setRole, setToken } from '@/utils/token'
 
 const router = useRouter()
 const route = useRoute()
@@ -44,7 +44,11 @@ const registerRules: FormRules = {
   ],
 }
 
-function redirectAfterLogin(): void {
+function redirectAfterLogin(role: string): void {
+  if (role === 'ADMIN') {
+    void router.push({ name: 'admin' })
+    return
+  }
   const target = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
   void router.push(target)
 }
@@ -56,8 +60,9 @@ async function submitLogin(): Promise<void> {
   try {
     const result = await login({ username: loginForm.username.trim(), password: loginForm.password })
     setToken(result.token)
+    setRole(result.role ?? 'USER')
     ElMessage.success(`欢迎回来，${result.nickname}`)
-    redirectAfterLogin()
+    redirectAfterLogin(result.role)
   } catch {
     // 错误提示由全局响应拦截器统一弹出
   } finally {
@@ -80,8 +85,9 @@ async function submitRegister(): Promise<void> {
       password: registerForm.password,
     })
     setToken(result.token)
+    setRole(result.role ?? 'USER')
     ElMessage.success('注册成功，已为你登录')
-    redirectAfterLogin()
+    redirectAfterLogin(result.role)
   } catch {
     // 错误提示由全局响应拦截器统一弹出
   } finally {

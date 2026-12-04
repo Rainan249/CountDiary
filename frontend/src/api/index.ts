@@ -1,6 +1,11 @@
 export { request, requestBlob, ApiError, setErrorNotifier, setUnauthorizedHandler } from './request'
 export { API_BASE_URL, USE_MOCK } from './config'
 export { authApi, register, login, getMe, changePassword } from './auth'
+export {
+  adminApi,
+  getAdminOverview,
+  listAdminUsers,
+} from './admin'
 export { categoryApi, listCategories } from './categories'
 export {
   recordApi,

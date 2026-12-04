@@ -20,6 +20,7 @@ public class AuthService {
     private final SysUserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final UserActivityService userActivityService;
 
     public RegisterVO register(RegisterRequest request) {
         Long existing = userMapper.selectCount(Wrappers.<SysUser>lambdaQuery()
@@ -32,6 +33,10 @@ public class AuthService {
         user.setUsername(request.getUsername());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setNickname(request.getNickname());
+        user.setRole("USER");
+        user.setStatus(1);
+        user.setActiveDays(0);
+        user.setStreakDays(0);
         userMapper.insert(user);
 
         return new RegisterVO(user.getId());
@@ -43,8 +48,13 @@ public class AuthService {
         if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new BusinessException(401, "用户名或密码错误");
         }
+        if (user.getStatus() != null && user.getStatus() == 0) {
+            throw new BusinessException(403, "该账号已被管理员禁用");
+        }
 
+        userActivityService.touch(user.getId());
         String token = jwtUtil.generateToken(user.getId(), user.getUsername());
-        return new LoginVO(token, user.getId(), user.getUsername(), user.getNickname());
+        String role = user.getRole() == null || user.getRole().isBlank() ? "USER" : user.getRole();
+        return new LoginVO(token, user.getId(), user.getUsername(), user.getNickname(), role);
     }
 }

@@ -1,0 +1,1862 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import type { FormInstance, FormRules } from 'element-plus'
+import { adminApi } from '@/api'
+import type {
+  AdminBudgetStatus,
+  AdminCategoryShare,
+  AdminOverview,
+  AdminSortField,
+  AdminUser,
+  UserRole,
+} from '@/types'
+import CategoryGlyph from '@/components/CategoryGlyph.vue'
+
+const overview = ref<AdminOverview | null>(null)
+const users = ref<AdminUser[]>([])
+const total = ref(0)
+const page = ref(1)
+const size = ref(10)
+const loadingOverview = ref(false)
+const loadingUsers = ref(false)
+const refreshing = ref(false)
+const statusBusyId = ref<number | null>(null)
+
+const filters = reactive({
+  keyword: '',
+  status: 'ALL' as 'ALL' | '0' | '1',
+  hasAi: 'ALL' as 'ALL' | 'true' | 'false',
+  sortBy: 'lastActiveAt' as AdminSortField,
+  sortOrder: 'desc' as 'asc' | 'desc',
+})
+
+const statusOptions: Array<{ value: 'ALL' | '0' | '1'; label: string }> = [
+  { value: 'ALL', label: '全部' },
+  { value: '1', label: '正常' },
+  { value: '0', label: '禁用' },
+]
+
+const aiOptions: Array<{ value: 'ALL' | 'true' | 'false'; label: string }> = [
+  { value: 'ALL', label: '全部' },
+  { value: 'true', label: '已接入 AI' },
+  { value: 'false', label: '未接入' },
+]
+
+const sortOptions: Array<{ value: AdminSortField; label: string }> = [
+  { value: 'lastActiveAt', label: '最近活跃' },
+  { value: 'activeDays', label: '累计活跃' },
+  { value: 'streakDays', label: '连续记账' },
+]
+
+const BUDGET_LABELS: Record<AdminBudgetStatus, string> = {
+  NORMAL: '额度正常',
+  OVER: '已超支',
+  UNSET: '未设定',
+}
+
+const countFormatter = new Intl.NumberFormat('zh-CN')
+
+const totalUsers = computed(() => overview.value?.totalUsers ?? 0)
+const todayActiveUsers = computed(() => overview.value?.todayActiveUsers ?? 0)
+const totalRecords = computed(() => overview.value?.totalRecords ?? 0)
+const aiAdoptedUsers = computed(() => overview.value?.aiAdoptedUsers ?? 0)
+const aiRate = computed(() =>
+  totalUsers.value > 0 ? (aiAdoptedUsers.value / totalUsers.value) * 100 : 0,
+)
+const aiRateText = computed(() => `${aiRate.value.toFixed(1)}%`)
+const shares = computed<AdminCategoryShare[]>(() => overview.value?.categoryShares ?? [])
+
+const DONUT_RADIUS = 62
+const DONUT_LENGTH = 2 * Math.PI * DONUT_RADIUS
+const GOLD_PALETTE = [
+  '#e5c158',
+  '#c9a24b',
+  '#a67c2b',
+  '#8c672c',
+  '#f0dca0',
+  '#d8b25e',
+  '#b8860b',
+  '#efe2c4',
+]
+
+const donutSegments = computed(() => {
+  let offset = 0
+  return shares.value.map((item, index) => {
+    const share = Math.max(0, Math.min(100, item.percentage))
+    const length = (share / 100) * DONUT_LENGTH
+    const segment = {
+      categoryName: item.categoryName,
+      color: GOLD_PALETTE[index % GOLD_PALETTE.length] ?? '#c9a24b',
+      dash: `${length} ${DONUT_LENGTH - length}`,
+      dashoffset: -offset,
+    }
+    offset += length
+    return segment
+  })
+})
+
+const dialogOpen = ref(false)
+const editingUser = ref<AdminUser | null>(null)
+const submitting = ref(false)
+const formRef = ref<FormInstance>()
+
+interface UserForm {
+  username: string
+  password: string
+  nickname: string
+  role: UserRole
+}
+
+const form = reactive<UserForm>({
+  username: '',
+  password: '',
+  nickname: '',
+  role: 'USER',
+})
+
+const validatePassword = (
+  _rule: unknown,
+  value: unknown,
+  callback: (error?: string | Error) => void,
+): void => {
+  const password = typeof value === 'string' ? value : ''
+  if (!password) {
+    callback()
+    return
+  }
+  if (password.length < 6 || password.length > 20) {
+    callback(new Error('密码长度需为 6-20 位'))
+    return
+  }
+  callback()
+}
+
+const formRules: FormRules = {
+  username: [
+    { required: true, message: '请输入用户名', trigger: 'blur' },
+    { pattern: /^[A-Za-z0-9_]{4,32}$/, message: '4-32 位字母、数字或下划线', trigger: 'blur' },
+  ],
+  nickname: [
+    { required: true, message: '请输入昵称', trigger: 'blur' },
+    { max: 32, message: '昵称最多 32 个字符', trigger: 'blur' },
+  ],
+  role: [{ required: true, message: '请选择角色', trigger: 'change' }],
+  password: [{ validator: validatePassword, trigger: 'blur' }],
+}
+
+function formatInt(value: number | null | undefined): string {
+  return countFormatter.format(value ?? 0)
+}
+
+function initial(name: string): string {
+  return (name || '?').slice(0, 1).toUpperCase()
+}
+
+function budgetLabel(status: AdminBudgetStatus): string {
+  return BUDGET_LABELS[status] ?? '未设定'
+}
+
+function isCancel(error: unknown): boolean {
+  return error === 'cancel' || error === 'close'
+}
+
+async function loadOverview(): Promise<void> {
+  loadingOverview.value = true
+  try {
+    overview.value = await adminApi.getOverview()
+  } catch {
+    // 错误提示由全局响应拦截器统一弹出
+  } finally {
+    loadingOverview.value = false
+  }
+}
+
+async function loadUsers(): Promise<void> {
+  loadingUsers.value = true
+  try {
+    const status = filters.status === 'ALL' ? undefined : (Number(filters.status) as 0 | 1)
+    const hasAi = filters.hasAi === 'ALL' ? undefined : filters.hasAi === 'true'
+    const result = await adminApi.listUsers({
+      page: page.value,
+      size: size.value,
+      keyword: filters.keyword.trim() || undefined,
+      status,
+      hasAi,
+      sortBy: filters.sortBy,
+      sortOrder: filters.sortOrder,
+    })
+    users.value = result.list
+    total.value = result.total
+  } catch {
+    // 错误提示由全局响应拦截器统一弹出
+  } finally {
+    loadingUsers.value = false
+  }
+}
+
+async function refreshAll(): Promise<void> {
+  refreshing.value = true
+  try {
+    await Promise.all([loadOverview(), loadUsers()])
+  } finally {
+    refreshing.value = false
+  }
+}
+
+function search(): void {
+  page.value = 1
+  void loadUsers()
+}
+
+function setStatusFilter(value: 'ALL' | '0' | '1'): void {
+  filters.status = value
+  search()
+}
+
+function setAiFilter(value: 'ALL' | 'true' | 'false'): void {
+  filters.hasAi = value
+  search()
+}
+
+function toggleSortOrder(): void {
+  filters.sortOrder = filters.sortOrder === 'desc' ? 'asc' : 'desc'
+  search()
+}
+
+function onPageChange(value: number): void {
+  page.value = value
+  void loadUsers()
+}
+
+function onSizeChange(value: number): void {
+  size.value = value
+  page.value = 1
+  void loadUsers()
+}
+
+function openCreate(): void {
+  editingUser.value = null
+  Object.assign(form, { username: '', password: '', nickname: '', role: 'USER' })
+  dialogOpen.value = true
+  void nextTick(() => formRef.value?.clearValidate())
+}
+
+function openEdit(row: unknown): void {
+  const user = row as AdminUser
+  editingUser.value = user
+  Object.assign(form, {
+    username: user.username,
+    password: '',
+    nickname: user.nickname,
+    role: user.role,
+  })
+  dialogOpen.value = true
+  void nextTick(() => formRef.value?.clearValidate())
+}
+
+async function submitForm(): Promise<void> {
+  const valid = await formRef.value?.validate().catch(() => false)
+  if (!valid) return
+
+  submitting.value = true
+  try {
+    if (editingUser.value) {
+      await adminApi.updateUser(editingUser.value.id, {
+        nickname: form.nickname.trim(),
+        role: form.role,
+      })
+      ElMessage.success('用户资料已更新')
+    } else {
+      const customPassword = form.password.trim()
+      await adminApi.createUser({
+        username: form.username.trim(),
+        nickname: form.nickname.trim(),
+        role: form.role,
+        password: customPassword || undefined,
+      })
+      ElMessage.success(customPassword ? '用户已创建' : '用户已创建，初始密码为 123456')
+    }
+    dialogOpen.value = false
+    await Promise.all([loadOverview(), loadUsers()])
+  } catch {
+    // 错误提示由全局响应拦截器统一弹出
+  } finally {
+    submitting.value = false
+  }
+}
+
+async function onStatusChange(
+  row: unknown,
+  value: string | number | boolean,
+): Promise<void> {
+  const user = row as AdminUser
+  const enabled = value === true || value === 1 || value === '1'
+  if (!enabled) {
+    try {
+      await ElMessageBox.confirm(
+        `禁用后「${user.nickname}」将无法登录，已登录的会话也会立即失去账本访问权限。确认禁用？`,
+        '禁用账号',
+        { confirmButtonText: '确认禁用', cancelButtonText: '取消', type: 'warning' },
+      )
+    } catch (error) {
+      if (isCancel(error)) return
+      return
+    }
+  }
+
+  statusBusyId.value = user.id
+  try {
+    await adminApi.updateStatus(user.id, enabled ? 1 : 0)
+    ElMessage.success(enabled ? '账号已启用' : '账号已禁用')
+    await Promise.all([loadOverview(), loadUsers()])
+  } catch {
+    // 错误提示由全局响应拦截器统一弹出
+  } finally {
+    statusBusyId.value = null
+  }
+}
+
+async function resetPassword(row: unknown): Promise<void> {
+  const user = row as AdminUser
+  try {
+    await ElMessageBox.confirm(
+      `确认将「${user.nickname}」的登录密码重置为 123456 吗？`,
+      '重置密码',
+      { confirmButtonText: '确认重置', cancelButtonText: '取消', type: 'warning' },
+    )
+  } catch (error) {
+    if (isCancel(error)) return
+    return
+  }
+
+  try {
+    await adminApi.resetPassword(user.id)
+    await ElMessageBox.alert(
+      `「${user.nickname}」的密码已重置为 123456，请通知本人登录后立即修改。`,
+      '密码已重置',
+      { confirmButtonText: '我知道了', type: 'success' },
+    )
+  } catch (error) {
+    if (isCancel(error)) return
+  }
+}
+
+async function deleteUser(row: unknown): Promise<void> {
+  const user = row as AdminUser
+  try {
+    await ElMessageBox.confirm(
+      `即将删除「${user.nickname}」（@${user.username}）。将同步清除其全部账单、预算、小金库、模板与 AI 配置，且不可恢复。`,
+      '删除用户',
+      { confirmButtonText: '确认删除', cancelButtonText: '取消', type: 'error' },
+    )
+  } catch (error) {
+    if (isCancel(error)) return
+    return
+  }
+
+  try {
+    await adminApi.deleteUser(user.id)
+    ElMessage.success('用户及其数据已删除')
+    await Promise.all([loadOverview(), loadUsers()])
+  } catch {
+    // 错误提示由全局响应拦截器统一弹出
+  }
+}
+
+onMounted(() => {
+  void refreshAll()
+})
+</script>
+
+<template>
+  <div class="page admin-page">
+    <header class="admin-hero">
+      <div class="admin-hero-copy">
+        <p class="admin-eyebrow">
+          <span class="eyebrow-line" aria-hidden="true"></span>
+          PRIVATE BANKING · ADMIN CONSOLE
+        </p>
+        <h1>运营管理中台</h1>
+        <p>全站匿名聚合指标 · 用户运营画像 · 严格零隐私明细访问</p>
+      </div>
+      <div class="privacy-seal">
+        <span class="privacy-seal-icon" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 3.2 19 6v5.4c0 4.3-2.8 7.6-7 9.4-4.2-1.8-7-5.1-7-9.4V6l7-2.8Z" />
+            <path d="m9.2 12 1.9 1.9 3.7-3.8" />
+          </svg>
+        </span>
+        <span class="privacy-seal-copy">
+          <strong>脱敏视图</strong>
+          <em>不可查看个人账单与金额</em>
+        </span>
+      </div>
+    </header>
+
+    <section class="admin-kpi-grid" aria-label="全站宏观指标">
+      <article class="admin-kpi">
+        <div class="admin-kpi-head">
+          <span class="admin-kpi-label">总注册用户数</span>
+          <span class="admin-kpi-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <circle cx="9" cy="8" r="3.2" />
+              <path d="M3.5 20a5.5 5.5 0 0 1 11 0" />
+              <path d="M16 5.2a3.2 3.2 0 0 1 0 6M17.5 14.4A4.6 4.6 0 0 1 21 19" />
+            </svg>
+          </span>
+        </div>
+        <p class="admin-kpi-value">{{ formatInt(totalUsers) }}</p>
+        <p class="admin-kpi-hint">平台累计注册账号</p>
+      </article>
+
+      <article class="admin-kpi">
+        <div class="admin-kpi-head">
+          <span class="admin-kpi-label">今日活跃人数</span>
+          <span class="admin-kpi-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M3 12h4l2.2-5 3.8 10 2.3-5H21" />
+            </svg>
+          </span>
+        </div>
+        <p class="admin-kpi-value">{{ formatInt(todayActiveUsers) }}</p>
+        <p class="admin-kpi-hint">今日登录或记账的用户</p>
+      </article>
+
+      <article class="admin-kpi">
+        <div class="admin-kpi-head">
+          <span class="admin-kpi-label">全站累计记账笔数</span>
+          <span class="admin-kpi-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2v-17Z" />
+              <path d="M9 8h6M9 12h6M9 16h3" />
+            </svg>
+          </span>
+        </div>
+        <p class="admin-kpi-value">{{ formatInt(totalRecords) }}</p>
+        <p class="admin-kpi-hint">全站账单流水总条数</p>
+      </article>
+
+      <article class="admin-kpi">
+        <div class="admin-kpi-head">
+          <span class="admin-kpi-label">AI 助手接入率</span>
+          <span class="admin-kpi-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M12 3.5 13.6 9l5.4 1.6-5.4 1.6L12 17.6l-1.6-5.4L5 10.6 10.4 9 12 3.5Z" />
+              <path d="M18.5 15.5l.7 2.5 2.3.7-2.3.7-.7 2.3-.7-2.3-2.3-.7 2.3-.7.7-2.5Z" />
+            </svg>
+          </span>
+        </div>
+        <p class="admin-kpi-value">{{ aiRateText }}</p>
+        <p class="admin-kpi-hint">{{ formatInt(aiAdoptedUsers) }} 位用户已配置专属 API Key</p>
+      </article>
+    </section>
+
+    <section v-loading="loadingOverview" class="card admin-structure">
+      <header class="admin-section-head">
+        <div>
+          <h2>全站学生消费结构分布 <span>· 脱敏聚合统计</span></h2>
+          <p>仅统计全站各品类消费占比与频次，个人明细严格保密。</p>
+        </div>
+        <span class="admin-section-badge">NO PII · 仅占比与频次</span>
+      </header>
+
+      <div v-if="shares.length" class="admin-structure-body">
+        <div class="share-donut-wrap">
+          <div class="share-donut">
+            <svg viewBox="0 0 160 160" role="img" aria-label="全站消费结构环形图">
+              <circle
+                cx="80"
+                cy="80"
+                :r="DONUT_RADIUS"
+                fill="none"
+                stroke="var(--line-soft)"
+                stroke-width="18"
+                transform="rotate(-90 80 80)"
+              />
+              <circle
+                v-for="segment in donutSegments"
+                :key="segment.categoryName"
+                cx="80"
+                cy="80"
+                :r="DONUT_RADIUS"
+                fill="none"
+                :stroke="segment.color"
+                stroke-width="18"
+                :stroke-dasharray="segment.dash"
+                :stroke-dashoffset="segment.dashoffset"
+                transform="rotate(-90 80 80)"
+              />
+            </svg>
+            <div class="share-donut-center">
+              <span>全站结构</span>
+              <strong>{{ shares.length }}</strong>
+              <em>大核心分类</em>
+            </div>
+          </div>
+          <p class="share-donut-note">香槟金分段代表金额占比，不返回任何金额</p>
+        </div>
+
+        <div class="share-grid">
+          <article
+            v-for="(item, index) in shares"
+            :key="item.categoryName"
+            class="share-card"
+          >
+            <div class="share-card-head">
+              <span class="share-badge" aria-hidden="true">
+                <CategoryGlyph :name="item.icon" />
+              </span>
+              <span class="share-index">{{ String(index + 1).padStart(2, '0') }}</span>
+            </div>
+            <p class="share-name">{{ item.categoryName }}</p>
+            <p class="share-value">
+              {{ item.percentage.toFixed(1) }}<span>%</span>
+            </p>
+            <p class="share-meta">全站 {{ formatInt(item.recordCount) }} 笔</p>
+            <div class="share-track" aria-hidden="true">
+              <span :style="{ width: `${Math.min(100, Math.max(0, item.percentage))}%` }"></span>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div v-else class="admin-empty">暂无全站消费数据</div>
+    </section>
+
+    <section class="card admin-users">
+      <header class="admin-users-head">
+        <div>
+          <h2>用户管理中心</h2>
+          <p>账号状态、功能接入与粘性画像；不含任何账单明细与金额。</p>
+        </div>
+        <button type="button" class="admin-primary" @click="openCreate">
+          <span aria-hidden="true">+</span>
+          新增用户
+        </button>
+      </header>
+
+      <div class="admin-toolbar">
+        <el-input
+          v-model="filters.keyword"
+          class="admin-search"
+          placeholder="搜索用户名 / 昵称"
+          clearable
+          @keyup.enter="search"
+          @clear="search"
+        >
+          <template #prefix>
+            <svg
+              class="search-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+            >
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="m16 16 4 4" />
+            </svg>
+          </template>
+        </el-input>
+
+        <div class="pill-group" role="group" aria-label="账号状态筛选">
+          <button
+            v-for="option in statusOptions"
+            :key="option.value"
+            type="button"
+            class="pill"
+            :class="{ 'is-active': filters.status === option.value }"
+            @click="setStatusFilter(option.value)"
+          >
+            {{ option.label }}
+          </button>
+        </div>
+
+        <div class="pill-group" role="group" aria-label="AI 接入筛选">
+          <button
+            v-for="option in aiOptions"
+            :key="option.value"
+            type="button"
+            class="pill"
+            :class="{ 'is-active': filters.hasAi === option.value }"
+            @click="setAiFilter(option.value)"
+          >
+            {{ option.label }}
+          </button>
+        </div>
+
+        <div class="admin-sort-group">
+          <el-select v-model="filters.sortBy" class="admin-sort" @change="search">
+            <el-option
+              v-for="option in sortOptions"
+              :key="option.value"
+              :value="option.value"
+              :label="option.label"
+            />
+          </el-select>
+          <el-tooltip :content="filters.sortOrder === 'desc' ? '降序' : '升序'" placement="top">
+            <button
+              type="button"
+              class="sort-direction"
+              :class="{ 'is-asc': filters.sortOrder === 'asc' }"
+              aria-label="切换排序方向"
+              @click="toggleSortOrder"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 5v14M7 14l5 5 5-5" />
+              </svg>
+            </button>
+          </el-tooltip>
+        </div>
+
+        <button type="button" class="ghost-refresh" :disabled="refreshing" @click="refreshAll">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            :class="{ 'is-spinning': refreshing }"
+          >
+            <path d="M20 11a8 8 0 1 0-2.3 6.4" />
+            <path d="M20 4.5V11h-6.5" />
+          </svg>
+          刷新
+        </button>
+      </div>
+
+      <div class="table-scroll">
+        <el-table
+          v-loading="loadingUsers"
+          :data="users"
+          row-key="id"
+          class="admin-table"
+          :header-cell-style="{ background: 'transparent' }"
+        >
+          <el-table-column label="用户信息" min-width="184">
+            <template #default="{ row }">
+              <div class="user-cell">
+                <span class="user-avatar">{{ initial(row.nickname) }}</span>
+                <span class="user-copy">
+                  <span class="user-name">
+                    {{ row.nickname }}
+                    <span class="role-badge" :class="{ 'is-admin': row.role === 'ADMIN' }">
+                      {{ row.role === 'ADMIN' ? '管理员' : '学生' }}
+                    </span>
+                  </span>
+                  <span class="user-account">@{{ row.username }}</span>
+                </span>
+              </div>
+            </template>
+          </el-table-column>
+
+          <el-table-column label="账号状态" width="132">
+            <template #default="{ row }">
+              <div class="status-cell">
+                <el-switch
+                  :model-value="row.status === 1"
+                  size="small"
+                  :loading="statusBusyId === row.id"
+                  @change="onStatusChange(row, $event)"
+                />
+                <span class="status-text" :class="{ 'is-off': row.status === 0 }">
+                  {{ row.status === 1 ? '正常' : '已禁用' }}
+                </span>
+              </div>
+            </template>
+          </el-table-column>
+
+          <el-table-column label="功能接入" width="150">
+            <template #default="{ row }">
+              <div class="feature-cell">
+                <span class="micro-badge" :class="{ 'is-on': row.hasAiConfig }">
+                  AI {{ row.hasAiConfig ? '已配置' : '未配置' }}
+                </span>
+                <span class="micro-badge" :class="{ 'is-on': row.hasVaultGoal }">
+                  小金库
+                </span>
+              </div>
+            </template>
+          </el-table-column>
+
+          <el-table-column label="累计记账" width="94" align="right">
+            <template #default="{ row }">
+              <span class="record-count">{{ formatInt(row.recordCount) }}<em>笔</em></span>
+            </template>
+          </el-table-column>
+
+          <el-table-column label="粘性指标" width="146">
+            <template #default="{ row }">
+              <div class="sticky-cell">
+                <span class="streak-badge">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 21c3.9 0 6.5-2.4 6.5-6 0-2.8-1.8-5.4-4.2-7.9-.3 2-1.2 3.2-2.3 3.9.2-3.2-1.3-6-3.6-8-1 3.4-2.9 5.2-2.9 8.4 0 5.4 2.7 9.6 6.5 9.6Z" />
+                  </svg>
+                  连续 {{ row.streakDays }} 天
+                </span>
+                <span class="active-note">累计活跃 {{ row.activeDays }} 天</span>
+              </div>
+            </template>
+          </el-table-column>
+
+          <el-table-column label="本月预算" width="104">
+            <template #default="{ row }">
+              <span class="budget-pill" :class="`is-${String(row.budgetStatus).toLowerCase()}`">
+                {{ budgetLabel(row.budgetStatus) }}
+              </span>
+            </template>
+          </el-table-column>
+
+          <el-table-column label="活跃 / 注册时间" min-width="158">
+            <template #default="{ row }">
+              <div class="time-cell">
+                <span>{{ row.lastActiveAt ?? '从未活跃' }}</span>
+                <em>注册 {{ String(row.createdAt).slice(0, 10) }}</em>
+              </div>
+            </template>
+          </el-table-column>
+
+          <el-table-column label="操作" width="170" align="right">
+            <template #default="{ row }">
+              <div class="row-actions">
+                <el-button link class="admin-link" @click="openEdit(row)">编辑</el-button>
+                <span class="action-divider" aria-hidden="true"></span>
+                <el-button link class="admin-link" @click="resetPassword(row)">重置密码</el-button>
+                <span class="action-divider" aria-hidden="true"></span>
+                <el-button link class="admin-link is-danger" @click="deleteUser(row)">删除</el-button>
+              </div>
+            </template>
+          </el-table-column>
+
+          <template #empty>
+            <div class="admin-empty">没有符合条件的用户</div>
+          </template>
+        </el-table>
+      </div>
+
+      <footer class="admin-users-foot">
+        <span class="admin-users-total">共 {{ formatInt(total) }} 位用户</span>
+        <el-pagination
+          v-model:current-page="page"
+          v-model:page-size="size"
+          :total="total"
+          :page-sizes="[10, 20, 50]"
+          layout="sizes, prev, pager, next"
+          background
+          @current-change="onPageChange"
+          @size-change="onSizeChange"
+        />
+      </footer>
+    </section>
+
+    <el-dialog
+      v-model="dialogOpen"
+      :title="editingUser ? '编辑用户' : '新增用户'"
+      width="520px"
+      class="admin-dialog"
+      :close-on-click-modal="false"
+    >
+      <el-form ref="formRef" :model="form" :rules="formRules" label-position="top">
+        <el-form-item label="用户名" prop="username">
+          <el-input
+            v-model="form.username"
+            :disabled="Boolean(editingUser)"
+            placeholder="4-32 位字母、数字或下划线"
+          />
+        </el-form-item>
+        <el-form-item label="昵称" prop="nickname">
+          <el-input v-model="form.nickname" maxlength="32" placeholder="显示在账本里的名字" />
+        </el-form-item>
+        <el-form-item label="角色" prop="role">
+          <el-radio-group v-model="form.role" class="role-choice">
+            <el-radio-button value="USER">学生用户</el-radio-button>
+            <el-radio-button value="ADMIN">管理员</el-radio-button>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item v-if="!editingUser" label="初始密码" prop="password">
+          <el-input
+            v-model="form.password"
+            type="password"
+            show-password
+            placeholder="留空则默认为 123456"
+          />
+        </el-form-item>
+        <p class="admin-form-note">
+          管理员只能维护账号与运营指标，无法查看该用户的账单明细或具体金额。
+        </p>
+      </el-form>
+      <template #footer>
+        <el-button class="ghost-action" @click="dialogOpen = false">取消</el-button>
+        <button type="button" class="admin-primary is-compact" :disabled="submitting" @click="submitForm">
+          {{ submitting ? '保存中…' : editingUser ? '保存修改' : '创建用户' }}
+        </button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<style scoped>
+.admin-page {
+  max-width: 1400px;
+  padding-bottom: 48px;
+}
+
+.admin-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 2px;
+}
+
+.admin-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 10px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: var(--muted);
+}
+
+.eyebrow-line {
+  width: 28px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--gold), transparent);
+}
+
+.admin-hero h1 {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.admin-hero-copy > p:last-child {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.privacy-seal {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 16px 9px 12px;
+  border: 1px solid var(--brand-line);
+  border-radius: 999px;
+  background:
+    linear-gradient(135deg, rgba(255, 253, 248, 0.96), rgba(251, 241, 217, 0.9));
+  box-shadow: 0 10px 24px -20px rgba(140, 103, 44, 0.5);
+}
+
+.privacy-seal-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #e5c158;
+  background: linear-gradient(135deg, #242019, #12100d);
+  border: 1px solid rgba(212, 175, 55, 0.34);
+}
+
+.privacy-seal-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.privacy-seal-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.privacy-seal-copy strong {
+  font-size: 12px;
+  color: var(--brand-dark);
+  letter-spacing: 0.02em;
+}
+
+.privacy-seal-copy em {
+  font-style: normal;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+/* ---------- 黑金宏观指标卡 ---------- */
+
+.admin-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 2px;
+}
+
+.admin-kpi {
+  position: relative;
+  overflow: hidden;
+  min-height: 142px;
+  padding: 20px 20px 18px;
+  border: 1px solid rgba(212, 175, 55, 0.27);
+  border-radius: var(--radius);
+  color: #f7f2e6;
+  background:
+    radial-gradient(110% 130% at 100% 0%, rgba(212, 175, 55, 0.18) 0%, rgba(212, 175, 55, 0) 58%),
+    linear-gradient(135deg, #161412 0%, #272119 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(212, 175, 55, 0.16),
+    0 28px 52px -42px rgba(140, 103, 44, 0.6);
+}
+
+.admin-kpi::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    180deg,
+    transparent 0 31px,
+    rgba(212, 175, 55, 0.05) 31px 32px
+  );
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.8), transparent 92%);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.8), transparent 92%);
+}
+
+.admin-kpi > * {
+  position: relative;
+  z-index: 1;
+}
+
+.admin-kpi-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.admin-kpi-label {
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: rgba(247, 242, 230, 0.62);
+}
+
+.admin-kpi-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #e5c158;
+  background: rgba(212, 175, 55, 0.08);
+  border: 1px solid rgba(212, 175, 55, 0.22);
+}
+
+.admin-kpi-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.admin-kpi-value {
+  margin-top: 18px;
+  font-family: var(--font-display);
+  font-size: 31px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: #f8f3e6;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.admin-kpi-hint {
+  margin-top: 9px;
+  font-size: 11.5px;
+  color: rgba(247, 242, 230, 0.44);
+}
+
+/* ---------- 消费结构 ---------- */
+
+.admin-structure {
+  padding: 22px 24px 24px;
+  background:
+    radial-gradient(100% 120% at 0% 0%, rgba(212, 175, 55, 0.05), transparent 42%),
+    var(--surface);
+}
+
+.admin-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.admin-section-head h2 {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.admin-section-head h2 span {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.admin-section-head p {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.admin-section-badge {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border: 1px solid var(--brand-line);
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.admin-structure-body {
+  display: grid;
+  grid-template-columns: minmax(230px, 0.75fr) minmax(0, 2.6fr);
+  gap: 26px;
+  align-items: center;
+}
+
+.share-donut-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 4px;
+}
+
+.share-donut {
+  position: relative;
+  width: min(218px, 100%);
+  aspect-ratio: 1;
+}
+
+.share-donut svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 12px 20px rgba(140, 103, 44, 0.12));
+}
+
+.share-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  pointer-events: none;
+}
+
+.share-donut-center span {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--muted-soft);
+}
+
+.share-donut-center strong {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+
+.share-donut-center em {
+  font-style: normal;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.share-donut-note {
+  max-width: 220px;
+  font-size: 10.5px;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--muted-soft);
+}
+
+.share-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.share-card {
+  min-width: 0;
+  padding: 13px 14px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fffdf8 0%, #ffffff 100%);
+  box-shadow: 0 12px 24px -24px rgba(22, 18, 12, 0.3);
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.share-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand-line);
+  box-shadow: 0 18px 30px -26px rgba(140, 103, 44, 0.45);
+}
+
+.share-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.share-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #e5c158;
+  background:
+    radial-gradient(circle at 32% 24%, rgba(255, 226, 160, 0.18), transparent 52%),
+    linear-gradient(145deg, #2c261d 0%, #12100d 100%);
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 230, 170, 0.16),
+    0 8px 16px -12px rgba(18, 14, 9, 0.7);
+}
+
+.share-badge svg {
+  width: 18px;
+  height: 18px;
+}
+
+.share-index {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--muted-soft);
+}
+
+.share-name {
+  margin-top: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.share-value {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.share-value span {
+  margin-left: 1px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.share-meta {
+  margin-top: 5px;
+  font-size: 10.5px;
+  color: var(--muted-soft);
+}
+
+.share-track {
+  height: 4px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f1eadb;
+}
+
+.share-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #8c672c, #e5c158);
+}
+
+.admin-empty {
+  padding: 42px 0;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* ---------- 用户管理 ---------- */
+
+.admin-users {
+  padding: 20px 22px 12px;
+  overflow: hidden;
+}
+
+.admin-users-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.admin-users-head h2 {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.admin-users-head p {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.admin-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  padding: 10px 18px;
+  border: 1px solid rgba(255, 228, 160, 0.28);
+  border-radius: 999px;
+  color: #1b1508;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  background: linear-gradient(135deg, #efd68b 0%, #c9a24b 52%, #a87d2c 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.46),
+    0 12px 24px -16px rgba(140, 103, 44, 0.7);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.admin-primary span {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.admin-primary:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 16px 30px -16px rgba(140, 103, 44, 0.75);
+}
+
+.admin-primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+  transform: none;
+}
+
+.admin-primary.is-compact {
+  padding: 8px 18px;
+  margin-left: 8px;
+}
+
+.admin-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 16px 0 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+
+.admin-search {
+  width: 238px;
+}
+
+.search-icon {
+  width: 15px;
+  height: 15px;
+  color: var(--muted-soft);
+}
+
+.pill-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: #f0ebde;
+  box-shadow: inset 0 1px 2px rgba(22, 18, 12, 0.04);
+}
+
+.pill {
+  padding: 5px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.pill:hover {
+  color: var(--ink);
+}
+
+.pill.is-active {
+  background: linear-gradient(135deg, #242019, #12100d);
+  color: #e5c158;
+  box-shadow:
+    inset 0 0 0 1px rgba(229, 193, 88, 0.18),
+    0 3px 8px -4px rgba(18, 14, 9, 0.55);
+}
+
+.admin-sort-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-sort {
+  width: 118px;
+}
+
+.sort-direction {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #ffffff;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+}
+
+.sort-direction svg {
+  width: 14px;
+  height: 14px;
+  transition: transform 0.2s ease;
+}
+
+.sort-direction.is-asc svg {
+  transform: rotate(180deg);
+}
+
+.sort-direction:hover {
+  color: var(--ink);
+  border-color: var(--brand-line);
+}
+
+.ghost-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #ffffff;
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease;
+}
+
+.ghost-refresh svg {
+  width: 14px;
+  height: 14px;
+}
+
+.ghost-refresh:hover {
+  border-color: var(--brand-line);
+  color: var(--brand-dark);
+}
+
+.ghost-refresh:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.is-spinning {
+  animation: admin-spin 0.8s linear infinite;
+}
+
+@keyframes admin-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  min-width: 1120px;
+  --el-table-header-bg-color: #ffffff;
+  --el-table-bg-color: #ffffff;
+  --el-table-tr-bg-color: #ffffff;
+  --el-table-border-color: var(--line-soft);
+  --el-table-row-hover-bg-color: #fbf7ef;
+  --el-table-header-text-color: var(--muted);
+  --el-table-text-color: var(--ink-soft);
+}
+
+.admin-table :deep(.el-table__header th.el-table__cell) {
+  padding: 10px 0;
+  background: #ffffff;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.admin-table :deep(.el-table__body td.el-table__cell) {
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: middle;
+}
+
+.admin-table :deep(.el-table__body tr:last-child td.el-table__cell) {
+  border-bottom: none;
+}
+
+.admin-table :deep(.el-table__body tr:hover > td.el-table__cell) {
+  background: var(--surface-soft) !important;
+}
+
+.admin-table :deep(.el-table__inner-wrapper::before) {
+  display: none;
+}
+
+.user-cell {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.user-avatar {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #e5c158;
+  background: linear-gradient(145deg, #2a241c, #14110e);
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.user-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.user-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.user-account {
+  font-size: 11px;
+  color: var(--muted-soft);
+}
+
+.role-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.role-badge.is-admin {
+  border-color: rgba(212, 175, 55, 0.4);
+  background: linear-gradient(135deg, #fbf1d9, #f4e3b6);
+  color: #8c672c;
+}
+
+.status-cell {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.status-text {
+  font-size: 11.5px;
+  color: var(--success);
+}
+
+.status-text.is-off {
+  color: var(--danger);
+}
+
+.feature-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.micro-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: #f4f0e7;
+  color: var(--muted-soft);
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.micro-badge.is-on {
+  border-color: #ead6a5;
+  background: linear-gradient(135deg, #fbf1d9, #f6e7bf);
+  color: #8c672c;
+}
+
+.record-count {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.record-count em {
+  margin-left: 3px;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 500;
+  color: var(--muted-soft);
+}
+
+.sticky-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.streak-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: 1px solid rgba(212, 175, 55, 0.32);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #242019, #12100d);
+  color: #e5c158;
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.streak-badge svg {
+  width: 12px;
+  height: 12px;
+}
+
+.active-note {
+  padding-left: 2px;
+  font-size: 10.5px;
+  color: var(--muted-soft);
+  white-space: nowrap;
+}
+
+.budget-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 10.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.budget-pill.is-normal {
+  border-color: #dce6cf;
+  background: #f6f8f0;
+  color: var(--success);
+}
+
+.budget-pill.is-over {
+  border-color: rgba(181, 72, 60, 0.22);
+  background: rgba(181, 72, 60, 0.08);
+  color: var(--danger);
+}
+
+.budget-pill.is-unset {
+  border-color: var(--line);
+  background: var(--surface-soft);
+  color: var(--muted-soft);
+}
+
+.time-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.time-cell em {
+  font-style: normal;
+  font-size: 10px;
+  color: var(--muted-soft);
+}
+
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.row-actions :deep(.el-button) {
+  margin: 0;
+  padding: 0;
+  height: auto;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.admin-link {
+  color: var(--brand-dark);
+}
+
+.admin-link:hover {
+  color: var(--brand);
+}
+
+.admin-link.is-danger {
+  color: var(--danger);
+}
+
+.action-divider {
+  width: 1px;
+  height: 11px;
+  background: var(--line);
+}
+
+.admin-users-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 2px 4px;
+  border-top: 1px solid var(--line-soft);
+  margin-top: 2px;
+}
+
+.admin-users-total {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.role-choice :deep(.el-radio-button__inner) {
+  border-color: var(--line);
+  background: #ffffff;
+  color: var(--ink-soft);
+  box-shadow: none;
+}
+
+.role-choice :deep(.el-radio-button__original-radio:checked + .el-radio-button__inner) {
+  border-color: #1b1508;
+  background: linear-gradient(135deg, #242019, #12100d);
+  color: #e5c158;
+  box-shadow: none;
+}
+
+.admin-form-note {
+  padding: 10px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--surface-soft);
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+@media (max-width: 1180px) {
+  .admin-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-structure-body {
+    grid-template-columns: 1fr;
+  }
+
+  .share-donut-wrap {
+    flex-direction: row;
+    justify-content: center;
+    gap: 20px;
+  }
+
+  .share-donut-note {
+    text-align: left;
+  }
+}
+
+@media (max-width: 900px) {
+  .share-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .admin-hero h1 {
+    font-size: 26px;
+  }
+
+  .admin-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-structure {
+    padding: 18px 16px;
+  }
+
+  .share-donut-wrap {
+    flex-direction: column;
+  }
+
+  .share-donut-note {
+    text-align: center;
+  }
+
+  .admin-users {
+    padding: 16px 14px 10px;
+  }
+
+  .admin-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-search {
+    width: 100%;
+  }
+
+  .admin-sort-group,
+  .ghost-refresh {
+    justify-content: space-between;
+  }
+
+  .admin-sort {
+    flex: 1;
+    width: auto;
+  }
+}
+</style>

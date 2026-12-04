@@ -1,22 +1,28 @@
 package com.rainan.ledger.common;
 
 /**
- * 当前登录用户上下文：AuthInterceptor 写入，请求结束清理。
+ * 当前登录用户上下文：AuthInterceptor 校验用户状态后写入 userId 与 role，请求结束清理。
  * 业务层与 Spring AI Tool 只能通过这里获取 userId，禁止信任前端入参。
  */
 public final class UserContext {
 
     private static final ThreadLocal<Long> CURRENT_USER_ID = new ThreadLocal<>();
+    private static final ThreadLocal<String> CURRENT_ROLE = new ThreadLocal<>();
 
     private UserContext() {
     }
 
-    public static void setCurrentUserId(Long userId) {
+    public static void setCurrentUser(Long userId, String role) {
         CURRENT_USER_ID.set(userId);
+        CURRENT_ROLE.set(role);
     }
 
     public static Long getCurrentUserId() {
         return CURRENT_USER_ID.get();
+    }
+
+    public static String getCurrentRole() {
+        return CURRENT_ROLE.get();
     }
 
     public static Long requireCurrentUserId() {
@@ -29,5 +35,6 @@ public final class UserContext {
 
     public static void clear() {
         CURRENT_USER_ID.remove();
+        CURRENT_ROLE.remove();
     }
 }

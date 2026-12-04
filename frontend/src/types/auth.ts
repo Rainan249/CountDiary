@@ -1,3 +1,5 @@
+export type UserRole = 'USER' | 'ADMIN'
+
 /** 用户注册入参 */
 export interface RegisterPayload {
   username: string
@@ -20,6 +22,7 @@ export interface LoginResult {
   userId: number
   username: string
   nickname: string
+  role: UserRole
 }
 
 /** 当前用户信息（GET /user/me） */
@@ -27,6 +30,7 @@ export interface UserInfo {
   id: number
   username: string
   nickname: string
+  role: UserRole
   /** YYYY-MM-DD HH:mm:ss */
   createdAt: string
 }

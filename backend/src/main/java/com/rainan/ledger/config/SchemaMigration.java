@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
@@ -18,6 +19,7 @@ import java.sql.Statement;
  */
 @Slf4j
 @Component
+@Order(1)
 @RequiredArgsConstructor
 public class SchemaMigration implements ApplicationRunner {
 
@@ -29,6 +31,16 @@ public class SchemaMigration implements ApplicationRunner {
              Statement statement = connection.createStatement()) {
             addColumnIfMissing(statement, "sys_user", "vault_goal",
                     "ALTER TABLE sys_user ADD COLUMN vault_goal DECIMAL(10, 2) NOT NULL DEFAULT 1000.00");
+            addColumnIfMissing(statement, "sys_user", "role",
+                    "ALTER TABLE sys_user ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'USER'");
+            addColumnIfMissing(statement, "sys_user", "status",
+                    "ALTER TABLE sys_user ADD COLUMN status INTEGER NOT NULL DEFAULT 1");
+            addColumnIfMissing(statement, "sys_user", "last_active_at",
+                    "ALTER TABLE sys_user ADD COLUMN last_active_at DATETIME DEFAULT NULL");
+            addColumnIfMissing(statement, "sys_user", "active_days",
+                    "ALTER TABLE sys_user ADD COLUMN active_days INTEGER NOT NULL DEFAULT 0");
+            addColumnIfMissing(statement, "sys_user", "streak_days",
+                    "ALTER TABLE sys_user ADD COLUMN streak_days INTEGER NOT NULL DEFAULT 0");
         }
     }
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import type { AiConfig } from '@/types'
@@ -88,6 +88,18 @@ function shiftGlobalMonth(delta: number): void {
 }
 
 const nickname = computed(() => store.me?.nickname ?? '同学')
+const isAdmin = computed(() => store.me?.role === 'ADMIN')
+const isAdminConsole = computed(() => route.name === 'admin')
+
+watch(
+  () => store.me?.role,
+  (role) => {
+    if (role === 'ADMIN' && route.name !== 'admin') {
+      void router.replace({ name: 'admin' }).catch(() => undefined)
+    }
+  },
+  { immediate: true },
+)
 const sectionTitle = computed(() => (route.meta.title as string | undefined) ?? '复盘看板')
 const dockTipPlacement = computed(() => (isCompact.value ? 'top' : 'right'))
 const settingsActive = computed(() => settingsOpen.value || route.name === 'templates')
@@ -132,6 +144,19 @@ function goDashboard(): void {
   void router.push({ name: 'dashboard' })
 }
 
+function goHome(): void {
+  if (isAdmin.value) {
+    goAdmin()
+    return
+  }
+  goDashboard()
+}
+
+function goAdmin(): void {
+  if (route.name === 'admin') return
+  void router.push({ name: 'admin' }).catch(() => undefined)
+}
+
 function onUserCommand(command: string): void {
   if (command !== 'logout') return
   clearToken()
@@ -164,6 +189,7 @@ function openAiConfig(): void {
 <template>
   <div class="app-layout">
     <nav class="dock" aria-label="主导航">
+      <template v-if="!isAdmin">
       <el-tooltip content="账单流水" :placement="dockTipPlacement" :show-after="200">
         <button
           type="button"
@@ -219,9 +245,31 @@ function openAiConfig(): void {
           </svg>
         </button>
       </el-tooltip>
+      </template>
+      <el-tooltip v-if="isAdmin" content="管理中台" :placement="dockTipPlacement" :show-after="200">
+        <button
+          type="button"
+          class="dock-btn"
+          :class="{ 'is-active': route.name === 'admin' }"
+          aria-label="管理中台"
+          @click="goAdmin"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 3.2 19 6v5.4c0 4.3-2.8 7.6-7 9.4-4.2-1.8-7-5.1-7-9.4V6l7-2.8Z" />
+            <path d="m9.2 12 1.9 1.9 3.7-3.8" />
+          </svg>
+        </button>
+      </el-tooltip>
     </nav>
 
-    <div class="fab-stack">
+    <div v-if="!isAdmin" class="fab-stack">
       <el-tooltip content="AI 财务管家" placement="left" :show-after="200">
         <button
           type="button"
@@ -271,14 +319,14 @@ function openAiConfig(): void {
               type="button"
               class="topbar-brand"
               aria-label="返回 CountDiray 首页"
-              @click="goDashboard"
+              @click="goHome"
             >
               <img class="topbar-brand-logo" src="/favicon.svg" alt="" width="26" height="26" />
               <span class="topbar-brand-text">CountDiray</span>
             </button>
             <span class="topbar-separator" aria-hidden="true">/</span>
             <span class="topbar-context">{{ sectionTitle }}</span>
-            <div class="month-switcher" role="group" aria-label="月份切换">
+            <div v-if="!isAdminConsole" class="month-switcher" role="group" aria-label="月份切换">
               <el-tooltip content="上一个月" placement="bottom" :show-after="200">
                 <button
                   type="button"
@@ -329,14 +377,15 @@ function openAiConfig(): void {
               </el-tooltip>
             </div>
             <el-button
+              v-if="!isAdminConsole"
               class="ghost-action today-action"
               :class="{ 'is-highlighted': !isCurrentMonth }"
               @click="goToday"
             >
               返回今天
             </el-button>
-            <el-button class="ghost-action" :loading="refreshing" @click="refresh">刷新</el-button>
-            <el-button class="ghost-action diagnosis-action" @click="diagnosisOpen = true">
+            <el-button v-if="!isAdminConsole" class="ghost-action" :loading="refreshing" @click="refresh">刷新</el-button>
+            <el-button v-if="!isAdminConsole" class="ghost-action diagnosis-action" @click="diagnosisOpen = true">
               月度诊断
             </el-button>
           </div>
@@ -358,7 +407,11 @@ function openAiConfig(): void {
       </header>
 
       <div v-loading="store.loading" class="app-content">
-        <RouterView />
+        <RouterView v-slot="{ Component }">
+          <transition name="page-shift" mode="out-in">
+            <component :is="Component" />
+          </transition>
+        </RouterView>
       </div>
     </div>
 
@@ -468,3 +521,20 @@ function openAiConfig(): void {
     <AiConfigDialog v-model="aiConfigOpen" @saved="loadAiConfig" />
   </div>
 </template>
+
+<style scoped>
+.page-shift-enter-active,
+.page-shift-leave-active {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.page-shift-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.page-shift-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+</style>

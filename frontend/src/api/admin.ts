@@ -1,0 +1,50 @@
+import type {
+  AdminOverview,
+  AdminUser,
+  AdminUserCreatePayload,
+  AdminUserQuery,
+  AdminUserUpdatePayload,
+  IdResult,
+  PageResult,
+} from '@/types'
+import { request } from './request'
+
+function listUsers(query: AdminUserQuery): Promise<PageResult<AdminUser>> {
+  return request<PageResult<AdminUser>>({ url: '/admin/users', method: 'get', params: query })
+}
+
+function getOverview(): Promise<AdminOverview> {
+  return request<AdminOverview>({ url: '/admin/overview', method: 'get' })
+}
+
+function createUser(payload: AdminUserCreatePayload): Promise<IdResult> {
+  return request<IdResult>({ url: '/admin/users', method: 'post', data: payload })
+}
+
+function updateUser(id: number, payload: AdminUserUpdatePayload): Promise<null> {
+  return request<null>({ url: `/admin/users/${id}`, method: 'put', data: payload })
+}
+
+function deleteUser(id: number): Promise<null> {
+  return request<null>({ url: `/admin/users/${id}`, method: 'delete' })
+}
+
+function updateStatus(id: number, status: 0 | 1): Promise<null> {
+  return request<null>({ url: `/admin/users/${id}/status`, method: 'patch', data: { status } })
+}
+
+function resetPassword(id: number): Promise<null> {
+  return request<null>({ url: `/admin/users/${id}/reset-password`, method: 'post' })
+}
+
+export const adminApi = {
+  getOverview,
+  listUsers,
+  createUser,
+  updateUser,
+  deleteUser,
+  updateStatus,
+  resetPassword,
+}
+
+export { getOverview as getAdminOverview, listUsers as listAdminUsers }

@@ -2,13 +2,18 @@
 -- 金额列保留 DECIMAL(10,2) 声明以对齐 MySQL 语义；SQLite 无原生 DECIMAL，精度由 Java BigDecimal + Jackson 保证。
 
 CREATE TABLE IF NOT EXISTS sys_user (
-    id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    username   TEXT    NOT NULL,
-    password   TEXT    NOT NULL,
-    nickname   TEXT    NOT NULL,
-    vault_goal DECIMAL(10, 2) NOT NULL DEFAULT 1000.00,
-    created_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
-    updated_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    username       TEXT    NOT NULL,
+    password       TEXT    NOT NULL,
+    nickname       TEXT    NOT NULL,
+    role           TEXT    NOT NULL DEFAULT 'USER',
+    status         INTEGER NOT NULL DEFAULT 1,
+    last_active_at TEXT    DEFAULT NULL,
+    active_days    INTEGER NOT NULL DEFAULT 0,
+    streak_days    INTEGER NOT NULL DEFAULT 0,
+    vault_goal     DECIMAL(10, 2) NOT NULL DEFAULT 1000.00,
+    created_at     TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    updated_at     TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uk_username ON sys_user (username);
 

@@ -30,6 +30,7 @@ public class AiChatService {
     private final BizCategoryMapper categoryMapper;
     private final BudgetService budgetService;
     private final VaultService vaultService;
+    private final UserActivityService userActivityService;
     private final ObjectMapper objectMapper;
 
     /**
@@ -38,7 +39,7 @@ public class AiChatService {
     public Flux<String> chat(Long userId, ChatRequest request) {
         ChatClient chatClient = chatClientFactory.create(userId);
         LedgerAiTools tools = new LedgerAiTools(userId, recordMapper, categoryMapper, budgetService,
-                vaultService, objectMapper);
+                vaultService, userActivityService, objectMapper);
         String memoryConversationId = userId + ":" + request.getConversationId();
         MessageChatMemoryAdvisor memoryAdvisor = MessageChatMemoryAdvisor.builder(chatMemory).build();
 

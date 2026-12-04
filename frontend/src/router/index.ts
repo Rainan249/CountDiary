@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { getToken } from '@/utils/token'
+import { getMe } from '@/api'
+import { getRole, getToken, setRole } from '@/utils/token'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -28,6 +29,12 @@ const router = createRouter({
           component: () => import('@/views/TemplatesView.vue'),
           meta: { title: '固定支出' },
         },
+        {
+          path: 'admin',
+          name: 'admin',
+          component: () => import('@/views/AdminConsoleView.vue'),
+          meta: { title: '管理中台', requiresAdmin: true },
+        },
       ],
     },
     {
@@ -42,12 +49,25 @@ const router = createRouter({
   ],
 })
 
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   const requiresAuth = to.matched.some((record) => record.meta.requiresAuth)
   if (requiresAuth && !getToken()) {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
   if (to.name === 'login' && getToken()) {
+    return { name: getRole() === 'ADMIN' ? 'admin' : 'dashboard' }
+  }
+  if (requiresAuth && getRole() === 'ADMIN' && to.name !== 'admin') {
+    return { name: 'admin' }
+  }
+  if (to.matched.some((record) => record.meta.requiresAdmin)) {
+    try {
+      const me = await getMe()
+      setRole(me.role)
+      if (me.role === 'ADMIN') return true
+    } catch {
+      return { name: 'login', query: { redirect: to.fullPath } }
+    }
     return { name: 'dashboard' }
   }
   return true
