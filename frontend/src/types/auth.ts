@@ -31,8 +31,16 @@ export interface UserInfo {
   username: string
   nickname: string
   role: UserRole
+  status: 0 | 1
+  /** YYYY-MM-DD HH:mm:ss，从未活跃时为 null */
+  lastActiveAt: string | null
   /** YYYY-MM-DD HH:mm:ss */
   createdAt: string
+}
+
+/** 修改当前用户资料（PUT /user/profile） */
+export interface UpdateProfilePayload {
+  nickname: string
 }
 
 /** 修改密码入参 */

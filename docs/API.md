@@ -93,9 +93,12 @@
   "username": "rainan",
   "nickname": "Rainan",
   "role": "USER",
+  "status": 1,
+  "lastActiveAt": "2026-12-03 09:12:00",
   "createdAt": "2026-11-22 10:00:00"
 }
 ```
+- **字段说明**: `status` 为 `1`-正常 / `0`-已禁用；`lastActiveAt` 从未活跃时为 `null`。
 
 ### 1.4 修改密码
 - **接口**: `PUT /user/password`
@@ -108,6 +111,17 @@
 }
 ```
 - **Response `data`**: `null`
+
+### 1.5 修改当前用户昵称
+- **接口**: `PUT /user/profile`
+- **鉴权**: 是
+- **Request Body**:
+```json
+{
+  "nickname": "新的昵称" // 必填，1-32 个字符
+}
+```
+- **Response `data`**: 同 `GET /user/me` 的用户信息结构。
 
 ---
 
@@ -696,6 +710,7 @@
 }
 ```
 - **业务规则**:
+  - `totalUsers`、`todayActiveUsers`、`aiAdoptedUsers` 仅统计 `role = USER` 的学生账号，不包含管理员。
   - `categoryShares` 固定返回 8 项：餐饮美食、生活日用、交通出行、学习资料、数码娱乐、服饰美妆、社交聚会、医疗健康；将内置 10 项支出分类归并为上述 8 组（零食饮料并入餐饮美食，其他支出并入生活日用）。
   - `percentage` 为全站该组消费金额占比，保留 1 位小数；`recordCount` 为全站该组记账笔数。
   - **不返回任何具体金额**。
@@ -745,7 +760,7 @@
 ```json
 {
   "username": "test_user",
-  "password": "123456", // 可选，缺省 123456
+  "password": "UserPass123", // 必填，6-20位
   "nickname": "测试账号",
   "role": "USER"        // USER / ADMIN
 }

@@ -12,9 +12,7 @@ public class AdminUserCreateRequest {
     @Pattern(regexp = "^[A-Za-z0-9_]{4,32}$", message = "用户名需为4-32位字母、数字或下划线")
     private String username;
 
-    /**
-     * 可选，缺省为 123456
-     */
+    @NotBlank(message = "初始密码不能为空")
     @Size(min = 6, max = 20, message = "密码长度需为6-20位")
     private String password;
 

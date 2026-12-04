@@ -14,10 +14,14 @@ public class UserVO {
     private String username;
     private String nickname;
     private String role;
+    private Integer status;
+    private LocalDateTime lastActiveAt;
     private LocalDateTime createdAt;
 
     public static UserVO from(SysUser user) {
         String role = user.getRole() == null || user.getRole().isBlank() ? "USER" : user.getRole();
-        return new UserVO(user.getId(), user.getUsername(), user.getNickname(), role, user.getCreatedAt());
+        return new UserVO(user.getId(), user.getUsername(), user.getNickname(), role,
+                user.getStatus() == null ? 1 : user.getStatus(),
+                user.getLastActiveAt(), user.getCreatedAt());
     }
 }

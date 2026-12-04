@@ -5,13 +5,14 @@ import { ElMessage } from 'element-plus'
 import type { AiConfig } from '@/types'
 import { getAiConfig } from '@/api'
 import { useLedgerStore } from '@/stores/ledger'
-import { clearToken } from '@/utils/token'
+import { clearToken, getRole } from '@/utils/token'
 import { currentMonth, shiftMonth } from '@/utils/date'
 import AiChatDrawer from '@/components/AiChatDrawer.vue'
 import AiConfigDialog from '@/components/AiConfigDialog.vue'
 import RecordFormDialog from '@/components/RecordFormDialog.vue'
 import BudgetDialog from '@/components/BudgetDialog.vue'
 import AccountDialog from '@/components/AccountDialog.vue'
+import AdminSettingsDialog from '@/components/AdminSettingsDialog.vue'
 import DiagnosisDialog from '@/components/DiagnosisDialog.vue'
 
 const store = useLedgerStore()
@@ -29,6 +30,7 @@ const recordOpen = ref(false)
 const settingsOpen = ref(false)
 const budgetOpen = ref(false)
 const accountOpen = ref(false)
+const adminSettingsOpen = ref(false)
 const diagnosisOpen = ref(false)
 const refreshing = ref(false)
 const isCompact = ref(false)
@@ -88,7 +90,7 @@ function shiftGlobalMonth(delta: number): void {
 }
 
 const nickname = computed(() => store.me?.nickname ?? '同学')
-const isAdmin = computed(() => store.me?.role === 'ADMIN')
+const isAdmin = computed(() => store.me?.role === 'ADMIN' || getRole() === 'ADMIN')
 const isAdminConsole = computed(() => route.name === 'admin')
 
 watch(
@@ -264,6 +266,27 @@ function openAiConfig(): void {
           >
             <path d="M12 3.2 19 6v5.4c0 4.3-2.8 7.6-7 9.4-4.2-1.8-7-5.1-7-9.4V6l7-2.8Z" />
             <path d="m9.2 12 1.9 1.9 3.7-3.8" />
+          </svg>
+        </button>
+      </el-tooltip>
+      <el-tooltip v-if="isAdmin" content="管理员设置" :placement="dockTipPlacement" :show-after="200">
+        <button
+          type="button"
+          class="dock-btn"
+          aria-label="管理员设置"
+          @click="adminSettingsOpen = true"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 7h9M18 7h2M4 17h2M10 17h10" />
+            <circle cx="15.5" cy="7" r="2.2" />
+            <circle cx="8" cy="17" r="2.2" />
           </svg>
         </button>
       </el-tooltip>
@@ -512,6 +535,7 @@ function openAiConfig(): void {
     <RecordFormDialog v-model="recordOpen" />
     <BudgetDialog v-model="budgetOpen" />
     <AccountDialog v-model="accountOpen" />
+    <AdminSettingsDialog v-model="adminSettingsOpen" />
     <DiagnosisDialog v-model="diagnosisOpen" />
     <AiChatDrawer
       v-model="aiOpen"

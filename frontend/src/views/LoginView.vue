@@ -136,7 +136,6 @@ async function submitRegister(): Promise<void> {
       <div class="login-card">
         <div class="login-card-head">
           <h3>进入你的账本</h3>
-          <p>登录后即可查看复盘看板与账单流水</p>
         </div>
 
         <el-tabs v-model="tab" class="login-tabs">
@@ -193,7 +192,6 @@ async function submitRegister(): Promise<void> {
                 注册并登录
               </el-button>
             </el-form>
-            <p class="demo-hint">新账号拥有独立账本，数据彼此隔离。</p>
           </el-tab-pane>
         </el-tabs>
       </div>

@@ -77,7 +77,15 @@ async function submit(): Promise<void> {
       <span class="user-avatar account-avatar">{{ me.nickname.slice(0, 1) }}</span>
       <div>
         <strong>{{ me.nickname }}</strong>
-        <p>{{ me.username }} · 注册于 {{ me.createdAt.slice(0, 10) }}</p>
+        <p>
+          {{ me.username }} ·
+          {{ me.role === 'ADMIN' ? '管理员' : '学生' }} ·
+          {{ me.status === 0 ? '已禁用' : '正常' }}
+        </p>
+        <p>
+          注册于 {{ me.createdAt.slice(0, 10) }} · 最近活跃
+          {{ me.lastActiveAt ?? '暂无记录' }}
+        </p>
       </div>
     </div>
 

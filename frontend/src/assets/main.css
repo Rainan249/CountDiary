@@ -2750,13 +2750,6 @@ a {
   margin-top: 6px;
 }
 
-.demo-hint {
-  margin-top: 14px;
-  font-size: 12px;
-  line-height: 1.7;
-  color: var(--muted);
-}
-
 /* ---------- 响应式 ---------- */
 
 @media (max-width: 1200px) {

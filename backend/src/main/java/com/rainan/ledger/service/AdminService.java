@@ -83,10 +83,11 @@ public class AdminService {
     private final PasswordEncoder passwordEncoder;
 
     public AdminOverviewVO overview() {
-        long totalUsers = userMapper.selectCount(null);
         long totalRecords = recordMapper.selectCount(null);
 
-        List<SysUser> users = userMapper.selectList(null);
+        List<SysUser> users = userMapper.selectList(Wrappers.<SysUser>lambdaQuery()
+                .eq(SysUser::getRole, ROLE_USER));
+        long totalUsers = users.size();
         LocalDate today = LocalDate.now();
         long todayActiveUsers = users.stream()
                 .map(SysUser::getLastActiveAt)
@@ -204,12 +205,9 @@ public class AdminService {
             throw new BusinessException(400, "用户名已存在");
         }
 
-        String password = StringUtils.hasText(request.getPassword())
-                ? request.getPassword().trim()
-                : "123456";
         SysUser user = new SysUser();
         user.setUsername(username);
-        user.setPassword(passwordEncoder.encode(password));
+        user.setPassword(passwordEncoder.encode(request.getPassword().trim()));
         user.setNickname(request.getNickname().trim());
         user.setRole(normalizeRole(request.getRole()));
         user.setStatus(1);
