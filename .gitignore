@@ -1,0 +1,10 @@
+# IDE
+.idea/
+*.iml
+
+# Logs
+*.log
+
+# SQLite 运行时副产物；student_ledger.db 保持跟踪，随仓库同步演示库
+*.db-wal
+*.db-shm
