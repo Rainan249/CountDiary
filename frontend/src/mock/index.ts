@@ -27,6 +27,7 @@ const routes: MockRoute[] = [
   { method: 'POST', pattern: /^\/auth\/register$/, handler: account.register, isPublic: true },
   { method: 'POST', pattern: /^\/auth\/login$/, handler: account.login, isPublic: true },
   { method: 'GET', pattern: /^\/user\/me$/, handler: account.me },
+  { method: 'PUT', pattern: /^\/user\/profile$/, handler: account.updateProfile },
   { method: 'PUT', pattern: /^\/user\/password$/, handler: account.changePassword },
   { method: 'GET', pattern: /^\/categories$/, handler: categories.listCategories },
   { method: 'GET', pattern: /^\/records$/, handler: records.listRecords },

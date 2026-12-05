@@ -25,7 +25,7 @@ const savingProfile = ref(false)
 const profileRef = ref<FormInstance>()
 
 const me = computed(() => store.me)
-const roleText = computed(() => (me.value?.role === 'ADMIN' ? '管理员' : '学生'))
+const roleText = computed(() => (me.value?.role === 1 ? '管理员' : '学生'))
 const statusText = computed(() => (me.value?.status === 0 ? '已禁用' : '正常'))
 const lastActiveText = computed(() => me.value?.lastActiveAt ?? '暂无活跃记录')
 const createdAtText = computed(() => me.value?.createdAt?.slice(0, 10) ?? '—')

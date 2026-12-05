@@ -93,6 +93,8 @@
   "username": "rainan",
   "nickname": "Rainan",
   "role": 0,
+  "status": 1,
+  "lastActiveAt": "2026-12-05 09:12:00",
   "createdAt": "2026-11-22 10:00:00"
 }
 ```
@@ -108,6 +110,17 @@
 }
 ```
 - **Response `data`**: `null`
+
+### 1.5 修改当前用户资料
+- **接口**: `PUT /user/profile`
+- **鉴权**: 是
+- **Request Body**:
+```json
+{
+  "nickname": "新的昵称" // 必填，1-32 字符
+}
+```
+- **Response `data`**: 同 `1.3 获取当前用户信息`，返回更新后的用户信息。
 
 ---
 
@@ -745,7 +758,7 @@
 ```json
 {
   "username": "test_user",
-  "password": "123456", // 可选，缺省 123456
+  "password": "123456", // 必填，6-20 位
   "nickname": "测试账号",
   "role": 0             // 0-普通用户，1-管理员
 }

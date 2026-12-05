@@ -9,6 +9,12 @@ export interface MockUser {
   username: string
   password: string
   nickname: string
+  role: 0 | 1
+  status: 0 | 1
+  /** YYYY-MM-DD HH:mm:ss */
+  lastActiveAt: string | null
+  activeDays: number
+  streakDays: number
   /** 小金库心愿目标金额 */
   vaultGoal: number
   /** YYYY-MM-DD HH:mm:ss */

@@ -79,7 +79,7 @@ async function submit(): Promise<void> {
         <strong>{{ me.nickname }}</strong>
         <p>
           {{ me.username }} ·
-          {{ me.role === 'ADMIN' ? '管理员' : '学生' }} ·
+          {{ me.role === 1 ? '管理员' : '学生' }} ·
           {{ me.status === 0 ? '已禁用' : '正常' }}
         </p>
         <p>

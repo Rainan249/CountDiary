@@ -1,8 +1,21 @@
 import { asBody, asString, failure, success } from './http'
 import type { MockRequest, MockResponse } from './http'
 import { getDb, saveDb } from './db'
+import type { MockUser } from './db'
 import { formatDateTime } from './date'
 import { createMockToken } from './token'
+
+function userInfo(user: MockUser): Record<string, unknown> {
+  return {
+    id: user.id,
+    username: user.username,
+    nickname: user.nickname,
+    role: user.role ?? 0,
+    status: user.status ?? 1,
+    lastActiveAt: user.lastActiveAt ?? null,
+    createdAt: user.createdAt,
+  }
+}
 
 export function register(request: MockRequest): MockResponse {
   const body = asBody(request.body)
@@ -26,6 +39,11 @@ export function register(request: MockRequest): MockResponse {
     username,
     password,
     nickname,
+    role: 0,
+    status: 1,
+    lastActiveAt: null,
+    activeDays: 0,
+    streakDays: 0,
     vaultGoal: 1000,
     createdAt: formatDateTime(new Date()),
   })
@@ -47,18 +65,28 @@ export function login(request: MockRequest): MockResponse {
     userId: user.id,
     username: user.username,
     nickname: user.nickname,
+    role: user.role ?? 0,
   })
 }
 
 export function me(request: MockRequest): MockResponse {
   const user = getDb().users.find((item) => item.id === request.userId)
   if (!user) return failure('用户不存在', 401)
-  return success({
-    id: user.id,
-    username: user.username,
-    nickname: user.nickname,
-    createdAt: user.createdAt,
-  })
+  return success(userInfo(user))
+}
+
+export function updateProfile(request: MockRequest): MockResponse {
+  const body = asBody(request.body)
+  const nickname = asString(body.nickname).trim()
+  if (nickname.length < 1 || nickname.length > 32) {
+    return failure('昵称需为 1-32 个字符')
+  }
+
+  const user = getDb().users.find((item) => item.id === request.userId)
+  if (!user) return failure('用户不存在', 401)
+  user.nickname = nickname
+  saveDb()
+  return success(userInfo(user))
 }
 
 export function changePassword(request: MockRequest): MockResponse {

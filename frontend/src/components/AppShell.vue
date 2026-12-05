@@ -90,13 +90,13 @@ function shiftGlobalMonth(delta: number): void {
 }
 
 const nickname = computed(() => store.me?.nickname ?? '同学')
-const isAdmin = computed(() => store.me?.role === 'ADMIN' || getRole() === 'ADMIN')
+const isAdmin = computed(() => store.me?.role === 1 || getRole() === 1)
 const isAdminConsole = computed(() => route.name === 'admin')
 
 watch(
   () => store.me?.role,
   (role) => {
-    if (role === 'ADMIN' && route.name !== 'admin') {
+    if (role === 1 && route.name !== 'admin') {
       void router.replace({ name: 'admin' }).catch(() => undefined)
     }
   },
