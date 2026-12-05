@@ -38,7 +38,7 @@ public class DefaultAdminInitializer implements ApplicationRunner {
             user.setUsername(DEFAULT_USERNAME);
             user.setPassword(passwordEncoder.encode(DEFAULT_PASSWORD));
             user.setNickname("系统管理员");
-            user.setRole("ADMIN");
+            user.setRole(1);
             user.setStatus(1);
             user.setActiveDays(0);
             user.setStreakDays(0);
@@ -47,10 +47,10 @@ public class DefaultAdminInitializer implements ApplicationRunner {
             log.info("Created default admin account '{}'", DEFAULT_USERNAME);
             return;
         }
-        if (!"ADMIN".equalsIgnoreCase(admin.getRole())) {
+        if (!Integer.valueOf(1).equals(admin.getRole())) {
             userMapper.update(null, Wrappers.<SysUser>lambdaUpdate()
                     .eq(SysUser::getId, admin.getId())
-                    .set(SysUser::getRole, "ADMIN"));
+                    .set(SysUser::getRole, 1));
             log.info("Promoted existing account '{}' to ADMIN", DEFAULT_USERNAME);
         }
     }

@@ -33,7 +33,7 @@ public class AuthService {
         user.setUsername(request.getUsername());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setNickname(request.getNickname());
-        user.setRole("USER");
+        user.setRole(0);
         user.setStatus(1);
         user.setActiveDays(0);
         user.setStreakDays(0);
@@ -54,7 +54,7 @@ public class AuthService {
 
         userActivityService.touch(user.getId());
         String token = jwtUtil.generateToken(user.getId(), user.getUsername());
-        String role = user.getRole() == null || user.getRole().isBlank() ? "USER" : user.getRole();
+        Integer role = user.getRole() == null ? 0 : user.getRole();
         return new LoginVO(token, user.getId(), user.getUsername(), user.getNickname(), role);
     }
 }

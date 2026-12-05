@@ -112,7 +112,7 @@ const form = reactive<UserForm>({
   username: '',
   password: '',
   nickname: '',
-  role: 'USER',
+  role: 0,
 })
 
 const validatePassword = (
@@ -237,7 +237,7 @@ function onSizeChange(value: number): void {
 
 function openCreate(): void {
   editingUser.value = null
-  Object.assign(form, { username: '', password: '', nickname: '', role: 'USER' })
+  Object.assign(form, { username: '', password: '', nickname: '', role: 0 })
   dialogOpen.value = true
   void nextTick(() => formRef.value?.clearValidate())
 }
@@ -683,8 +683,8 @@ onMounted(() => {
                 <span class="user-copy">
                   <span class="user-name">
                     {{ row.nickname }}
-                    <span class="role-badge" :class="{ 'is-admin': row.role === 'ADMIN' }">
-                      {{ row.role === 'ADMIN' ? '管理员' : '学生' }}
+                    <span class="role-badge" :class="{ 'is-admin': row.role === 1 }">
+                      {{ row.role === 1 ? '管理员' : '学生' }}
                     </span>
                   </span>
                   <span class="user-account">@{{ row.username }}</span>
@@ -820,8 +820,8 @@ onMounted(() => {
         </el-form-item>
         <el-form-item label="角色" prop="role">
           <el-radio-group v-model="form.role" class="role-choice">
-            <el-radio-button value="USER">学生用户</el-radio-button>
-            <el-radio-button value="ADMIN">管理员</el-radio-button>
+            <el-radio-button :value="0">学生用户</el-radio-button>
+            <el-radio-button :value="1">管理员</el-radio-button>
           </el-radio-group>
         </el-form-item>
         <el-form-item v-if="!editingUser" label="初始密码" prop="password">

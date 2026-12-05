@@ -32,7 +32,10 @@ public class SchemaMigration implements ApplicationRunner {
             addColumnIfMissing(statement, "sys_user", "vault_goal",
                     "ALTER TABLE sys_user ADD COLUMN vault_goal DECIMAL(10, 2) NOT NULL DEFAULT 1000.00");
             addColumnIfMissing(statement, "sys_user", "role",
-                    "ALTER TABLE sys_user ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'USER'");
+                    "ALTER TABLE sys_user ADD COLUMN role INTEGER NOT NULL DEFAULT 0");
+            // 存量 VARCHAR 角色（USER/ADMIN）统一迁移为 0/1，语句可重复执行
+            statement.executeUpdate(
+                    "UPDATE sys_user SET role = CASE WHEN UPPER(role) = 'ADMIN' OR role = '1' THEN 1 ELSE 0 END");
             addColumnIfMissing(statement, "sys_user", "status",
                     "ALTER TABLE sys_user ADD COLUMN status INTEGER NOT NULL DEFAULT 1");
             addColumnIfMissing(statement, "sys_user", "last_active_at",

@@ -78,7 +78,7 @@
   "userId": 1,
   "username": "rainan",
   "nickname": "Rainan",
-  "role": "USER" // USER-普通用户，ADMIN-管理员
+  "role": 0 // 0-普通用户，1-管理员
 }
 ```
 - **业务规则**: `status = 0` 的禁用账号返回 `403` 与「该账号已被管理员禁用」；已登录账号被禁用后，后续携带 Token 的请求同样返回 `403`。登录成功会刷新 `last_active_at`、`active_days`、`streak_days`。
@@ -92,7 +92,7 @@
   "id": 1,
   "username": "rainan",
   "nickname": "Rainan",
-  "role": "USER",
+  "role": 0,
   "createdAt": "2026-11-22 10:00:00"
 }
 ```
@@ -671,7 +671,7 @@
 
 ## 10. 管理员控制台模块 (`AdminController`)
 
-> 所有接口仅 `role = ADMIN` 且 `status = 1` 的账号可访问，其他账号统一返回 `403`。
+> 所有接口仅 `role = 1`（管理员）且 `status = 1` 的账号可访问，其他账号统一返回 `403`。
 > **零隐私泄露原则**：管理员接口仅返回脱敏运营指标与匿名聚合占比，严禁返回任何用户的账单明细、备注、具体金额或 AI API Key。
 
 ### 10.1 宏观统计与全站八大分类占比
@@ -722,7 +722,7 @@
       "id": 1,
       "username": "rainan",
       "nickname": "Rainan",
-      "role": "USER",
+      "role": 0,
       "status": 1,
       "recordCount": 68,
       "activeDays": 21,
@@ -747,7 +747,7 @@
   "username": "test_user",
   "password": "123456", // 可选，缺省 123456
   "nickname": "测试账号",
-  "role": "USER"        // USER / ADMIN
+  "role": 0             // 0-普通用户，1-管理员
 }
 ```
 - **Response `data`**:
@@ -762,10 +762,10 @@
 ```json
 {
   "nickname": "新的昵称",
-  "role": "USER"
+  "role": 0
 }
 ```
-- **业务规则**: 不允许取消当前登录管理员的 ADMIN 角色。
+- **业务规则**: 不允许取消当前登录管理员的角色（`role = 1`）。
 - **Response `data`**: `null`
 
 ### 10.5 删除用户
@@ -793,4 +793,4 @@
 - **Response `data`**: `null`
 
 ### 10.8 默认管理员账号
-- 后端启动时若不存在 `admin` 账号，自动创建 `admin / 123456` 并赋予 `ADMIN` 角色；已存在同名账号时仅补齐 `ADMIN` 角色，不覆盖已修改的密码。
+- 后端启动时若不存在 `admin` 账号，自动创建 `admin / 123456` 并赋予管理员角色（`role = 1`）；已存在同名账号时仅补齐管理员角色，不覆盖已修改的密码。

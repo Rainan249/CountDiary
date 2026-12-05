@@ -56,8 +56,8 @@ import java.util.stream.Collectors;
 public class AdminService {
 
     private static final int MAX_PAGE_SIZE = 100;
-    private static final String ROLE_USER = "USER";
-    private static final String ROLE_ADMIN = "ADMIN";
+    private static final int ROLE_USER = 0;
+    private static final int ROLE_ADMIN = 1;
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
     /**
@@ -165,7 +165,7 @@ public class AdminService {
 
         List<AdminUserVO> list = new ArrayList<>(users.size());
         for (SysUser user : users) {
-            String role = normalizeRole(user.getRole());
+            int role = normalizeRole(user.getRole());
             BigDecimal spent = monthSpend.getOrDefault(user.getId(), LedgerMath.zero());
             BizBudget budget = budgets.get(user.getId());
             String budgetStatus;
@@ -223,8 +223,8 @@ public class AdminService {
     @Transactional
     public void updateUser(Long id, AdminUserUpdateRequest request) {
         SysUser user = requireUser(id);
-        String role = normalizeRole(request.getRole());
-        if (id.equals(UserContext.requireCurrentUserId()) && !ROLE_ADMIN.equals(role)) {
+        int role = normalizeRole(request.getRole());
+        if (id.equals(UserContext.requireCurrentUserId()) && role != ROLE_ADMIN) {
             throw new BusinessException(400, "不能取消当前登录管理员的角色");
         }
         user.setNickname(request.getNickname().trim());
@@ -238,7 +238,7 @@ public class AdminService {
         if (id.equals(UserContext.requireCurrentUserId())) {
             throw new BusinessException(400, "不能删除当前登录账号");
         }
-        if (ROLE_ADMIN.equals(normalizeRole(user.getRole()))) {
+        if (normalizeRole(user.getRole()) == ROLE_ADMIN) {
             Long adminCount = userMapper.selectCount(Wrappers.<SysUser>lambdaQuery()
                     .eq(SysUser::getRole, ROLE_ADMIN));
             if (adminCount <= 1) {
@@ -342,8 +342,8 @@ public class AdminService {
         return user;
     }
 
-    private String normalizeRole(String role) {
-        return ROLE_ADMIN.equalsIgnoreCase(role) ? ROLE_ADMIN : ROLE_USER;
+    private int normalizeRole(Integer role) {
+        return role != null && role == ROLE_ADMIN ? ROLE_ADMIN : ROLE_USER;
     }
 
     private record CategoryGroup(String name, String icon, String color, Set<Long> categoryIds) {

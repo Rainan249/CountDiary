@@ -55,16 +55,16 @@ router.beforeEach(async (to) => {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
   if (to.name === 'login' && getToken()) {
-    return { name: getRole() === 'ADMIN' ? 'admin' : 'dashboard' }
+    return { name: getRole() === 1 ? 'admin' : 'dashboard' }
   }
-  if (requiresAuth && getRole() === 'ADMIN' && to.name !== 'admin') {
+  if (requiresAuth && getRole() === 1 && to.name !== 'admin') {
     return { name: 'admin' }
   }
   if (to.matched.some((record) => record.meta.requiresAdmin)) {
     try {
       const me = await getMe()
       setRole(me.role)
-      if (me.role === 'ADMIN') return true
+      if (me.role === 1) return true
     } catch {
       return { name: 'login', query: { redirect: to.fullPath } }
     }

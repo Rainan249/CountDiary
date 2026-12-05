@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS sys_user (
     username       TEXT    NOT NULL,
     password       TEXT    NOT NULL,
     nickname       TEXT    NOT NULL,
-    role           TEXT    NOT NULL DEFAULT 'USER',
+    role           INTEGER NOT NULL DEFAULT 0,
     status         INTEGER NOT NULL DEFAULT 1,
     last_active_at TEXT    DEFAULT NULL,
     active_days    INTEGER NOT NULL DEFAULT 0,

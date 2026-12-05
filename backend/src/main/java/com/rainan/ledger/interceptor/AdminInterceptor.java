@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 /**
- * RBAC 拦截器：仅 role = ADMIN 且 status = 1 的账号可通过。
+ * RBAC 拦截器：仅 role = 1（管理员）且 status = 1 的账号可通过。
  */
 @Component
 @RequiredArgsConstructor
@@ -22,7 +22,7 @@ public class AdminInterceptor implements HandlerInterceptor {
             return true;
         }
         UserContext.requireCurrentUserId();
-        if (!"ADMIN".equalsIgnoreCase(UserContext.getCurrentRole())) {
+        if (!Integer.valueOf(1).equals(UserContext.getCurrentRole())) {
             throw new BusinessException(403, "无权访问管理控制台");
         }
         return true;

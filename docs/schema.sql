@@ -3,7 +3,9 @@ USE `student_ledger`;
 
 -- 存量库升级（MySQL 不会因建表脚本自动补列）：
 -- ALTER TABLE `sys_user` ADD COLUMN `vault_goal` DECIMAL(10, 2) NOT NULL DEFAULT 1000.00 COMMENT '小金库心愿目标金额';
--- ALTER TABLE `sys_user` ADD COLUMN `role` VARCHAR(20) NOT NULL DEFAULT 'USER' COMMENT '角色：USER-普通用户，ADMIN-管理员';
+-- ALTER TABLE `sys_user` ADD COLUMN `role` TINYINT NOT NULL DEFAULT 0 COMMENT '角色：0-普通用户，1-管理员';
+-- 存量角色升级：UPDATE `sys_user` SET `role` = CASE WHEN `role` IN ('ADMIN', '1') THEN 1 ELSE 0 END;
+-- ALTER TABLE `sys_user` MODIFY COLUMN `role` TINYINT NOT NULL DEFAULT 0 COMMENT '角色：0-普通用户，1-管理员';
 -- ALTER TABLE `sys_user` ADD COLUMN `status` TINYINT NOT NULL DEFAULT 1 COMMENT '账号状态：1-正常，0-已禁用';
 -- ALTER TABLE `sys_user` ADD COLUMN `last_active_at` DATETIME DEFAULT NULL COMMENT '最近活跃时间';
 -- ALTER TABLE `sys_user` ADD COLUMN `active_days` INT NOT NULL DEFAULT 0 COMMENT '累计活跃天数';
@@ -16,7 +18,7 @@ CREATE TABLE `sys_user` (
                             `username` VARCHAR(32) NOT NULL COMMENT '登录账号（唯一）',
                             `password` VARCHAR(100) NOT NULL COMMENT 'BCrypt加密密码',
                             `nickname` VARCHAR(32) NOT NULL COMMENT '用户昵称',
-                            `role` VARCHAR(20) NOT NULL DEFAULT 'USER' COMMENT '角色：USER-普通用户，ADMIN-管理员',
+                            `role` TINYINT NOT NULL DEFAULT 0 COMMENT '角色：0-普通用户，1-管理员',
                             `status` TINYINT NOT NULL DEFAULT 1 COMMENT '账号状态：1-正常，0-已禁用',
                             `last_active_at` DATETIME DEFAULT NULL COMMENT '最近活跃时间',
                             `active_days` INT NOT NULL DEFAULT 0 COMMENT '累计活跃天数',

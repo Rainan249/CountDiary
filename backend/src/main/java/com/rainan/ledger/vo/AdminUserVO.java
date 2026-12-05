@@ -15,7 +15,7 @@ public class AdminUserVO {
     private Long id;
     private String username;
     private String nickname;
-    private String role;
+    private Integer role;
     private Integer status;
     private Long recordCount;
     private Integer activeDays;

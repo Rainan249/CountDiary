@@ -5,6 +5,7 @@ import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { login, register } from '@/api'
 import { setRole, setToken } from '@/utils/token'
+import type { UserRole } from '@/types'
 
 const router = useRouter()
 const route = useRoute()
@@ -44,8 +45,8 @@ const registerRules: FormRules = {
   ],
 }
 
-function redirectAfterLogin(role: string): void {
-  if (role === 'ADMIN') {
+function redirectAfterLogin(role: UserRole): void {
+  if (role === 1) {
     void router.push({ name: 'admin' })
     return
   }
@@ -60,7 +61,7 @@ async function submitLogin(): Promise<void> {
   try {
     const result = await login({ username: loginForm.username.trim(), password: loginForm.password })
     setToken(result.token)
-    setRole(result.role ?? 'USER')
+    setRole(result.role ?? 0)
     ElMessage.success(`欢迎回来，${result.nickname}`)
     redirectAfterLogin(result.role)
   } catch {
@@ -85,7 +86,7 @@ async function submitRegister(): Promise<void> {
       password: registerForm.password,
     })
     setToken(result.token)
-    setRole(result.role ?? 'USER')
+    setRole(result.role ?? 0)
     ElMessage.success('注册成功，已为你登录')
     redirectAfterLogin(result.role)
   } catch {

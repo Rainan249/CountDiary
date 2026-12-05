@@ -1,4 +1,5 @@
-export type UserRole = 'USER' | 'ADMIN'
+/** 0-普通用户，1-管理员 */
+export type UserRole = 0 | 1
 
 /** 用户注册入参 */
 export interface RegisterPayload {

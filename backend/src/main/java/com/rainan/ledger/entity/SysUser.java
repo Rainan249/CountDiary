@@ -24,9 +24,9 @@ public class SysUser {
     private String nickname;
 
     /**
-     * 角色：USER-普通用户，ADMIN-管理员
+     * 角色：0-普通用户，1-管理员
      */
-    private String role;
+    private Integer role;
 
     /**
      * 账号状态：1-正常，0-已禁用

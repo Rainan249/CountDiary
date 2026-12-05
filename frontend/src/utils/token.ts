@@ -21,11 +21,13 @@ export function setToken(token: string): void {
 
 export function getRole(): UserRole | null {
   const role = storage()?.getItem(ROLE_KEY)
-  return role === 'ADMIN' || role === 'USER' ? role : null
+  if (role === '1') return 1
+  if (role === '0') return 0
+  return null
 }
 
 export function setRole(role: UserRole): void {
-  storage()?.setItem(ROLE_KEY, role)
+  storage()?.setItem(ROLE_KEY, String(role))
 }
 
 export function clearToken(): void {
