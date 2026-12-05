@@ -3,7 +3,7 @@
 ## 1. Workspace Structure
 - `docs/schema.sql`: MySQL 8.0 数据库建表与初始化分类脚本（唯一数据模型标准）。
 - `docs/API.md`: 前后端 RESTful 接口与 Spring AI Tool 契约（唯一接口标准）。
-- `backend/`: Spring Boot 3 后端工程（端口 `8080`，基础路径 `/api/v1`）。
+- `backend/`: Spring Boot 3 后端工程（端口 `8080`，基础路径 `/api/v1`）。必须在仓库根目录启动，默认数据库为 `./student_ledger.db`；从其他目录启动时用 `DB_PATH` 指定路径（如 `-DDB_PATH=C:/path/to/student_ledger.db`），严禁在不同目录生成空库。
 - `frontend/`: Vue 3 前端工程（端口 `5173`，通过 Vite Proxy 转发 `/api` 至 `8080`）。
 
 ## 2. Core Engineering Rules (Strict)
@@ -26,3 +26,4 @@
 - **Code Style**:
     - 统一在 `src/api/` 下按模块封装请求，Axios 拦截器自动注入 `Authorization: Bearer <token>` 并统一处理 `401` 跳转登录与错误提示。
     - 图表组件（环形图、折线图、柱状图、日历热力图）需封装响应式 `resize` 监听与空数据占位状态。
+    - **Mock 开关**：默认关闭（`.env` 中 `VITE_USE_MOCK=false`），请求统一经 Vite 代理走真实后端；仅无后端演示时设 `VITE_USE_MOCK=true`。

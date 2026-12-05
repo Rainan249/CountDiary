@@ -5,9 +5,11 @@ spring:
   application:
     name: countdiray-backend
   datasource:
-    # 第 1 切片使用 SQLite（文件位于 backend/ 工作目录）；切换 MySQL 时替换 url/driver 并停用 sql.init
+    # SQLite 路径默认相对当前工作目录；从仓库根目录启动即命中 ./student_ledger.db，
+    # 也可用环境变量或启动参数 DB_PATH 覆盖，避免在不同目录启动时建出空库。
+    # 切换 MySQL 时替换 url/driver 并停用 sql.init。
     driver-class-name: org.sqlite.JDBC
-    url: jdbc:sqlite:student_ledger.db
+    url: jdbc:sqlite:${DB_PATH:./student_ledger.db}
     hikari:
       # SQLite 单写者，限制单连接避免 SQLITE_BUSY
       maximum-pool-size: 1

@@ -126,7 +126,7 @@ async function submitRegister(): Promise<void> {
         食堂、奶茶、校园网、室友聚餐——每一笔都自动进入月度复盘，预算快超支时提前提醒你。
       </p>
       <ul class="login-points">
-        <li>一句话 AI 记账，自动匹配 13 类校园消费</li>
+        <li>一句话 AI 记账，自动匹配 10 个日常支出分类</li>
         <li>预算预警、零消费打卡与分类排行</li>
         <li>月度诊断报告，告诉你钱花在了哪里</li>
       </ul>
