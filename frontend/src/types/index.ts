@@ -6,6 +6,7 @@ export type {
   LoginResult,
   UserInfo,
   UserRole,
+  UpdateProfilePayload,
   ChangePasswordPayload,
 } from './auth'
 export type {

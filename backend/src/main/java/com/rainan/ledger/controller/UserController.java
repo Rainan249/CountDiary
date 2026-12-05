@@ -2,6 +2,7 @@ package com.rainan.ledger.controller;
 
 import com.rainan.ledger.common.Result;
 import com.rainan.ledger.dto.UpdatePasswordRequest;
+import com.rainan.ledger.dto.UpdateProfileRequest;
 import com.rainan.ledger.service.UserService;
 import com.rainan.ledger.vo.UserVO;
 import jakarta.validation.Valid;
@@ -28,5 +29,10 @@ public class UserController {
     public Result<Void> updatePassword(@Valid @RequestBody UpdatePasswordRequest request) {
         userService.updatePassword(request);
         return Result.success();
+    }
+
+    @PutMapping("/profile")
+    public Result<UserVO> updateProfile(@Valid @RequestBody UpdateProfileRequest request) {
+        return Result.success(userService.updateProfile(request));
     }
 }

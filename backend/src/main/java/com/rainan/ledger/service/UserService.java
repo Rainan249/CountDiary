@@ -3,6 +3,7 @@ package com.rainan.ledger.service;
 import com.rainan.ledger.common.BusinessException;
 import com.rainan.ledger.common.UserContext;
 import com.rainan.ledger.dto.UpdatePasswordRequest;
+import com.rainan.ledger.dto.UpdateProfileRequest;
 import com.rainan.ledger.entity.SysUser;
 import com.rainan.ledger.mapper.SysUserMapper;
 import com.rainan.ledger.vo.UserVO;
@@ -32,6 +33,13 @@ public class UserService {
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         userMapper.updateById(user);
+    }
+
+    public UserVO updateProfile(UpdateProfileRequest request) {
+        SysUser user = requireCurrentUser();
+        user.setNickname(request.getNickname().trim());
+        userMapper.updateById(user);
+        return UserVO.from(user);
     }
 
     private SysUser requireCurrentUser() {

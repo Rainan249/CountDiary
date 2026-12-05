@@ -4,6 +4,7 @@ import type {
   LoginResult,
   RegisterPayload,
   RegisterResult,
+  UpdateProfilePayload,
   UserInfo,
 } from '@/types'
 import { request } from './request'
@@ -24,4 +25,8 @@ export function changePassword(payload: ChangePasswordPayload): Promise<null> {
   return request<null>({ url: '/user/password', method: 'put', data: payload })
 }
 
-export const authApi = { register, login, getMe, changePassword }
+export function updateProfile(payload: UpdateProfilePayload): Promise<UserInfo> {
+  return request<UserInfo>({ url: '/user/profile', method: 'put', data: payload })
+}
+
+export const authApi = { register, login, getMe, changePassword, updateProfile }

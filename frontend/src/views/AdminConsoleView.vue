@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { adminApi } from '@/api'
@@ -12,12 +12,15 @@ import type {
   UserRole,
 } from '@/types'
 import CategoryGlyph from '@/components/CategoryGlyph.vue'
+import { adminPrefs, loadAdminPrefs } from '@/utils/adminPrefs'
+
+loadAdminPrefs()
 
 const overview = ref<AdminOverview | null>(null)
 const users = ref<AdminUser[]>([])
 const total = ref(0)
 const page = ref(1)
-const size = ref(10)
+const size = ref<number>(adminPrefs.pageSize)
 const loadingOverview = ref(false)
 const loadingUsers = ref(false)
 const refreshing = ref(false)
@@ -27,8 +30,8 @@ const filters = reactive({
   keyword: '',
   status: 'ALL' as 'ALL' | '0' | '1',
   hasAi: 'ALL' as 'ALL' | 'true' | 'false',
-  sortBy: 'lastActiveAt' as AdminSortField,
-  sortOrder: 'desc' as 'asc' | 'desc',
+  sortBy: adminPrefs.sortBy as AdminSortField,
+  sortOrder: adminPrefs.sortOrder as 'asc' | 'desc',
 })
 
 const statusOptions: Array<{ value: 'ALL' | '0' | '1'; label: string }> = [
@@ -115,23 +118,6 @@ const form = reactive<UserForm>({
   role: 0,
 })
 
-const validatePassword = (
-  _rule: unknown,
-  value: unknown,
-  callback: (error?: string | Error) => void,
-): void => {
-  const password = typeof value === 'string' ? value : ''
-  if (!password) {
-    callback()
-    return
-  }
-  if (password.length < 6 || password.length > 20) {
-    callback(new Error('密码长度需为 6-20 位'))
-    return
-  }
-  callback()
-}
-
 const formRules: FormRules = {
   username: [
     { required: true, message: '请输入用户名', trigger: 'blur' },
@@ -142,7 +128,10 @@ const formRules: FormRules = {
     { max: 32, message: '昵称最多 32 个字符', trigger: 'blur' },
   ],
   role: [{ required: true, message: '请选择角色', trigger: 'change' }],
-  password: [{ validator: validatePassword, trigger: 'blur' }],
+  password: [
+    { required: true, message: '请输入初始密码', trigger: 'blur' },
+    { min: 6, max: 20, message: '密码长度需为 6-20 位', trigger: 'blur' },
+  ],
 }
 
 function formatInt(value: number | null | undefined): string {
@@ -268,14 +257,13 @@ async function submitForm(): Promise<void> {
       })
       ElMessage.success('用户资料已更新')
     } else {
-      const customPassword = form.password.trim()
       await adminApi.createUser({
         username: form.username.trim(),
         nickname: form.nickname.trim(),
         role: form.role,
-        password: customPassword || undefined,
+        password: form.password.trim(),
       })
-      ElMessage.success(customPassword ? '用户已创建' : '用户已创建，初始密码为 123456')
+      ElMessage.success('用户已创建')
     }
     dialogOpen.value = false
     await Promise.all([loadOverview(), loadUsers()])
@@ -364,8 +352,41 @@ async function deleteUser(row: unknown): Promise<void> {
   }
 }
 
+let autoTimer: ReturnType<typeof setInterval> | undefined
+
+function applyAutoRefresh(): void {
+  if (autoTimer !== undefined) {
+    clearInterval(autoTimer)
+    autoTimer = undefined
+  }
+  const seconds = adminPrefs.autoRefreshSeconds
+  if (seconds <= 0) return
+  autoTimer = setInterval(() => {
+    if (document.visibilityState !== 'visible') return
+    void Promise.all([loadOverview(), loadUsers()])
+  }, seconds * 1000)
+}
+
+watch(
+  () => [adminPrefs.pageSize, adminPrefs.sortBy, adminPrefs.sortOrder] as const,
+  () => {
+    size.value = adminPrefs.pageSize
+    filters.sortBy = adminPrefs.sortBy
+    filters.sortOrder = adminPrefs.sortOrder
+    page.value = 1
+    void loadUsers()
+  },
+)
+
+watch(() => adminPrefs.autoRefreshSeconds, applyAutoRefresh)
+
 onMounted(() => {
+  applyAutoRefresh()
   void refreshAll()
+})
+
+onBeforeUnmount(() => {
+  if (autoTimer !== undefined) clearInterval(autoTimer)
 })
 </script>
 
@@ -375,10 +396,9 @@ onMounted(() => {
       <div class="admin-hero-copy">
         <p class="admin-eyebrow">
           <span class="eyebrow-line" aria-hidden="true"></span>
-          PRIVATE BANKING · ADMIN CONSOLE
+          ADMIN CONSOLE
         </p>
         <h1>运营管理中台</h1>
-        <p>全站匿名聚合指标 · 用户运营画像 · 严格零隐私明细访问</p>
       </div>
       <div class="privacy-seal">
         <span class="privacy-seal-icon" aria-hidden="true">
@@ -395,8 +415,7 @@ onMounted(() => {
           </svg>
         </span>
         <span class="privacy-seal-copy">
-          <strong>脱敏视图</strong>
-          <em>不可查看个人账单与金额</em>
+          <strong>数据脱敏</strong>
         </span>
       </div>
     </header>
@@ -404,7 +423,7 @@ onMounted(() => {
     <section class="admin-kpi-grid" aria-label="全站宏观指标">
       <article class="admin-kpi">
         <div class="admin-kpi-head">
-          <span class="admin-kpi-label">总注册用户数</span>
+          <span class="admin-kpi-label">注册学生数</span>
           <span class="admin-kpi-icon" aria-hidden="true">
             <svg
               viewBox="0 0 24 24"
@@ -421,7 +440,6 @@ onMounted(() => {
           </span>
         </div>
         <p class="admin-kpi-value">{{ formatInt(totalUsers) }}</p>
-        <p class="admin-kpi-hint">平台累计注册账号</p>
       </article>
 
       <article class="admin-kpi">
@@ -441,7 +459,6 @@ onMounted(() => {
           </span>
         </div>
         <p class="admin-kpi-value">{{ formatInt(todayActiveUsers) }}</p>
-        <p class="admin-kpi-hint">今日登录或记账的用户</p>
       </article>
 
       <article class="admin-kpi">
@@ -462,7 +479,6 @@ onMounted(() => {
           </span>
         </div>
         <p class="admin-kpi-value">{{ formatInt(totalRecords) }}</p>
-        <p class="admin-kpi-hint">全站账单流水总条数</p>
       </article>
 
       <article class="admin-kpi">
@@ -483,17 +499,14 @@ onMounted(() => {
           </span>
         </div>
         <p class="admin-kpi-value">{{ aiRateText }}</p>
-        <p class="admin-kpi-hint">{{ formatInt(aiAdoptedUsers) }} 位用户已配置专属 API Key</p>
       </article>
     </section>
 
     <section v-loading="loadingOverview" class="card admin-structure">
       <header class="admin-section-head">
         <div>
-          <h2>全站学生消费结构分布 <span>· 脱敏聚合统计</span></h2>
-          <p>仅统计全站各品类消费占比与频次，个人明细严格保密。</p>
+          <h2>全站消费结构分布</h2>
         </div>
-        <span class="admin-section-badge">NO PII · 仅占比与频次</span>
       </header>
 
       <div v-if="shares.length" class="admin-structure-body">
@@ -526,10 +539,9 @@ onMounted(() => {
             <div class="share-donut-center">
               <span>全站结构</span>
               <strong>{{ shares.length }}</strong>
-              <em>大核心分类</em>
+              <em>消费分类</em>
             </div>
           </div>
-          <p class="share-donut-note">香槟金分段代表金额占比，不返回任何金额</p>
         </div>
 
         <div class="share-grid">
@@ -562,7 +574,6 @@ onMounted(() => {
       <header class="admin-users-head">
         <div>
           <h2>用户管理中心</h2>
-          <p>账号状态、功能接入与粘性画像；不含任何账单明细与金额。</p>
         </div>
         <button type="button" class="admin-primary" @click="openCreate">
           <span aria-hidden="true">+</span>
@@ -829,12 +840,9 @@ onMounted(() => {
             v-model="form.password"
             type="password"
             show-password
-            placeholder="留空则默认为 123456"
+            placeholder="6-20 位初始密码"
           />
         </el-form-item>
-        <p class="admin-form-note">
-          管理员只能维护账号与运营指标，无法查看该用户的账单明细或具体金额。
-        </p>
       </el-form>
       <template #footer>
         <el-button class="ghost-action" @click="dialogOpen = false">取消</el-button>
@@ -887,12 +895,6 @@ onMounted(() => {
   color: var(--ink);
 }
 
-.admin-hero-copy > p:last-child {
-  margin-top: 8px;
-  font-size: 13px;
-  color: var(--muted);
-}
-
 .privacy-seal {
   display: flex;
   align-items: center;
@@ -934,25 +936,19 @@ onMounted(() => {
   letter-spacing: 0.02em;
 }
 
-.privacy-seal-copy em {
-  font-style: normal;
-  font-size: 10.5px;
-  color: var(--muted);
-}
-
 /* ---------- 黑金宏观指标卡 ---------- */
 
 .admin-kpi-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
-  margin-top: 2px;
+  margin-top: 18px;
 }
 
 .admin-kpi {
   position: relative;
   overflow: hidden;
-  min-height: 142px;
+  min-height: 122px;
   padding: 20px 20px 18px;
   border: 1px solid rgba(212, 175, 55, 0.27);
   border-radius: var(--radius);
@@ -1025,12 +1021,6 @@ onMounted(() => {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-.admin-kpi-hint {
-  margin-top: 9px;
-  font-size: 11.5px;
-  color: rgba(247, 242, 230, 0.44);
-}
-
 /* ---------- 消费结构 ---------- */
 
 .admin-structure {
@@ -1055,31 +1045,6 @@ onMounted(() => {
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--ink);
-}
-
-.admin-section-head h2 span {
-  font-family: var(--font-sans);
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--muted);
-}
-
-.admin-section-head p {
-  margin-top: 6px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.admin-section-badge {
-  flex-shrink: 0;
-  padding: 5px 10px;
-  border: 1px solid var(--brand-line);
-  border-radius: 999px;
-  background: var(--brand-soft);
-  color: var(--brand-dark);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
 }
 
 .admin-structure-body {
@@ -1140,14 +1105,6 @@ onMounted(() => {
   font-style: normal;
   font-size: 10.5px;
   color: var(--muted);
-}
-
-.share-donut-note {
-  max-width: 220px;
-  font-size: 10.5px;
-  line-height: 1.6;
-  text-align: center;
-  color: var(--muted-soft);
 }
 
 .share-grid {
@@ -1281,12 +1238,6 @@ onMounted(() => {
   font-size: 18px;
   font-weight: 600;
   letter-spacing: -0.02em;
-}
-
-.admin-users-head p {
-  margin-top: 6px;
-  font-size: 12px;
-  color: var(--muted);
 }
 
 .admin-primary {
@@ -1779,16 +1730,6 @@ onMounted(() => {
   box-shadow: none;
 }
 
-.admin-form-note {
-  padding: 10px 12px;
-  border: 1px solid var(--line-soft);
-  border-radius: 10px;
-  background: var(--surface-soft);
-  font-size: 11px;
-  line-height: 1.6;
-  color: var(--muted);
-}
-
 @media (max-width: 1180px) {
   .admin-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1804,9 +1745,6 @@ onMounted(() => {
     gap: 20px;
   }
 
-  .share-donut-note {
-    text-align: left;
-  }
 }
 
 @media (max-width: 900px) {
@@ -1832,9 +1770,6 @@ onMounted(() => {
     flex-direction: column;
   }
 
-  .share-donut-note {
-    text-align: center;
-  }
 
   .admin-users {
     padding: 16px 14px 10px;

@@ -13,11 +13,15 @@ public class UserVO {
     private Long id;
     private String username;
     private String nickname;
-    private Integer role;
+    private String role;
+    private Integer status;
+    private LocalDateTime lastActiveAt;
     private LocalDateTime createdAt;
 
     public static UserVO from(SysUser user) {
-        Integer role = user.getRole() == null ? 0 : user.getRole();
-        return new UserVO(user.getId(), user.getUsername(), user.getNickname(), role, user.getCreatedAt());
+        String role = user.getRole() == null || user.getRole().isBlank() ? "USER" : user.getRole();
+        return new UserVO(user.getId(), user.getUsername(), user.getNickname(), role,
+                user.getStatus() == null ? 1 : user.getStatus(),
+                user.getLastActiveAt(), user.getCreatedAt());
     }
 }
