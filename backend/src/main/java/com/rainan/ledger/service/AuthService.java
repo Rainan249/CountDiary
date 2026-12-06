@@ -21,6 +21,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
     private final UserActivityService userActivityService;
+    private final VaultService vaultService;
 
     public RegisterVO register(RegisterRequest request) {
         Long existing = userMapper.selectCount(Wrappers.<SysUser>lambdaQuery()
@@ -37,7 +38,9 @@ public class AuthService {
         user.setStatus(1);
         user.setActiveDays(0);
         user.setStreakDays(0);
+        user.setTokenVersion(0);
         userMapper.insert(user);
+        vaultService.ensureDefaultGoal(user.getId());
 
         return new RegisterVO(user.getId());
     }
@@ -53,7 +56,8 @@ public class AuthService {
         }
 
         userActivityService.touch(user.getId());
-        String token = jwtUtil.generateToken(user.getId(), user.getUsername());
+        int tokenVersion = user.getTokenVersion() == null ? 0 : user.getTokenVersion();
+        String token = jwtUtil.generateToken(user.getId(), user.getUsername(), tokenVersion);
         Integer role = user.getRole() == null ? 0 : user.getRole();
         return new LoginVO(token, user.getId(), user.getUsername(), user.getNickname(), role);
     }

@@ -94,6 +94,8 @@
   "nickname": "Rainan",
   "role": 0,
   "status": 1,
+  "activeDays": 21,
+  "streakDays": 6,
   "lastActiveAt": "2026-12-05 09:12:00",
   "createdAt": "2026-11-22 10:00:00"
 }
@@ -102,6 +104,7 @@
 ### 1.4 修改密码
 - **接口**: `PUT /user/password`
 - **鉴权**: 是
+- **说明**: 修改成功后该用户令牌版本号 +1，**此前签发的所有 token 立即失效**，需用新密码重新登录。
 - **Request Body**:
 ```json
 {
@@ -121,6 +124,45 @@
 }
 ```
 - **Response `data`**: 同 `1.3 获取当前用户信息`，返回更新后的用户信息。
+
+### 1.6 获取连续记账打卡与成就徽章
+- **接口**: `GET /user/achievements`
+- **鉴权**: 是
+- **业务规则**:
+  - `activeDays`、`streakDays`、`lastActiveAt` 与 `sys_user` 同步维护；登录成功与新增账单都会刷新（同一自然日只计一次）。
+  - 徽章由后端计算，`progress >= target` 即 `unlocked = true`。
+  - 内置徽章：初次打卡（活跃 ≥ 1 天）、七日同行（连续 ≥ 7 天）、月度坚持（连续 ≥ 30 天）、百笔记录（累计支出账单 ≥ 100 笔）、心愿达成（小金库余额 ≥ 当前心愿目标）。
+- **Response `data`**:
+```json
+{
+  "activeDays": 21,
+  "streakDays": 6,
+  "lastActiveAt": "2026-12-05 09:12:00",
+  "totalRecords": 68,
+  "badges": [
+    {
+      "code": "FIRST_CHECKIN",
+      "name": "初次打卡",
+      "description": "首次登录或记账即解锁",
+      "icon": "spark",
+      "unlocked": true,
+      "progress": 21.00,
+      "target": 1.00,
+      "unit": "天"
+    },
+    {
+      "code": "STREAK_7",
+      "name": "七日同行",
+      "description": "连续记账满 7 天",
+      "icon": "flame",
+      "unlocked": false,
+      "progress": 6.00,
+      "target": 7.00,
+      "unit": "天"
+    }
+  ]
+}
+```
 
 ---
 
@@ -561,105 +603,238 @@
 ]
 ```
 
----
-
-## 8. 小金库模块 (`VaultController`)
-
-> 小金库是生活费之外的专项攒钱账户，与日常消费流水物理隔离。奖学金、兼职、红包、闲鱼回血以及月末未花完的生活费结余统一进入小金库，不计入日常账单流水。
-> - `type`: `1`-存入，`2`-取出/心愿兑换
-> - `sourceTag` 固定枚举：存入为 `兼职奖学金`、`月末结余转入`、`红包回血`、`其他存入`；支取为 `心愿支取`
-
-### 8.1 小金库概览
-- **接口**: `GET /vault/summary`
-- **鉴权**: 是
-- **业务规则**:
-  - `totalBalance`: `Σ type=1 金额 - Σ type=2 金额`，Java 层 `BigDecimal` 聚合。
-  - `goalAmount`: 用户心愿目标（`sys_user.vault_goal`，默认 `1000.00`）。
-  - `progressRate`: `totalBalance / goalAmount * 100`，保留 2 位小数；可超过 100。
-  - `lastMonthSurplus`: 上月生活费额度减去上月实际支出后的正结余；上月未设置生活费、无结余或已转入时为 `0.00`。
-  - `records`: 最近 10 笔小金库流水，按 `recordDate DESC, id DESC` 排序。
+### 7.7 AI 智能分类预算建议
+- **接口**: `POST /ai/budget-suggestion`
+- **鉴权**: 是（使用当前用户在 `biz_ai_config` 中配置的模型；未配置时返回 `400` 提示先配置 API Key）
+- **业务逻辑**:
+  - 汇总截至目标月（目标月在未来时以当前月为终点）的最近 6 个自然月支出数据，按分类统计合计、月均与笔数，并复用 `monthlyComparison` 的历史预算/支出作为上下文。
+  - 目标月没有历史账单时返回 `400`。
+  - 调用大模型生成分类预算，后端校验分类名称必须命中内置 10 项支出分类，金额统一 `BigDecimal` 保留两位小数；解析失败返回 `500`。
+  - 返回普通 JSON（非流式），前端可一键将 `totalSuggested` 带入月度生活费总额后微调。
+- **Request Body**:
+```json
+{
+  "targetMonth": "2026-12" // 必填，YYYY-MM
+}
+```
 - **Response `data`**:
 ```json
 {
-  "totalBalance": 2350.00,
-  "goalAmount": 3000.00,
-  "progressRate": 78.33,
-  "lastMonth": "2026-11",
-  "lastMonthSurplus": 319.50,
-  "records": [
+  "targetMonth": "2026-12",
+  "totalSuggested": 1680.00,
+  "historyMonths": 6,
+  "summary": "近 6 个月月均支出 1860.00 元，优先压缩零食与娱乐，刚需分类保持稳定。",
+  "categories": [
     {
-      "id": 8,
-      "type": 1,
-      "sourceTag": "兼职奖学金",
-      "amount": 300.00,
-      "recordDate": "2026-11-20",
-      "remark": "周末家教",
-      "createdAt": "2026-11-20 20:05:00"
+      "categoryId": 1,
+      "categoryName": "餐饮美食",
+      "categoryIcon": "Utensils",
+      "color": "#FF6B6B",
+      "averageMonthlyAmount": 760.00,
+      "suggestedAmount": 700.00,
+      "reason": "近 6 个月月均 760 元，以食堂为主可压缩到 700 元。"
     }
   ]
 }
 ```
 
-### 8.2 新增小金库流水
+---
+
+## 8. 小金库模块 (`VaultController`)
+
+> 小金库是生活费之外的专项攒钱账户，与日常消费流水物理隔离。奖学金、兼职、红包、闲鱼回血以及月末未花完的生活费结余统一进入小金库，不计入日常账单流水。
+> 多目标升级后，每个心愿目标对应一个独立子账本；流水通过 `goalId` 归属目标，余额、进度、剩余均按目标隔离计算，取出不能超过「该目标」余额。
+> - `type`: `1`-存入，`2`-取出/心愿兑换
+> - `sourceTag` 固定枚举：存入为 `兼职奖学金`、`月末结余转入`、`红包回血`、`其他存入`；支取为 `心愿支取`
+> - 所有金额使用 `BigDecimal`（对应 `DECIMAL(10,2)`），Java 层通过 `LedgerMath` 聚合。
+
+### 8.1 小金库概览（合计 + 目标总览）
+- **接口**: `GET /vault/summary`
+- **鉴权**: 是
+- **业务规则**:
+  - `totalBalance`: 所有目标「`Σ type=1` - `Σ type=2`」的合计余额。
+  - `goalAmount`: 所有目标 `targetAmount` 的合计。
+  - `progressRate`: `totalBalance / goalAmount * 100`，保留 2 位小数；可超过 100。
+  - `goals`: 目标总览，字段与 `GET /vault/goals` 完全一致。
+  - `lastMonthSurplus`: 上月生活费额度减去上月实际支出后的正结余；上月未设置生活费、无结余或已转入时为 `0.00`。
+  - `records`: 跨目标最近 10 笔流水，按 `recordDate DESC, id DESC` 排序，含 `goalId` 与 `goalName`。
+- **Response `data`**:
+```json
+{
+  "totalBalance": 1300.00,
+  "goalAmount": 9500.00,
+  "progressRate": 13.68,
+  "lastMonth": "2026-11",
+  "lastMonthSurplus": 319.50,
+  "goals": [
+    {
+      "id": 14,
+      "name": "买 iPad",
+      "targetAmount": 5000.00,
+      "balance": 1300.00,
+      "progressRate": 26.00,
+      "remaining": 3700.00,
+      "recordCount": 3,
+      "icon": "📱",
+      "color": "#5C7CFA",
+      "status": 1
+    }
+  ],
+  "records": [
+    {
+      "id": 36,
+      "goalId": 14,
+      "goalName": "买 iPad",
+      "type": 1,
+      "sourceTag": "月末结余转入",
+      "amount": 500.00,
+      "recordDate": "2026-12-06",
+      "remark": "2026-11 生活费结余转入",
+      "createdAt": "2026-12-06 17:32:00"
+    }
+  ]
+}
+```
+
+### 8.2 目标总览
+- **接口**: `GET /vault/goals`
+- **鉴权**: 是
+- **业务规则**:
+  - 仅返回当前用户的目标，按 `sort_order ASC, id ASC` 排序。
+  - `balance`：该目标下 `Σ type=1` - `Σ type=2`。
+  - `progressRate`：`balance / targetAmount * 100`，保留 2 位小数，可超过 100。
+  - `remaining`：`max(targetAmount - balance, 0)`，已达成时为 `0.00`。
+  - `recordCount`：该目标下流水笔数。
+  - 用户没有任何目标时，服务端自动补一个默认目标「心愿目标」，金额取 `sys_user.vault_goal`（默认 `1000.00`）。
+- **Response `data`**:
+```json
+[
+  {
+    "id": 14,
+    "name": "买 iPad",
+    "targetAmount": 5000.00,
+    "balance": 1300.00,
+    "progressRate": 26.00,
+    "remaining": 3700.00,
+    "recordCount": 3,
+    "icon": "📱",
+    "color": "#5C7CFA",
+    "status": 1
+  }
+]
+```
+
+### 8.3 新建心愿目标
+- **接口**: `POST /vault/goals`
+- **鉴权**: 是
+- **Request Body**:
+```json
+{
+  "name": "旅行基金",          // 必填，1-32 个字符，前后空白自动去除
+  "targetAmount": 3000.00,    // 必填，> 0，最多 8 位整数、2 位小数
+  "icon": "✈️",               // 可选，最长 50 个字符，emoji 或图标名
+  "color": "#20C997"          // 可选，最长 16 个字符
+}
+```
+- **业务规则**: 目标强制归属当前 JWT 用户，`sort_order` 自动追加到末尾，`status` 默认 `1`。
+- **Response `data`**:
+```json
+{
+  "id": 15
+}
+```
+
+### 8.4 更新心愿目标
+- **接口**: `PUT /vault/goals/{id}`
+- **鉴权**: 是（仅允许操作当前用户目标）
+- **Request Body**（字段均可选，至少传一个）:
+```json
+{
+  "name": "日本旅行",         // 可选，1-32 个字符
+  "targetAmount": 3500.00,   // 可选，> 0
+  "icon": "🗾",              // 可选，最长 50 个字符
+  "color": "#FCC419",        // 可选，最长 16 个字符
+  "status": 2                // 可选，1-进行中，2-已归档
+}
+```
+- **业务规则**:
+  - 目标不存在返回 `400`，不属于当前用户返回 `403`。
+  - 归档（`status=2`）只影响新流水与新结余转入：历史流水与余额保留，可继续取出，但不能继续存入或转入结余。
+- **Response `data`**: `null`
+
+### 8.5 删除心愿目标
+- **接口**: `DELETE /vault/goals/{id}`
+- **鉴权**: 是（仅允许删除当前用户目标）
+- **业务规则**:
+  - 该目标下存在任一流水时拒绝删除，返回 `400`（提示先清空流水或改为归档），不会物理级联删除流水。
+  - 目标不存在返回 `400`，不属于当前用户返回 `403`。
+- **Response `data`**: `null`
+
+### 8.6 新增小金库流水
 - **接口**: `POST /vault/records`
 - **鉴权**: 是
 - **Request Body**:
 ```json
 {
+  "goalId": 14,                 // 必填，流水归属目标，必须属于当前用户
   "type": 1,                    // 必填，1-存入，2-取出/心愿兑换
   "sourceTag": "红包回血",       // 必填，必须与 type 匹配的固定枚举
   "amount": 200.00,             // 必填，> 0，最多 2 位小数
-  "recordDate": "2026-11-22",   // 必填，YYYY-MM-DD
+  "recordDate": "2026-12-06",   // 必填，YYYY-MM-DD
   "remark": "生日红包"           // 可选，最长 200 字符
 }
 ```
 - **业务规则**:
+  - `goalId` 缺失或目标不存在返回 `400`；目标不属于当前用户返回 `403`。
   - `type = 1` 的 `sourceTag` 只能为 `兼职奖学金`、`月末结余转入`、`红包回血`、`其他存入`；`type = 2` 只能为 `心愿支取`。
-  - 取出金额不得超过当前小金库总余额。
+  - 取出金额不得超过**该目标**余额（不是小金库总余额）；已归档目标不能继续存入，但允许取出。
 - **Response `data`**:
 ```json
 {
-  "id": 9
+  "id": 37
 }
 ```
 
-### 8.3 删除小金库流水
+### 8.7 删除小金库流水
 - **接口**: `DELETE /vault/records/{id}`
 - **鉴权**: 是（仅允许删除当前用户名下记录）
 - **Response `data`**: `null`
 
-### 8.4 设置攒钱心愿目标
-- **接口**: `PUT /vault/goal`
-- **鉴权**: 是
-- **Request Body**:
-```json
-{
-  "goalAmount": 3000.00 // 必填，> 0，最多 2 位小数
-}
-```
-- **Response `data`**: `null`
-
-### 8.5 一键转入上月生活费结余
+### 8.8 一键转入上月生活费结余
 - **接口**: `POST /vault/transfer-surplus`
 - **鉴权**: 是
-- **Request Body**（可选）:
+- **Request Body**（可选字段）:
 ```json
 {
-  "month": "2026-11" // 可选，指定要转入结余的月份 YYYY-MM，默认上月
+  "month": "2026-11",   // 可选，指定要转入结余的月份 YYYY-MM，默认上月
+  "goalId": 14          // 可选，转入指定目标；缺省选择该用户第一个进行中的目标
 }
 ```
 - **业务规则**:
   - 该月必须早于当前自然月；结余 = `该月生活费额度 - 该月实际支出`，`<= 0` 时返回 `400`。
   - 该月未设置生活费额度时返回 `400`。
-  - 同一用户同一月份只能转入一次（`biz_vault_record.transfer_month` 唯一约束幂等防重），重复调用返回 `400`。
+  - 指定目标必须属于当前用户；已归档目标不能转入。
+  - 同一用户同一月份只能转入一次（`biz_vault_record(user_id, transfer_month)` 唯一约束幂等防重），重复调用返回 `400`，与选中的目标无关。
 - **Response `data`**:
 ```json
 {
-  "recordId": 10,
+  "recordId": 38,
   "month": "2026-11",
   "amount": 319.50
 }
 ```
+
+### 8.9 旧版设置心愿目标（Deprecated）
+- **接口**: `PUT /vault/goal`
+- **状态**: 已废弃，仅为旧客户端兼容保留；前端统一使用 `POST/PUT /vault/goals`。
+- **行为**: 更新当前用户第一个目标的 `targetAmount`，并同步 `sys_user.vault_goal`；无目标时自动创建「心愿目标」。
+- **Request Body**:
+```json
+{
+  "goalAmount": 3000.00
+}
+```
+- **Response `data`**: `null`
 
 ---
 
@@ -670,14 +845,14 @@
 | Tool 方法名 | 触发场景描述 (`@Tool description`) | 入参定义 | 返回值约定 |
 | :--- | :--- | :--- | :--- |
 | `createLedgerRecord` | 当用户明确表达日常消费记账意图且包含具体金额时调用，将自然语言转换为支出账单入库。 | `categoryName` (String: 必须严格匹配内置 10 个支出分类名之一)<br>`amount` (BigDecimal: 必须大于0)<br>`recordDate` (String: `YYYY-MM-DD`，未提及默认当天)<br>`remark` (String: 消费内容摘要) | 固定写入 `type = 1` 支出，返回入库成功确认信息，同时标记 `recordCreated = true`，通知 SSE 发送 `RECORD_CREATED`。 |
-| `depositToVault` | 当用户表示收到兼职收入、奖学金、红包、闲鱼回血等并希望存起来时调用，只存入小金库，不进入日常流水。 | `amount` (BigDecimal: 必须大于0)<br>`sourceTag` (String: `兼职奖学金` / `红包回血` / `其他存入`)<br>`recordDate` (String: `YYYY-MM-DD`，未提及默认当天)<br>`remark` (String: 来源摘要) | 写入 `biz_vault_record`（`type = 1`），返回存入成功信息，同时标记 `vaultUpdated = true`，通知 SSE 发送 `VAULT_UPDATED`。 |
+| `depositToVault` | 当用户表示收到兼职收入、奖学金、红包、闲鱼回血等并希望存起来时调用，只存入小金库，不进入日常流水。 | `amount` (BigDecimal: 必须大于0)<br>`sourceTag` (String: `兼职奖学金` / `红包回血` / `其他存入`)<br>`recordDate` (String: `YYYY-MM-DD`，未提及默认当天)<br>`remark` (String: 来源摘要)<br>`goalName` (String, 可选: 目标名称，如「买 iPad」「旅行基金」) | 解析当前用户目标后写入 `biz_vault_record`（`type = 1`，带 `goal_id`）：`goalName` 精确匹配进行中目标则存入该目标；未提供、未匹配或用户还没有目标时，自动使用/创建默认「心愿目标」再存入。返回存入成功信息，同时标记 `vaultUpdated = true`，通知 SSE 发送 `VAULT_UPDATED`。 |
 | `queryPeriodSummary` | 当用户询问某段时间（如本周、本月、上个月）花了多少钱、某分类累计消费、生活费剩余或小金库余额时调用。 | `startDate` (String: `YYYY-MM-DD`)<br>`endDate` (String: `YYYY-MM-DD`)<br>`categoryName` (String, 可选: 指定分类名) | 返回该区间总支出、生活费剩余、小金库余额及各分类消费汇总 JSON 字符串。 |
 | `queryRecentRecords` | 当用户询问最近几笔消费记录、核对刚刚是否记账成功或查询某关键词历史账单时调用。 | `limit` (Integer: 查询条数，默认 10，最大 20)<br>`keyword` (String, 可选: 备注关键词) | 返回最近匹配的支出账单列表（日期、分类、金额、备注）JSON 字符串。 |
 
 ### System Prompt 约束要点
 1. 注入当前服务器日期（`Today is {currentDate}`），用于准确推算“昨天”、“前天”、“本周”、“本月”。
 2. 明确列出内置 10 个合法支出分类名称，要求模型自动完成语义映射（例如“买奶茶” -> `零食饮料`，“买考研资料” -> `学习资料`）；日常流水禁止写入收入。
-3. 用户提到“兼职赚了”“发了奖学金”“收到红包存起来”“闲鱼卖了”等**非生活费收入**时，调用 `depositToVault` 存入小金库，不得调用 `createLedgerRecord`。
+3. 用户提到“兼职赚了”“发了奖学金”“收到红包存起来”“闲鱼卖了”等**非生活费收入**时，调用 `depositToVault` 存入小金库，不得调用 `createLedgerRecord`。若用户明确说了目标名称（如“存到旅行基金”），把名称传给可选参数 `goalName`；未提及则留空，由服务端回退到默认目标。
 4. **安全兜底**：若用户只说“今天吃午饭了”但未说明金额，禁止调用 `createLedgerRecord` 猜测金额，必须先礼貌追问具体金额。
 
 ---
@@ -749,6 +924,7 @@
   ]
 }
 ```
+- `hasVaultGoal`: 该用户在 `biz_vault_goal` 是否存在任一目标记录（多目标升级后不再读取 `sys_user.vault_goal`）。
 - **字段说明**: `budgetStatus` 为当前自然月预算健康态：`NORMAL` 正常 / `OVER` 超支 / `UNSET` 未设置；`lastActiveAt` 可为 `null`。
 
 ### 10.3 新增用户

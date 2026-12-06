@@ -49,6 +49,11 @@ public class SysUser {
     private Integer streakDays;
 
     /**
+     * 令牌版本：修改密码时 +1，使旧 token 失效
+     */
+    private Integer tokenVersion;
+
+    /**
      * 小金库心愿目标金额
      */
     private BigDecimal vaultGoal;

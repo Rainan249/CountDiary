@@ -70,6 +70,35 @@ export interface AiConfigSaveDTO {
   modelName: string
 }
 
+/** POST /ai/budget-suggestion 请求体 */
+export interface BudgetSuggestionPayload {
+  /** YYYY-MM */
+  targetMonth: string
+}
+
+/** AI 预算建议中的单个分类 */
+export interface BudgetSuggestionItem {
+  categoryId: number
+  categoryName: string
+  categoryIcon: string
+  color: string
+  /** 历史月均支出 */
+  averageMonthlyAmount: number
+  suggestedAmount: number
+  reason: string
+}
+
+/** AI 分类预算建议 */
+export interface BudgetSuggestion {
+  /** YYYY-MM */
+  targetMonth: string
+  totalSuggested: number
+  /** 参与统计的有账单自然月数量 */
+  historyMonths: number
+  summary: string
+  categories: BudgetSuggestionItem[]
+}
+
 /** 拉取可用模型入参 */
 export interface FetchModelsDTO {
   baseUrl: string

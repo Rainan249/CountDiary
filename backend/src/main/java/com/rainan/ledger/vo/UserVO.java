@@ -15,6 +15,8 @@ public class UserVO {
     private String nickname;
     private Integer role;
     private Integer status;
+    private Integer activeDays;
+    private Integer streakDays;
     private LocalDateTime lastActiveAt;
     private LocalDateTime createdAt;
 
@@ -22,6 +24,8 @@ public class UserVO {
         Integer role = user.getRole() != null && user.getRole() == 1 ? 1 : 0;
         return new UserVO(user.getId(), user.getUsername(), user.getNickname(), role,
                 user.getStatus() == null ? 1 : user.getStatus(),
+                user.getActiveDays() == null ? 0 : user.getActiveDays(),
+                user.getStreakDays() == null ? 0 : user.getStreakDays(),
                 user.getLastActiveAt(), user.getCreatedAt());
     }
 }

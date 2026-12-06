@@ -16,6 +16,9 @@ import java.time.LocalDate;
 @Data
 public class VaultRecordSaveRequest {
 
+    @NotNull(message = "所属目标不能为空")
+    private Long goalId;
+
     @NotNull(message = "小金库类型不能为空")
     @Min(value = 1, message = "小金库类型仅支持 1（存入）或 2（取出）")
     @Max(value = 2, message = "小金库类型仅支持 1（存入）或 2（取出）")

@@ -5,6 +5,7 @@ import type {
   RegisterPayload,
   RegisterResult,
   UpdateProfilePayload,
+  UserAchievements,
   UserInfo,
 } from '@/types'
 import { request } from './request'
@@ -21,6 +22,10 @@ export function getMe(): Promise<UserInfo> {
   return request<UserInfo>({ url: '/user/me', method: 'get' })
 }
 
+export function getAchievements(): Promise<UserAchievements> {
+  return request<UserAchievements>({ url: '/user/achievements', method: 'get' })
+}
+
 export function changePassword(payload: ChangePasswordPayload): Promise<null> {
   return request<null>({ url: '/user/password', method: 'put', data: payload })
 }
@@ -29,4 +34,4 @@ export function updateProfile(payload: UpdateProfilePayload): Promise<UserInfo> 
   return request<UserInfo>({ url: '/user/profile', method: 'put', data: payload })
 }
 
-export const authApi = { register, login, getMe, changePassword, updateProfile }
+export const authApi = { register, login, getMe, getAchievements, changePassword, updateProfile }

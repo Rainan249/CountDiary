@@ -3,6 +3,8 @@ import type {
   AiConfigSaveDTO,
   AiStreamEvent,
   AiStreamHandlers,
+  BudgetSuggestion,
+  BudgetSuggestionPayload,
   ChatPayload,
   DiagnosisPayload,
   DiagnosisReport,
@@ -154,6 +156,15 @@ export function latestDiagnosis(month: string): Promise<DiagnosisReport | null> 
   return request<DiagnosisReport | null>({ url: '/ai/diagnosis/latest', method: 'get', params: { month } })
 }
 
+export function suggestBudget(payload: BudgetSuggestionPayload): Promise<BudgetSuggestion> {
+  return request<BudgetSuggestion>({
+    url: '/ai/budget-suggestion',
+    method: 'post',
+    data: payload,
+    timeout: DIAGNOSIS_TIMEOUT_MS,
+  })
+}
+
 export function getAiConfig(): Promise<AiConfig> {
   return request<AiConfig>({ url: '/ai/config', method: 'get' })
 }
@@ -170,6 +181,7 @@ export const aiApi = {
   chat,
   diagnose,
   latestDiagnosis,
+  suggestBudget,
   getAiConfig,
   saveAiConfig,
   fetchAvailableModels,

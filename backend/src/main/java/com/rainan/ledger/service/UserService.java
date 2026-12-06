@@ -32,6 +32,8 @@ public class UserService {
         }
 
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        int tokenVersion = user.getTokenVersion() == null ? 0 : user.getTokenVersion();
+        user.setTokenVersion(tokenVersion + 1);
         userMapper.updateById(user);
     }
 

@@ -4,15 +4,20 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.rainan.ledger.common.BusinessException;
 import com.rainan.ledger.common.LedgerMath;
 import com.rainan.ledger.common.UserContext;
+import com.rainan.ledger.dto.VaultGoalCreateRequest;
+import com.rainan.ledger.dto.VaultGoalUpdateRequest;
 import com.rainan.ledger.dto.VaultRecordSaveRequest;
 import com.rainan.ledger.entity.BizBudget;
 import com.rainan.ledger.entity.BizRecord;
+import com.rainan.ledger.entity.BizVaultGoal;
 import com.rainan.ledger.entity.BizVaultRecord;
 import com.rainan.ledger.entity.SysUser;
 import com.rainan.ledger.mapper.BizBudgetMapper;
 import com.rainan.ledger.mapper.BizRecordMapper;
+import com.rainan.ledger.mapper.BizVaultGoalMapper;
 import com.rainan.ledger.mapper.BizVaultRecordMapper;
 import com.rainan.ledger.mapper.SysUserMapper;
+import com.rainan.ledger.vo.VaultGoalVO;
 import com.rainan.ledger.vo.VaultRecordVO;
 import com.rainan.ledger.vo.VaultSummaryVO;
 import com.rainan.ledger.vo.VaultTransferVO;
@@ -24,12 +29,16 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
  * 小金库：生活费之外的专项攒钱账户，与日常消费流水物理隔离。
- * 余额与结余全部在 Java 层使用 BigDecimal 计算。
+ * 每个心愿目标对应一个子账本，流水通过 goal_id 归属；余额与结余全部使用 BigDecimal 计算。
  */
 @Service
 @RequiredArgsConstructor
@@ -37,11 +46,15 @@ public class VaultService {
 
     public static final String TAG_SURPLUS = "月末结余转入";
     public static final String TAG_WITHDRAW = "心愿支取";
+    public static final String DEFAULT_GOAL_NAME = "心愿目标";
     private static final Set<String> DEPOSIT_TAGS = Set.of("兼职奖学金", TAG_SURPLUS, "红包回血", "其他存入");
     private static final BigDecimal DEFAULT_GOAL = new BigDecimal("1000.00");
+    private static final int GOAL_ACTIVE = 1;
+    private static final int GOAL_ARCHIVED = 2;
     private static final int RECENT_LIMIT = 10;
 
     private final BizVaultRecordMapper vaultMapper;
+    private final BizVaultGoalMapper goalMapper;
     private final BizBudgetMapper budgetMapper;
     private final BizRecordMapper recordMapper;
     private final SysUserMapper userMapper;
@@ -51,21 +64,173 @@ public class VaultService {
     }
 
     public VaultSummaryVO summary(Long userId) {
+        List<VaultGoalVO> goals = listGoals(userId);
         List<BizVaultRecord> records = selectRecords(userId);
-        BigDecimal balance = balanceOf(records);
-        BigDecimal goal = goalOf(userId);
+
+        BigDecimal totalBalance = LedgerMath.zero();
+        BigDecimal goalAmount = LedgerMath.zero();
+        Map<Long, String> goalNames = new LinkedHashMap<>();
+        for (VaultGoalVO goal : goals) {
+            totalBalance = totalBalance.add(goal.getBalance());
+            goalAmount = goalAmount.add(goal.getTargetAmount());
+            goalNames.put(goal.getId(), goal.getName());
+        }
+        Long fallbackGoalId = goals.isEmpty() ? null : goals.get(0).getId();
+        List<VaultRecordVO> recent = new ArrayList<>(RECENT_LIMIT);
+        for (BizVaultRecord record : records) {
+            if (recent.size() >= RECENT_LIMIT) {
+                break;
+            }
+            Long goalId = record.getGoalId() == null ? fallbackGoalId : record.getGoalId();
+            recent.add(VaultRecordVO.from(record, goalId, goalNames.get(goalId)));
+        }
+
+        totalBalance = LedgerMath.money(totalBalance);
+        goalAmount = LedgerMath.money(goalAmount);
         YearMonth lastMonth = YearMonth.now().minusMonths(1);
-        List<VaultRecordVO> recent = records.stream()
-                .limit(RECENT_LIMIT)
-                .map(VaultRecordVO::from)
-                .toList();
         return new VaultSummaryVO(
-                balance,
-                goal,
-                LedgerMath.percent(balance.max(LedgerMath.zero()), goal),
+                totalBalance,
+                goalAmount,
+                LedgerMath.percent(totalBalance.max(LedgerMath.zero()), goalAmount),
                 lastMonth.toString(),
                 monthSurplus(userId, lastMonth),
+                goals,
                 recent);
+    }
+
+    /**
+     * 目标总览：一次查询取出该用户全部流水，在 Java 层按 goal_id 聚合余额与笔数。
+     * 用户没有任何目标时自动补一个默认目标，保证历史流水始终有归属。
+     */
+    public List<VaultGoalVO> listGoals(Long userId) {
+        List<BizVaultGoal> goals = selectGoals(userId);
+        if (goals.isEmpty()) {
+            goals = List.of(createDefaultGoal(userId, legacyGoalAmount(userId)));
+        }
+        Long fallbackGoalId = goals.get(0).getId();
+        Map<Long, BigDecimal> balances = new HashMap<>();
+        Map<Long, Long> counts = new HashMap<>();
+        for (BizVaultRecord record : selectRecords(userId)) {
+            Long goalId = record.getGoalId() == null ? fallbackGoalId : record.getGoalId();
+            BigDecimal amount = LedgerMath.money(record.getAmount());
+            BigDecimal delta = record.getType() != null && record.getType() == 2
+                    ? amount.negate()
+                    : amount;
+            balances.merge(goalId, delta, BigDecimal::add);
+            counts.merge(goalId, 1L, Long::sum);
+        }
+
+        List<VaultGoalVO> result = new ArrayList<>(goals.size());
+        for (BizVaultGoal goal : goals) {
+            BigDecimal balance = LedgerMath.money(balances.getOrDefault(goal.getId(), LedgerMath.zero()));
+            BigDecimal target = LedgerMath.money(goal.getTargetAmount());
+            BigDecimal remaining = target.subtract(balance);
+            if (remaining.signum() < 0) {
+                remaining = LedgerMath.zero();
+            }
+            result.add(new VaultGoalVO(
+                    goal.getId(),
+                    goal.getName(),
+                    target,
+                    balance,
+                    LedgerMath.percent(balance.max(LedgerMath.zero()), target),
+                    remaining,
+                    counts.getOrDefault(goal.getId(), 0L),
+                    goal.getIcon(),
+                    goal.getColor(),
+                    goal.getStatus() == null ? GOAL_ACTIVE : goal.getStatus()));
+        }
+        return result;
+    }
+
+    public Long createGoal(VaultGoalCreateRequest request) {
+        Long userId = UserContext.requireCurrentUserId();
+        String name = normalizeGoalName(request.getName());
+        BigDecimal target = normalizeGoalAmount(request.getTargetAmount());
+
+        BizVaultGoal goal = new BizVaultGoal();
+        goal.setUserId(userId);
+        goal.setName(name);
+        goal.setTargetAmount(target);
+        goal.setIcon(trimToNull(request.getIcon()));
+        goal.setColor(trimToNull(request.getColor()));
+        goal.setSortOrder(selectGoals(userId).size());
+        goal.setStatus(GOAL_ACTIVE);
+        goalMapper.insert(goal);
+        return goal.getId();
+    }
+
+    public void updateGoal(Long id, VaultGoalUpdateRequest request) {
+        Long userId = UserContext.requireCurrentUserId();
+        BizVaultGoal goal = requireGoal(id, userId);
+        if (request.getName() != null) {
+            goal.setName(normalizeGoalName(request.getName()));
+        }
+        if (request.getTargetAmount() != null) {
+            goal.setTargetAmount(normalizeGoalAmount(request.getTargetAmount()));
+        }
+        if (request.getIcon() != null) {
+            goal.setIcon(trimToNull(request.getIcon()));
+        }
+        if (request.getColor() != null) {
+            goal.setColor(trimToNull(request.getColor()));
+        }
+        if (request.getStatus() != null) {
+            goal.setStatus(request.getStatus());
+        }
+        goalMapper.updateById(goal);
+    }
+
+    public void deleteGoal(Long id) {
+        Long userId = UserContext.requireCurrentUserId();
+        BizVaultGoal goal = requireGoal(id, userId);
+        Long count = vaultMapper.selectCount(Wrappers.<BizVaultRecord>lambdaQuery()
+                .eq(BizVaultRecord::getUserId, userId)
+                .eq(BizVaultRecord::getGoalId, id));
+        if (count != null && count > 0) {
+            throw new BusinessException(400,
+                    "「" + goal.getName() + "」下已有 " + count + " 笔流水，请先清空流水或改为归档");
+        }
+        goalMapper.deleteById(id);
+    }
+
+    /**
+     * 结余转入或 AI 存钱时解析目标：优先按名称匹配进行中的目标，否则回退到第一个进行中的目标。
+     */
+    public VaultGoalVO resolveGoal(Long userId, String goalName) {
+        List<VaultGoalVO> goals = listGoals(userId);
+        if (goalName != null && !goalName.isBlank()) {
+            String wanted = goalName.trim();
+            for (VaultGoalVO goal : goals) {
+                if (goal.getName() != null
+                        && goal.getName().equalsIgnoreCase(wanted)
+                        && Integer.valueOf(GOAL_ACTIVE).equals(goal.getStatus())) {
+                    return goal;
+                }
+            }
+        }
+        for (VaultGoalVO goal : goals) {
+            if (Integer.valueOf(GOAL_ACTIVE).equals(goal.getStatus())) {
+                return goal;
+            }
+        }
+        return goals.get(0);
+    }
+
+    /**
+     * 保证用户至少有一个目标，返回第一个进行中的目标（没有则返回第一个）。
+     */
+    public BizVaultGoal ensureDefaultGoal(Long userId) {
+        List<BizVaultGoal> goals = selectGoals(userId);
+        if (!goals.isEmpty()) {
+            for (BizVaultGoal goal : goals) {
+                if (Integer.valueOf(GOAL_ACTIVE).equals(goal.getStatus())) {
+                    return goal;
+                }
+            }
+            return goals.get(0);
+        }
+        return createDefaultGoal(userId, legacyGoalAmount(userId));
     }
 
     public Long create(VaultRecordSaveRequest request) {
@@ -73,6 +238,11 @@ public class VaultService {
     }
 
     public Long create(Long userId, VaultRecordSaveRequest request) {
+        Long goalId = request.getGoalId();
+        if (goalId == null) {
+            throw new BusinessException(400, "请选择流水所属的心愿目标");
+        }
+        BizVaultGoal goal = requireGoal(goalId, userId);
         int type = request.getType() == null ? 0 : request.getType();
         if (type != 1 && type != 2) {
             throw new BusinessException(400, "小金库类型仅支持 1（存入）或 2（取出）");
@@ -82,12 +252,16 @@ public class VaultService {
         if (amount.signum() <= 0) {
             throw new BusinessException(400, "金额必须大于 0");
         }
-        if (type == 2 && amount.compareTo(balanceOf(userId)) > 0) {
-            throw new BusinessException(400, "小金库余额不足，无法取出");
+        if (type == 1 && Integer.valueOf(GOAL_ARCHIVED).equals(goal.getStatus())) {
+            throw new BusinessException(400, "「" + goal.getName() + "」已归档，不能继续存入");
+        }
+        if (type == 2 && amount.compareTo(balanceOf(userId, goalId)) > 0) {
+            throw new BusinessException(400, "「" + goal.getName() + "」余额不足，无法取出");
         }
 
         BizVaultRecord record = new BizVaultRecord();
         record.setUserId(userId);
+        record.setGoalId(goalId);
         record.setType(type);
         record.setSourceTag(sourceTag);
         record.setAmount(amount);
@@ -108,9 +282,13 @@ public class VaultService {
         vaultMapper.deleteById(id);
     }
 
+    /**
+     * 兼容旧版单目标接口：更新用户第一个目标的金额，并同步 sys_user.vault_goal。
+     */
+    @Deprecated
     public void setGoal(BigDecimal goalAmount) {
-        BigDecimal goal = LedgerMath.money(goalAmount);
-        if (goal.signum() <= 0) {
+        BigDecimal goalValue = LedgerMath.money(goalAmount);
+        if (goalValue.signum() <= 0) {
             throw new BusinessException(400, "心愿目标金额必须大于 0");
         }
         Long userId = UserContext.requireCurrentUserId();
@@ -118,13 +296,22 @@ public class VaultService {
         if (user == null) {
             throw new BusinessException(401, "未登录或登录已过期");
         }
-        user.setVaultGoal(goal);
+        BizVaultGoal goal = ensureDefaultGoal(userId);
+        goal.setTargetAmount(goalValue);
+        goalMapper.updateById(goal);
+        user.setVaultGoal(goalValue);
         userMapper.updateById(user);
     }
 
     @Transactional
-    public VaultTransferVO transferSurplus(String monthText) {
+    public VaultTransferVO transferSurplus(String monthText, Long goalId) {
         Long userId = UserContext.requireCurrentUserId();
+        BizVaultGoal goal = goalId == null
+                ? ensureDefaultGoal(userId)
+                : requireGoal(goalId, userId);
+        if (Integer.valueOf(GOAL_ARCHIVED).equals(goal.getStatus())) {
+            throw new BusinessException(400, "「" + goal.getName() + "」已归档，不能转入结余");
+        }
         YearMonth month = monthText == null || monthText.isBlank()
                 ? YearMonth.now().minusMonths(1)
                 : LedgerMath.parseMonth(monthText);
@@ -145,6 +332,7 @@ public class VaultService {
 
         BizVaultRecord record = new BizVaultRecord();
         record.setUserId(userId);
+        record.setGoalId(goal.getId());
         record.setType(1);
         record.setSourceTag(TAG_SURPLUS);
         record.setAmount(surplus);
@@ -163,6 +351,16 @@ public class VaultService {
         return balanceOf(selectRecords(userId));
     }
 
+    public BigDecimal balanceOf(Long userId, Long goalId) {
+        if (goalId == null) {
+            return balanceOf(userId);
+        }
+        List<BizVaultRecord> records = vaultMapper.selectList(Wrappers.<BizVaultRecord>lambdaQuery()
+                .eq(BizVaultRecord::getUserId, userId)
+                .eq(BizVaultRecord::getGoalId, goalId));
+        return balanceOf(records);
+    }
+
     private BigDecimal balanceOf(List<BizVaultRecord> records) {
         BigDecimal balance = LedgerMath.zero();
         for (BizVaultRecord record : records) {
@@ -172,6 +370,38 @@ public class VaultService {
                     : balance.add(amount);
         }
         return LedgerMath.money(balance);
+    }
+
+    private BizVaultGoal createDefaultGoal(Long userId, BigDecimal targetAmount) {
+        BizVaultGoal goal = new BizVaultGoal();
+        goal.setUserId(userId);
+        goal.setName(DEFAULT_GOAL_NAME);
+        goal.setTargetAmount(LedgerMath.money(targetAmount));
+        goal.setSortOrder(0);
+        goal.setStatus(GOAL_ACTIVE);
+        goalMapper.insert(goal);
+        return goal;
+    }
+
+    private BizVaultGoal requireGoal(Long goalId, Long userId) {
+        if (goalId == null) {
+            throw new BusinessException(400, "心愿目标 ID 不能为空");
+        }
+        BizVaultGoal goal = goalMapper.selectById(goalId);
+        if (goal == null) {
+            throw new BusinessException(400, "心愿目标不存在");
+        }
+        if (!goal.getUserId().equals(userId)) {
+            throw new BusinessException(403, "无权操作该心愿目标");
+        }
+        return goal;
+    }
+
+    private List<BizVaultGoal> selectGoals(Long userId) {
+        return goalMapper.selectList(Wrappers.<BizVaultGoal>lambdaQuery()
+                .eq(BizVaultGoal::getUserId, userId)
+                .orderByAsc(BizVaultGoal::getSortOrder)
+                .orderByAsc(BizVaultGoal::getId));
     }
 
     private BigDecimal monthSurplus(Long userId, YearMonth month) {
@@ -219,13 +449,40 @@ public class VaultService {
                 .orderByDesc(BizVaultRecord::getId));
     }
 
-    private BigDecimal goalOf(Long userId) {
+    private BigDecimal legacyGoalAmount(Long userId) {
         SysUser user = userMapper.selectById(userId);
         if (user == null || user.getVaultGoal() == null) {
             return LedgerMath.money(DEFAULT_GOAL);
         }
         BigDecimal goal = LedgerMath.money(user.getVaultGoal());
         return goal.signum() > 0 ? goal : LedgerMath.money(DEFAULT_GOAL);
+    }
+
+    private String normalizeGoalName(String name) {
+        String value = name == null ? "" : name.trim();
+        if (value.isEmpty()) {
+            throw new BusinessException(400, "目标名称不能为空");
+        }
+        if (value.length() > 32) {
+            throw new BusinessException(400, "目标名称最长 32 个字符");
+        }
+        return value;
+    }
+
+    private BigDecimal normalizeGoalAmount(BigDecimal amount) {
+        BigDecimal value = LedgerMath.money(amount);
+        if (value.signum() <= 0) {
+            throw new BusinessException(400, "目标金额必须大于 0");
+        }
+        return value;
+    }
+
+    private String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private String normalizeTag(int type, String sourceTag) {

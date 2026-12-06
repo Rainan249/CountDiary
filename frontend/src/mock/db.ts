@@ -1,4 +1,4 @@
-import type { Category, RecordSource, RecordType, VaultRecordType, VaultSourceTag } from '@/types'
+import type { Category, RecordSource, RecordType, VaultGoalStatus, VaultRecordType, VaultSourceTag } from '@/types'
 import { CATEGORY_SEED } from './category-data'
 import { DEMO_NICKNAME, DEMO_PASSWORD, DEMO_USER_ID, DEMO_USERNAME } from './constants'
 import { createSeedDb } from './seed'
@@ -15,7 +15,7 @@ export interface MockUser {
   lastActiveAt: string | null
   activeDays: number
   streakDays: number
-  /** 小金库心愿目标金额 */
+  /** 旧版单目标金额，仅用于兼容迁移 */
   vaultGoal: number
   /** YYYY-MM-DD HH:mm:ss */
   createdAt: string
@@ -55,9 +55,26 @@ export interface StoredTemplate {
   remark: string
 }
 
+export interface StoredVaultGoal {
+  id: number
+  userId: number
+  name: string
+  targetAmount: number
+  icon: string | null
+  color: string | null
+  sortOrder: number
+  status: VaultGoalStatus
+  /** YYYY-MM-DD HH:mm:ss */
+  createdAt: string
+  /** YYYY-MM-DD HH:mm:ss */
+  updatedAt: string
+}
+
 export interface StoredVaultRecord {
   id: number
   userId: number
+  /** 所属目标；历史数据为 null，读取时归入默认目标 */
+  goalId: number | null
   type: VaultRecordType
   sourceTag: VaultSourceTag
   amount: number
@@ -81,12 +98,13 @@ export interface StoredReport {
 }
 
 export interface MockDb {
-  version: 2
+  version: 3
   /** 数据种子所属月份；跨月后自动重新播种，保证演示数据始终贴近“本月” */
   seedMonth: string
   categories: Category[]
   users: MockUser[]
   records: StoredRecord[]
+  vaultGoals: StoredVaultGoal[]
   vaultRecords: StoredVaultRecord[]
   budgets: StoredBudget[]
   templates: StoredTemplate[]
@@ -94,6 +112,7 @@ export interface MockDb {
   seq: {
     user: number
     record: number
+    goal: number
     vault: number
     budget: number
     template: number
@@ -103,7 +122,7 @@ export interface MockDb {
 
 export { DEMO_USER_ID, DEMO_USERNAME, DEMO_PASSWORD, DEMO_NICKNAME }
 
-const STORAGE_KEY = 'student_ledger:mock-db:v2'
+const STORAGE_KEY = 'student_ledger:mock-db:v3'
 let cache: MockDb | null = null
 
 function storage(): Storage | null {
@@ -120,9 +139,10 @@ function load(): MockDb | null {
   try {
     const parsed = JSON.parse(raw) as MockDb
     if (
-      parsed?.version !== 2 ||
+      parsed?.version !== 3 ||
       !Array.isArray(parsed.records) ||
       !Array.isArray(parsed.users) ||
+      !Array.isArray(parsed.vaultGoals) ||
       !Array.isArray(parsed.vaultRecords)
     ) {
       return null

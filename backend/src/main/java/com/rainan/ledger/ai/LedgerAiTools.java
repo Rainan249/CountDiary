@@ -13,6 +13,7 @@ import com.rainan.ledger.service.BudgetService;
 import com.rainan.ledger.service.UserActivityService;
 import com.rainan.ledger.service.VaultService;
 import com.rainan.ledger.vo.BudgetVO;
+import com.rainan.ledger.vo.VaultGoalVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
@@ -117,7 +118,8 @@ public class LedgerAiTools {
             @ToolParam(description = "金额，必须大于0") BigDecimal amount,
             @ToolParam(description = "来源标签：兼职奖学金 / 红包回血 / 其他存入") String sourceTag,
             @ToolParam(description = "发生日期 YYYY-MM-DD，未提及则使用今天") String recordDate,
-            @ToolParam(description = "来源摘要", required = false) String remark) {
+            @ToolParam(description = "来源摘要", required = false) String remark,
+            @ToolParam(description = "可选，目标名称（如「买 iPad」「旅行基金」）；未提及或未匹配则存入默认目标", required = false) String goalName) {
 
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
             return "存入失败：金额必须大于 0。";
@@ -134,7 +136,9 @@ public class LedgerAiTools {
             return "存入失败：recordDate 必须为 YYYY-MM-DD 格式。";
         }
 
+        VaultGoalVO goal = vaultService.resolveGoal(userId, goalName);
         VaultRecordSaveRequest request = new VaultRecordSaveRequest();
+        request.setGoalId(goal.getId());
         request.setType(1);
         request.setSourceTag(tag);
         request.setAmount(LedgerMath.money(amount));
@@ -143,11 +147,13 @@ public class LedgerAiTools {
         vaultService.create(userId, request);
         vaultUpdated.set(true);
 
-        return "已存入小金库：%s %s 元，日期 %s，备注：%s。当前小金库余额 %s 元。".formatted(
+        return "已存入「%s」：%s %s 元，日期 %s，备注：%s。该目标当前余额 %s 元，小金库总余额 %s 元。".formatted(
+                goal.getName(),
                 tag,
                 LedgerMath.money(amount).toPlainString(),
                 date,
                 request.getRemark().isBlank() ? "无" : request.getRemark(),
+                vaultService.balanceOf(userId, goal.getId()).toPlainString(),
                 vaultService.balanceOf(userId).toPlainString());
     }
 

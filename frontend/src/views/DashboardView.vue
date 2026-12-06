@@ -55,6 +55,10 @@ const vaultBalance = computed(() => store.vault?.totalBalance ?? 0)
 const vaultGoal = computed(() => store.vault?.goalAmount ?? 0)
 const vaultProgress = computed(() => Math.min(100, Math.max(0, store.vault?.progressRate ?? 0)))
 const lastMonthSurplus = computed(() => store.vault?.lastMonthSurplus ?? 0)
+const vaultGoalCount = computed(() => store.vault?.goals?.length ?? 0)
+const defaultVaultGoalId = computed(() =>
+  store.vault?.goals?.find((goal) => goal.status === 1)?.id ?? store.vault?.goals?.[0]?.id,
+)
 
 function showPreview(title: string, filters: PreviewFilter): void {
   previewTitle.value = title
@@ -89,7 +93,7 @@ async function transferLastMonthSurplus(): Promise<void> {
   if (!month || transferring.value) return
   transferring.value = true
   try {
-    const result = await vaultApi.transferSurplus({ month })
+    const result = await vaultApi.transferSurplus({ month, goalId: defaultVaultGoalId.value })
     ElMessage.success(`已将 ¥${formatMoney(result.amount)} 上月结余转入小金库`)
     await store.refreshDashboard()
   } catch {
@@ -119,6 +123,28 @@ const financeStatus = computed(() => {
   if (budgetUsedPercent.value >= 80) return { label: '额度偏紧', tone: 'warning' }
   return { label: '额度充裕', tone: 'normal' }
 })
+const budgetTone = computed(() => {
+  if (!hasBudget.value) return 'muted'
+  if (budgetUsedPercent.value > 100) return 'danger'
+  if (budgetUsedPercent.value >= 80) return 'warning'
+  return 'normal'
+})
+
+const achievements = computed(() => store.achievements)
+const streakDays = computed(() => achievements.value?.streakDays ?? 0)
+const activeDays = computed(() => achievements.value?.activeDays ?? 0)
+const totalRecords = computed(() => achievements.value?.totalRecords ?? 0)
+const unlockedBadgeCount = computed(
+  () => achievements.value?.badges.filter((badge) => badge.unlocked).length ?? 0,
+)
+
+function badgeProgressText(badge: { progress: number; target: number; unit: string; unlocked: boolean }): string {
+  if (badge.unlocked) return '已解锁'
+  if (badge.unit === '元') {
+    return `${formatMoney(badge.progress)} / ${formatMoney(badge.target)} 元`
+  }
+  return `${Math.round(badge.progress)} / ${Math.round(badge.target)} ${badge.unit}`
+}
 </script>
 
 <template>
@@ -173,7 +199,7 @@ const financeStatus = computed(() => {
             <span
               v-if="hasBudget"
               class="hero-status"
-              :class="{ 'is-danger': budgetUsedPercent > 100 }"
+              :class="`is-${budgetTone}`"
             >
               {{ ALERT_LABELS[budgetStatus] }}
             </span>
@@ -195,10 +221,13 @@ const financeStatus = computed(() => {
           </template>
           <template v-else>还未设置本月生活费额度</template>
         </p>
-        <div v-if="hasBudget" class="hero-meter">
+        <div v-if="hasBudget" class="hero-meter" :class="`is-${budgetTone}`">
           <div class="hero-meter-head">
-            <span>预算已用 {{ budgetUsedPercent.toFixed(1) }}%</span>
-            <span>日均可用 <MoneyText :value="dailyAvailable" /></span>
+            <span class="hero-meter-usage">预算已用 {{ budgetUsedPercent.toFixed(1) }}%</span>
+            <span v-if="budgetUsedPercent > 100" class="hero-meter-over">
+              已超支 <MoneyText :value="Math.abs(remaining)" />
+            </span>
+            <span v-else>日均可用 <MoneyText :value="dailyAvailable" /></span>
           </div>
           <div class="hero-meter-track">
             <span :style="{ width: `${budgetBarPercent}%` }"></span>
@@ -249,11 +278,11 @@ const financeStatus = computed(() => {
         <div class="vault-main">
           <p class="kpi-label">我的小金库</p>
           <p class="vault-value"><MoneyText :value="vaultBalance" /></p>
-          <p class="kpi-hint">点击查看攒钱明细与心愿进度</p>
+          <p class="kpi-hint">共 {{ vaultGoalCount }} 个目标 · 点击查看攒钱明细</p>
         </div>
         <div class="vault-mid">
           <div class="vault-goal-line">
-            <span>心愿目标 <MoneyText :value="vaultGoal" /></span>
+            <span>合计目标 <MoneyText :value="vaultGoal" /></span>
             <span>{{ vaultProgress.toFixed(2) }}%</span>
           </div>
           <el-progress
@@ -277,6 +306,51 @@ const financeStatus = computed(() => {
           </button>
         </div>
       </article>
+    </section>
+
+    <section v-if="achievements" class="card achievement-card">
+      <div class="achievement-summary">
+        <span class="achievement-flame" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 3c1.8 3.2 4.8 4.6 4.8 8.2A4.8 4.8 0 0 1 12 16a4.8 4.8 0 0 1-4.8-4.8C7.2 8.7 9.3 6.9 12 3Z" />
+            <path d="M12 21c2.2 0 4-1.5 4-3.5S14.8 14 12 14s-4 1.5-4 3.5S9.8 21 12 21Z" />
+          </svg>
+        </span>
+        <div class="achievement-summary-copy">
+          <p class="kpi-label">连续记账打卡</p>
+          <p class="achievement-streak">
+            <strong>{{ streakDays }}</strong><span>天</span>
+          </p>
+          <p class="kpi-hint">
+            累计活跃 {{ activeDays }} 天 · 共 {{ totalRecords }} 笔记账 · 已解锁
+            {{ unlockedBadgeCount }} / {{ achievements.badges.length }} 枚徽章
+          </p>
+        </div>
+      </div>
+      <div class="achievement-badges">
+        <article
+          v-for="badge in achievements.badges"
+          :key="badge.code"
+          class="achievement-badge"
+          :class="{ 'is-unlocked': badge.unlocked }"
+        >
+          <span class="achievement-badge-mark" aria-hidden="true">
+            {{ badge.unlocked ? '★' : '☆' }}
+          </span>
+          <div class="achievement-badge-copy">
+            <strong>{{ badge.name }}</strong>
+            <p>{{ badge.description }}</p>
+            <span class="achievement-badge-progress">{{ badgeProgressText(badge) }}</span>
+          </div>
+        </article>
+      </div>
     </section>
 
     <section class="chart-grid">
@@ -545,6 +619,194 @@ const financeStatus = computed(() => {
 .ai-entry-arrow svg {
   width: 13px;
   height: 13px;
+}
+
+.hero-status.is-warning {
+  border-color: rgba(224, 168, 74, 0.55);
+  background: rgba(224, 168, 74, 0.16);
+  color: #f0c27a;
+}
+
+.hero-status.is-normal {
+  border-color: rgba(212, 175, 55, 0.42);
+  background: linear-gradient(135deg, rgba(200, 169, 107, 0.24), rgba(212, 175, 55, 0.08));
+  color: #e9d3a0;
+}
+
+.hero-meter.is-warning .hero-meter-usage {
+  color: #f0c27a;
+  font-weight: 600;
+}
+
+.hero-meter.is-danger .hero-meter-usage,
+.hero-meter-over {
+  color: #efb09a;
+  font-weight: 600;
+}
+
+.hero-meter.is-warning .hero-meter-track span {
+  background: linear-gradient(90deg, #c98c2e 0%, #f0c27a 100%);
+}
+
+.hero-meter.is-danger .hero-meter-track span {
+  background: linear-gradient(90deg, #a8453a 0%, #e08a6f 100%);
+}
+
+.achievement-card {
+  display: grid;
+  grid-template-columns: minmax(190px, 0.9fr) minmax(0, 2.6fr);
+  align-items: center;
+  gap: 24px;
+  margin-top: 14px;
+  padding: 18px 22px;
+  background:
+    radial-gradient(circle at 0% 50%, rgba(212, 175, 55, 0.09), transparent 42%),
+    linear-gradient(180deg, #ffffff 0%, #fffdf8 100%);
+}
+
+.achievement-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.achievement-flame {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(200, 169, 107, 0.32);
+  border-radius: 13px;
+  background: linear-gradient(135deg, #fffaf0, #fdf1da);
+  color: #c47a3a;
+}
+
+.achievement-flame svg {
+  width: 23px;
+  height: 23px;
+}
+
+.achievement-summary-copy {
+  min-width: 0;
+}
+
+.achievement-streak {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin: 3px 0 2px;
+  font-family: var(--font-display);
+  line-height: 1;
+  color: var(--ink);
+}
+
+.achievement-streak strong {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.achievement-streak span {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.achievement-badges {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 9px;
+  min-width: 0;
+}
+
+.achievement-badge {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: #fcfbf8;
+  opacity: 0.58;
+  transition: border-color 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+}
+
+.achievement-badge.is-unlocked {
+  border-style: solid;
+  border-color: rgba(200, 169, 107, 0.45);
+  background: linear-gradient(140deg, #fffaf0, #fdf4e3);
+  opacity: 1;
+}
+
+.achievement-badge-mark {
+  flex-shrink: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #c3ae88;
+}
+
+.achievement-badge.is-unlocked .achievement-badge-mark {
+  color: #c47a3a;
+}
+
+.achievement-badge-copy {
+  min-width: 0;
+}
+
+.achievement-badge-copy strong {
+  display: block;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.achievement-badge-copy p {
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--muted-soft);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.achievement-badge-progress {
+  display: block;
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  color: #9a6f26;
+}
+
+@media (max-width: 1120px) {
+  .achievement-card {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .achievement-badges {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .achievement-badges {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .achievement-badges {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 760px) {

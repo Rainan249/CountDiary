@@ -34,15 +34,19 @@ public class AuthInterceptor implements HandlerInterceptor {
         if (token.isEmpty()) {
             throw new BusinessException(401, "未登录或登录已过期");
         }
-        Long userId = jwtUtil.parseUserId(token);
-        SysUser user = userMapper.selectById(userId);
+        JwtUtil.TokenClaims claims = jwtUtil.parse(token);
+        SysUser user = userMapper.selectById(claims.userId());
         if (user == null) {
             throw new BusinessException(401, "登录状态已失效，请重新登录");
         }
         if (user.getStatus() != null && user.getStatus() == 0) {
             throw new BusinessException(403, "该账号已被管理员禁用");
         }
-        UserContext.setCurrentUser(userId, user.getRole());
+        int currentVersion = user.getTokenVersion() == null ? 0 : user.getTokenVersion();
+        if (claims.tokenVersion() != currentVersion) {
+            throw new BusinessException(401, "登录状态已失效，请重新登录");
+        }
+        UserContext.setCurrentUser(claims.userId(), user.getRole());
         return true;
     }
 

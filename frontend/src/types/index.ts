@@ -20,6 +20,7 @@ export type {
   AdminUserUpdatePayload,
 } from './admin'
 export type { Category, CategoryQuery } from './category'
+export type { AchievementBadge, UserAchievements } from './achievement'
 export type { RecordItem, RecordQuery, RecordPayload, RecordExportQuery } from './record'
 export type { BudgetAlertLevel, BudgetOverview, BudgetQuery, BudgetPayload } from './budget'
 export type {
@@ -50,16 +51,22 @@ export type {
   AiConfig,
   AiConfigSaveDTO,
   FetchModelsDTO,
+  BudgetSuggestionPayload,
+  BudgetSuggestionItem,
+  BudgetSuggestion,
 } from './ai'
 export type {
   VaultRecordType,
   VaultDepositTag,
   VaultWithdrawTag,
   VaultSourceTag,
+  VaultGoalStatus,
+  VaultGoal,
   VaultRecordItem,
   VaultSummary,
   VaultRecordPayload,
   VaultGoalPayload,
+  VaultGoalUpdatePayload,
   VaultTransferPayload,
   VaultTransferResult,
 } from './vault'

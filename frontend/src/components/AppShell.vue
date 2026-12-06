@@ -90,6 +90,7 @@ function shiftGlobalMonth(delta: number): void {
 }
 
 const nickname = computed(() => store.me?.nickname ?? '同学')
+const streakDays = computed(() => store.achievements?.streakDays ?? store.me?.streakDays ?? 0)
 const isAdmin = computed(() => store.me?.role === 1 || getRole() === 1)
 const isAdminConsole = computed(() => route.name === 'admin')
 
@@ -414,6 +415,28 @@ function openAiConfig(): void {
           </div>
 
           <div class="topbar-right">
+            <el-tooltip
+              v-if="streakDays > 0"
+              :content="`已连续记账 ${streakDays} 天，点击查看成就`"
+              placement="bottom"
+              :show-after="200"
+            >
+              <button type="button" class="streak-chip" @click="openAccount">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 3c1.8 3.2 4.8 4.6 4.8 8.2A4.8 4.8 0 0 1 12 16a4.8 4.8 0 0 1-4.8-4.8C7.2 8.7 9.3 6.9 12 3Z" />
+                  <path d="M12 21c2.2 0 4-1.5 4-3.5S14.8 14 12 14s-4 1.5-4 3.5S9.8 21 12 21Z" />
+                </svg>
+                <span>连续 {{ streakDays }} 天</span>
+              </button>
+            </el-tooltip>
             <el-dropdown @command="onUserCommand">
               <span class="user-chip">
                 <span class="user-avatar">{{ nickname.slice(0, 1) }}</span>
@@ -547,6 +570,38 @@ function openAiConfig(): void {
 </template>
 
 <style scoped>
+.streak-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(200, 169, 107, 0.38);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fffaf0, #fdf4e3);
+  color: #9a6f26;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+}
+
+.streak-chip:hover,
+.streak-chip:focus-visible {
+  border-color: rgba(184, 134, 11, 0.65);
+  background: linear-gradient(135deg, #fdf4e3, #fae9c4);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.streak-chip svg {
+  width: 15px;
+  height: 15px;
+  color: #c47a3a;
+}
+
 .page-shift-enter-active,
 .page-shift-leave-active {
   transition: opacity 0.18s ease, transform 0.18s ease;

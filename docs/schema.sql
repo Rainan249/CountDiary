@@ -2,7 +2,10 @@ CREATE DATABASE IF NOT EXISTS `student_ledger` DEFAULT CHARACTER SET utf8mb4 COL
 USE `student_ledger`;
 
 -- 存量库升级（MySQL 不会因建表脚本自动补列）：
--- ALTER TABLE `sys_user` ADD COLUMN `vault_goal` DECIMAL(10, 2) NOT NULL DEFAULT 1000.00 COMMENT '小金库心愿目标金额';
+-- ALTER TABLE `sys_user` ADD COLUMN `vault_goal` DECIMAL(10, 2) NOT NULL DEFAULT 1000.00 COMMENT '小金库心愿目标金额（旧版单目标，已迁移至 biz_vault_goal，仅保留兼容）';
+-- ALTER TABLE `biz_vault_record` ADD COLUMN `goal_id` BIGINT UNSIGNED DEFAULT NULL COMMENT '所属心愿目标ID（存量数据由启动迁移挂到默认目标）';
+-- ALTER TABLE `biz_vault_record` ADD KEY `idx_user_goal` (`user_id`, `goal_id`);
+-- 多目标升级：新增 biz_vault_goal 表，并为 biz_vault_record 补 goal_id（详见第 4、4.1 节）。
 -- ALTER TABLE `sys_user` ADD COLUMN `role` TINYINT NOT NULL DEFAULT 0 COMMENT '角色：0-普通用户，1-管理员';
 -- 存量角色升级：UPDATE `sys_user` SET `role` = CASE WHEN `role` IN ('ADMIN', '1') THEN 1 ELSE 0 END;
 -- ALTER TABLE `sys_user` MODIFY COLUMN `role` TINYINT NOT NULL DEFAULT 0 COMMENT '角色：0-普通用户，1-管理员';
@@ -10,6 +13,7 @@ USE `student_ledger`;
 -- ALTER TABLE `sys_user` ADD COLUMN `last_active_at` DATETIME DEFAULT NULL COMMENT '最近活跃时间';
 -- ALTER TABLE `sys_user` ADD COLUMN `active_days` INT NOT NULL DEFAULT 0 COMMENT '累计活跃天数';
 -- ALTER TABLE `sys_user` ADD COLUMN `streak_days` INT NOT NULL DEFAULT 0 COMMENT '连续记账天数';
+-- ALTER TABLE `sys_user` ADD COLUMN `token_version` INT NOT NULL DEFAULT 0 COMMENT '令牌版本：修改密码时+1使旧token失效';
 -- 默认管理员由后端 DefaultAdminInitializer 在启动时创建（admin / 123456），密码使用 BCrypt 加密。
 
 -- 1. 用户表
@@ -23,6 +27,7 @@ CREATE TABLE `sys_user` (
                             `last_active_at` DATETIME DEFAULT NULL COMMENT '最近活跃时间',
                             `active_days` INT NOT NULL DEFAULT 0 COMMENT '累计活跃天数',
                             `streak_days` INT NOT NULL DEFAULT 0 COMMENT '连续记账天数',
+                            `token_version` INT NOT NULL DEFAULT 0 COMMENT '令牌版本：修改密码时+1使旧token失效',
                             `vault_goal` DECIMAL(10, 2) NOT NULL DEFAULT 1000.00 COMMENT '小金库心愿目标金额',
                             `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
                             `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
@@ -63,6 +68,7 @@ CREATE TABLE `biz_record` (
 CREATE TABLE `biz_vault_record` (
                                     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
                                     `user_id` BIGINT UNSIGNED NOT NULL COMMENT '所属用户ID',
+                                    `goal_id` BIGINT UNSIGNED DEFAULT NULL COMMENT '所属心愿目标ID（存量数据由启动迁移挂到默认目标）',
                                     `type` TINYINT NOT NULL COMMENT '类型：1-存入，2-取出/心愿兑换',
                                     `source_tag` VARCHAR(20) NOT NULL COMMENT '来源标签：兼职奖学金/月末结余转入/红包回血/其他存入/心愿支取',
                                     `amount` DECIMAL(10, 2) NOT NULL COMMENT '金额（必须大于0）',
@@ -72,8 +78,25 @@ CREATE TABLE `biz_vault_record` (
                                     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
                                     PRIMARY KEY (`id`),
                                     KEY `idx_user_date` (`user_id`, `record_date`),
+                                    KEY `idx_user_goal` (`user_id`, `goal_id`),
                                     UNIQUE KEY `uk_user_transfer_month` (`user_id`, `transfer_month`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='小金库流水表';
+
+-- 4.1 小金库心愿目标表（每个目标对应一个独立子账本）
+CREATE TABLE `biz_vault_goal` (
+                                  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+                                  `user_id` BIGINT UNSIGNED NOT NULL COMMENT '所属用户ID',
+                                  `name` VARCHAR(32) NOT NULL COMMENT '目标名称（如：买 iPad、旅行基金、应急金）',
+                                  `target_amount` DECIMAL(10, 2) NOT NULL COMMENT '目标金额（必须大于0）',
+                                  `icon` VARCHAR(50) DEFAULT NULL COMMENT '前端图标标识（emoji 或图标名）',
+                                  `color` VARCHAR(16) DEFAULT NULL COMMENT '图表展示十六进制色值',
+                                  `sort_order` INT NOT NULL DEFAULT 0 COMMENT '排序权重（升序）',
+                                  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态：1-进行中，2-已归档',
+                                  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+                                  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+                                  PRIMARY KEY (`id`),
+                                  KEY `idx_user_sort` (`user_id`, `sort_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='小金库心愿目标表';
 
 -- 5. 月度总预算表（即每月生活费额度）
 CREATE TABLE `biz_budget` (

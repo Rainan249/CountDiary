@@ -44,6 +44,16 @@ public class SchemaMigration implements ApplicationRunner {
                     "ALTER TABLE sys_user ADD COLUMN active_days INTEGER NOT NULL DEFAULT 0");
             addColumnIfMissing(statement, "sys_user", "streak_days",
                     "ALTER TABLE sys_user ADD COLUMN streak_days INTEGER NOT NULL DEFAULT 0");
+            addColumnIfMissing(statement, "sys_user", "token_version",
+                    "ALTER TABLE sys_user ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0");
+            addColumnIfMissing(statement, "biz_vault_record", "goal_id",
+                    "ALTER TABLE biz_vault_record ADD COLUMN goal_id INTEGER DEFAULT NULL");
+            try {
+                statement.execute(
+                        "CREATE INDEX IF NOT EXISTS idx_vault_user_goal ON biz_vault_record (user_id, goal_id)");
+            } catch (SQLException indexError) {
+                log.warn("Failed to ensure index biz_vault_record(user_id, goal_id)", indexError);
+            }
         }
     }
 

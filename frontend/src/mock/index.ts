@@ -14,6 +14,7 @@ import * as records from './records'
 import * as templates from './templates'
 import * as vault from './vault'
 import { diagnose, latestDiagnosis, streamChat } from './ai'
+import { suggestBudget } from './budget-suggestion'
 import { fetchModels, getAiConfig, saveAiConfig } from './ai-config'
 
 interface MockRoute {
@@ -27,6 +28,7 @@ const routes: MockRoute[] = [
   { method: 'POST', pattern: /^\/auth\/register$/, handler: account.register, isPublic: true },
   { method: 'POST', pattern: /^\/auth\/login$/, handler: account.login, isPublic: true },
   { method: 'GET', pattern: /^\/user\/me$/, handler: account.me },
+  { method: 'GET', pattern: /^\/user\/achievements$/, handler: account.achievements },
   { method: 'PUT', pattern: /^\/user\/profile$/, handler: account.updateProfile },
   { method: 'PUT', pattern: /^\/user\/password$/, handler: account.changePassword },
   { method: 'GET', pattern: /^\/categories$/, handler: categories.listCategories },
@@ -38,9 +40,12 @@ const routes: MockRoute[] = [
   { method: 'GET', pattern: /^\/budgets$/, handler: budgets.getBudget },
   { method: 'POST', pattern: /^\/budgets$/, handler: budgets.setBudget },
   { method: 'GET', pattern: /^\/vault\/summary$/, handler: vault.getSummary },
+  { method: 'GET', pattern: /^\/vault\/goals$/, handler: vault.getGoals },
+  { method: 'POST', pattern: /^\/vault\/goals$/, handler: vault.createGoal },
+  { method: 'PUT', pattern: /^\/vault\/goals\/\d+$/, handler: vault.updateGoal },
+  { method: 'DELETE', pattern: /^\/vault\/goals\/\d+$/, handler: vault.deleteGoal },
   { method: 'POST', pattern: /^\/vault\/records$/, handler: vault.createRecord },
   { method: 'DELETE', pattern: /^\/vault\/records\/\d+$/, handler: vault.deleteRecord },
-  { method: 'PUT', pattern: /^\/vault\/goal$/, handler: vault.saveGoal },
   { method: 'POST', pattern: /^\/vault\/transfer-surplus$/, handler: vault.transferSurplus },
   { method: 'GET', pattern: /^\/templates$/, handler: templates.listTemplates },
   { method: 'POST', pattern: /^\/templates$/, handler: templates.createTemplate },
@@ -54,6 +59,7 @@ const routes: MockRoute[] = [
   { method: 'GET', pattern: /^\/analytics\/monthly-comparison$/, handler: analytics.monthlyComparison },
   { method: 'POST', pattern: /^\/ai\/diagnosis$/, handler: diagnose },
   { method: 'GET', pattern: /^\/ai\/diagnosis\/latest$/, handler: latestDiagnosis },
+  { method: 'POST', pattern: /^\/ai\/budget-suggestion$/, handler: suggestBudget },
   { method: 'GET', pattern: /^\/ai\/config$/, handler: getAiConfig },
   { method: 'PUT', pattern: /^\/ai\/config$/, handler: saveAiConfig },
   { method: 'POST', pattern: /^\/ai\/models$/, handler: fetchModels },

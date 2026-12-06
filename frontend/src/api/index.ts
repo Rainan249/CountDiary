@@ -1,6 +1,6 @@
 export { request, requestBlob, ApiError, setErrorNotifier, setUnauthorizedHandler } from './request'
 export { API_BASE_URL, USE_MOCK } from './config'
-export { authApi, register, login, getMe, changePassword, updateProfile } from './auth'
+export { authApi, register, login, getMe, getAchievements, changePassword, updateProfile } from './auth'
 export {
   adminApi,
   getAdminOverview,
@@ -37,9 +37,12 @@ export {
 export {
   vaultApi,
   getVaultSummary,
+  getVaultGoals,
+  createVaultGoal,
+  updateVaultGoal,
+  deleteVaultGoal,
   createVaultRecord,
   deleteVaultRecord,
-  saveVaultGoal,
   transferSurplus,
 } from './vault'
 export {
@@ -47,6 +50,7 @@ export {
   chat,
   diagnose,
   latestDiagnosis,
+  suggestBudget,
   getAiConfig,
   saveAiConfig,
   fetchAvailableModels,

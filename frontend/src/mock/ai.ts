@@ -23,6 +23,7 @@ import {
   shiftMonth,
   todayStr,
 } from './date'
+import { listGoals } from './vault'
 import {
   getBudgetOverview,
   getCategoryRanking,
@@ -308,9 +309,11 @@ function createVaultDeposit(
   remark: string,
 ): StoredVaultRecord {
   const id = nextId('vault')
+  const goal = listGoals(userId)[0]
   const record: StoredVaultRecord = {
     id,
     userId,
+    goalId: goal?.id ?? null,
     type: 1,
     sourceTag,
     amount,
@@ -325,9 +328,12 @@ function createVaultDeposit(
 }
 
 function replyForVaultDeposit(userId: number, record: StoredVaultRecord): string {
-  return `已存入小金库：${record.sourceTag} · ${money(record.amount)} 元\n日期 ${
+  const goal = listGoals(userId).find((item) => item.id === record.goalId)
+  return `已存入「${goal?.name ?? '心愿目标'}」：${record.sourceTag} · ${money(record.amount)} 元\n日期 ${
     record.recordDate
-  }，备注“${record.remark || '无'}”。小金库当前余额 ${money(vaultBalance(userId))} 元。`
+  }，备注“${record.remark || '无'}”。该目标余额 ${money(goal?.balance ?? 0)} 元，小金库总余额 ${money(
+    vaultBalance(userId),
+  )} 元。`
 }
 
 function askForAmount(pending: PendingIntent): string {

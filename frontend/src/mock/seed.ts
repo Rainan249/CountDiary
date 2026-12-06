@@ -1,6 +1,6 @@
 import type { RecordSource, RecordType } from '@/types'
 import { CATEGORY_SEED } from './category-data'
-import type { MockDb, StoredBudget, StoredRecord, StoredTemplate, StoredVaultRecord } from './db'
+import type { MockDb, StoredBudget, StoredRecord, StoredTemplate, StoredVaultGoal, StoredVaultRecord } from './db'
 import { DEMO_NICKNAME, DEMO_PASSWORD, DEMO_USER_ID, DEMO_USERNAME } from './constants'
 import { formatDate, lastMonths, pad2, parseMonth, round2 } from './date'
 
@@ -248,10 +248,49 @@ export function createSeedDb(now: Date): MockDb {
 
   const createdAt = `${formatDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 90))} 10:00:00`
 
-  // 小金库演示流水：只存不取，保留上月“未转入结余”以便看板展示一键转入入口
+  // 多目标小金库演示：三个目标分别攒钱，历史流水全部挂在目标上
+  const vaultGoals: StoredVaultGoal[] = [
+    {
+      id: 1,
+      userId: DEMO_USER_ID,
+      name: '买 iPad',
+      targetAmount: 5000,
+      icon: '📱',
+      color: '#5C7CFA',
+      sortOrder: 0,
+      status: 1,
+      createdAt,
+      updatedAt: createdAt,
+    },
+    {
+      id: 2,
+      userId: DEMO_USER_ID,
+      name: '旅行基金',
+      targetAmount: 3000,
+      icon: '✈️',
+      color: '#20C997',
+      sortOrder: 1,
+      status: 1,
+      createdAt,
+      updatedAt: createdAt,
+    },
+    {
+      id: 3,
+      userId: DEMO_USER_ID,
+      name: '应急金',
+      targetAmount: 2000,
+      icon: '🛟',
+      color: '#FCC419',
+      sortOrder: 2,
+      status: 1,
+      createdAt,
+      updatedAt: createdAt,
+    },
+  ]
   const vaultRecords: StoredVaultRecord[] = []
   let vaultSeq = 0
   function addVaultRecord(
+    goalId: number,
     type: 1 | 2,
     sourceTag: StoredVaultRecord['sourceTag'],
     amount: number,
@@ -264,6 +303,7 @@ export function createSeedDb(now: Date): MockDb {
     vaultRecords.push({
       id: vaultSeq,
       userId: DEMO_USER_ID,
+      goalId,
       type,
       sourceTag,
       amount: round2(amount),
@@ -275,14 +315,14 @@ export function createSeedDb(now: Date): MockDb {
   }
   const olderMonth = months[months.length - 4] ?? currentMonthKey
   const lastMonthKey = months[months.length - 2] ?? currentMonthKey
-  addVaultRecord(1, '兼职奖学金', 800, olderMonth, 20, '校级奖学金')
-  addVaultRecord(1, '红包回血', 200, lastMonthKey, 14, '生日红包')
-  addVaultRecord(1, '兼职奖学金', 300, lastMonthKey, 10, '周末家教')
-  addVaultRecord(1, '其他存入', 35, lastMonthKey, 25, '闲鱼卖旧教材')
-  addVaultRecord(1, '兼职奖学金', 300, currentMonthKey, 1, '周末家教')
+  addVaultRecord(1, 1, '兼职奖学金', 800, olderMonth, 20, '校级奖学金')
+  addVaultRecord(1, 1, '兼职奖学金', 300, currentMonthKey, 1, '周末家教')
+  addVaultRecord(2, 1, '红包回血', 200, lastMonthKey, 14, '生日红包')
+  addVaultRecord(2, 1, '兼职奖学金', 300, lastMonthKey, 10, '周末家教')
+  addVaultRecord(3, 1, '其他存入', 35, lastMonthKey, 25, '闲鱼卖旧教材')
 
   return {
-    version: 2,
+    version: 3,
     seedMonth: currentMonthKey,
     categories: CATEGORY_SEED.map((item) => ({ ...item })),
     users: [
@@ -293,14 +333,15 @@ export function createSeedDb(now: Date): MockDb {
         nickname: DEMO_NICKNAME,
         role: 0,
         status: 1,
-        lastActiveAt: null,
-        activeDays: 0,
-        streakDays: 0,
+        lastActiveAt: `${formatDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1))} 20:30:00`,
+        activeDays: 32,
+        streakDays: 12,
         vaultGoal: 3000,
         createdAt,
       },
     ],
     records,
+    vaultGoals,
     vaultRecords,
     budgets,
     templates,
@@ -308,6 +349,7 @@ export function createSeedDb(now: Date): MockDb {
     seq: {
       user: DEMO_USER_ID,
       record: recordSeq,
+      goal: 3,
       vault: vaultSeq,
       budget: budgetSeq,
       template: templates.length,

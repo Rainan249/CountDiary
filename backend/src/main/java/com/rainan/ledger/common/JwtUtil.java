@@ -24,11 +24,12 @@ public class JwtUtil {
         this.expirationMillis = expirationMillis;
     }
 
-    public String generateToken(Long userId, String username) {
+    public String generateToken(Long userId, String username, int tokenVersion) {
         Instant now = Instant.now();
         return Jwts.builder()
                 .subject(String.valueOf(userId))
                 .claim("username", username)
+                .claim("ver", tokenVersion)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plusMillis(expirationMillis)))
                 .signWith(secretKey)
@@ -36,18 +37,24 @@ public class JwtUtil {
     }
 
     /**
-     * 解析 userId；Token 缺失/伪造/过期统一按 401 处理。
+     * 解析 token 载荷；Token 缺失/伪造/过期统一按 401 处理。旧 token 无版本声明时视为 0。
      */
-    public Long parseUserId(String token) {
+    public TokenClaims parse(String token) {
         try {
             Claims claims = Jwts.parser()
                     .verifyWith(secretKey)
                     .build()
                     .parseSignedClaims(token)
                     .getPayload();
-            return Long.valueOf(claims.getSubject());
+            Long userId = Long.valueOf(claims.getSubject());
+            Integer version = claims.get("ver", Integer.class);
+            return new TokenClaims(userId, version == null ? 0 : version);
         } catch (JwtException | IllegalArgumentException e) {
             throw new BusinessException(401, "登录状态已失效，请重新登录");
         }
+    }
+
+    /** 解析出的令牌载荷：用户 ID 与令牌版本号。 */
+    public record TokenClaims(Long userId, int tokenVersion) {
     }
 }

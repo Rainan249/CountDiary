@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS sys_user (
     last_active_at TEXT    DEFAULT NULL,
     active_days    INTEGER NOT NULL DEFAULT 0,
     streak_days    INTEGER NOT NULL DEFAULT 0,
+    token_version  INTEGER NOT NULL DEFAULT 0,
     vault_goal     DECIMAL(10, 2) NOT NULL DEFAULT 1000.00,
     created_at     TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
     updated_at     TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
@@ -45,6 +46,7 @@ CREATE INDEX IF NOT EXISTS idx_user_category ON biz_record (user_id, category_id
 CREATE TABLE IF NOT EXISTS biz_vault_record (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id        INTEGER NOT NULL,
+    goal_id        INTEGER DEFAULT NULL,
     type           INTEGER NOT NULL,
     source_tag     TEXT    NOT NULL,
     amount         DECIMAL(10, 2) NOT NULL,
@@ -54,7 +56,22 @@ CREATE TABLE IF NOT EXISTS biz_vault_record (
     created_at     TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 CREATE INDEX IF NOT EXISTS idx_vault_user_date ON biz_vault_record (user_id, record_date);
+-- goal_id 索引由 SchemaMigration 在补列后创建，兼容存量库
 CREATE UNIQUE INDEX IF NOT EXISTS uk_vault_user_transfer_month ON biz_vault_record (user_id, transfer_month);
+
+CREATE TABLE IF NOT EXISTS biz_vault_goal (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id       INTEGER NOT NULL,
+    name          TEXT    NOT NULL,
+    target_amount DECIMAL(10, 2) NOT NULL,
+    icon          TEXT    DEFAULT NULL,
+    color         TEXT    DEFAULT NULL,
+    sort_order    INTEGER NOT NULL DEFAULT 0,
+    status        INTEGER NOT NULL DEFAULT 1,
+    created_at    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    updated_at    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_vault_goal_user ON biz_vault_goal (user_id);
 
 CREATE TABLE IF NOT EXISTS biz_budget (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,

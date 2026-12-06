@@ -5,6 +5,7 @@ import { findCategory, getDb, nextId, saveDb } from './db'
 import type { StoredRecord } from './db'
 import { formatDateTime, isValidDateString, round2, todayStr } from './date'
 import { createXlsxBlob } from './xlsx'
+import { touchUserActivity } from './account'
 
 interface RecordFilters {
   startDate?: string
@@ -136,6 +137,7 @@ export function createRecord(request: MockRequest): MockResponse {
     source: 0,
     createdAt: formatDateTime(new Date()),
   })
+  touchUserActivity(request.userId)
   saveDb()
   return success({ id })
 }

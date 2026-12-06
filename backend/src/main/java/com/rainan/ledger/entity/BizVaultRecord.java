@@ -24,6 +24,11 @@ public class BizVaultRecord {
     private Long userId;
 
     /**
+     * 所属心愿目标 ID；存量数据由启动迁移挂到默认目标。
+     */
+    private Long goalId;
+
+    /**
      * 类型：1-存入，2-取出/心愿兑换
      */
     private Integer type;

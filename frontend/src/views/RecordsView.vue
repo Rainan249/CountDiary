@@ -6,7 +6,7 @@ import type { RecordItem, RecordRange } from '@/types'
 import { recordApi } from '@/api'
 import { useLedgerStore } from '@/stores/ledger'
 import { currentMonth, monthLabel } from '@/utils/date'
-import { SOURCE_LABELS } from '@/utils/format'
+import { SOURCE_LABELS, formatMoney } from '@/utils/format'
 import RecordFormDialog from '@/components/RecordFormDialog.vue'
 import MoneyText from '@/components/MoneyText.vue'
 
@@ -40,6 +40,29 @@ const recordContext = computed(() => {
   const parts = [periodTitle.value, periodRangeText.value, `共 ${store.recordTotal} 笔记录`]
   if (activeCategoryName.value) parts.push(activeCategoryName.value)
   return parts.filter(Boolean).join(' · ')
+})
+
+const budgetAlert = computed(() => {
+  const budget = store.budget
+  if (!budget?.hasBudget) return null
+  const rate = budget.usageRate
+  if (rate > 100) {
+    return {
+      tone: 'danger',
+      label: '本月生活费已超支',
+      detail: `已用 ${rate.toFixed(1)}%，超出预算 ¥${formatMoney(Math.abs(budget.remainingAmount))}`,
+      rate,
+    }
+  }
+  if (rate >= 80) {
+    return {
+      tone: 'warning',
+      label: '本月生活费进入预警区',
+      detail: `剩余 ¥${formatMoney(budget.remainingAmount)}，日均可用 ¥${formatMoney(budget.dailyAvailable)}`,
+      rate,
+    }
+  }
+  return null
 })
 
 const rangeMode = computed<RecordRange | null>(() => {
@@ -253,6 +276,20 @@ function changePage(value: number): void {
       </div>
     </header>
 
+    <div
+      v-if="budgetAlert"
+      class="records-budget-alert"
+      :class="`is-${budgetAlert.tone}`"
+      role="status"
+    >
+      <span class="records-budget-mark" aria-hidden="true">!</span>
+      <div class="records-budget-copy">
+        <strong>{{ budgetAlert.label }}</strong>
+        <p>{{ budgetAlert.detail }}</p>
+      </div>
+      <span class="records-budget-rate">已用 {{ budgetAlert.rate.toFixed(1) }}%</span>
+    </div>
+
     <div class="card records-toolbar-card">
       <div class="records-toolbar">
         <div class="records-filters">
@@ -376,3 +413,80 @@ function changePage(value: number): void {
     <RecordFormDialog v-model="recordDialogOpen" :record="editingRecord" />
   </div>
 </template>
+
+<style scoped>
+.records-budget-alert {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 11px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.records-budget-alert.is-warning {
+  border-color: #eadfc8;
+  background: linear-gradient(90deg, #fbf2e3, #fffdf8 70%);
+  color: #8c672c;
+}
+
+.records-budget-alert.is-danger {
+  border-color: rgba(181, 72, 60, 0.3);
+  background: linear-gradient(90deg, #fbeeeb, #fffdf8 70%);
+  color: #a33f34;
+}
+
+.records-budget-mark {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.records-budget-copy {
+  min-width: 0;
+}
+
+.records-budget-copy strong {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.records-budget-copy p {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.5;
+  opacity: 0.78;
+}
+
+.records-budget-rate {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .records-budget-alert {
+    align-items: flex-start;
+  }
+
+  .records-budget-rate {
+    display: none;
+  }
+}
+</style>

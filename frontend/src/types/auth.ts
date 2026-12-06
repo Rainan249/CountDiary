@@ -33,6 +33,10 @@ export interface UserInfo {
   nickname: string
   role: UserRole
   status: 0 | 1
+  /** 累计活跃天数 */
+  activeDays: number
+  /** 连续记账天数 */
+  streakDays: number
   /** YYYY-MM-DD HH:mm:ss，从未活跃时为 null */
   lastActiveAt: string | null
   /** YYYY-MM-DD HH:mm:ss */

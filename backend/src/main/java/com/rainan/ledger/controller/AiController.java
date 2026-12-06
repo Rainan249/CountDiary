@@ -4,8 +4,11 @@ import com.rainan.ledger.common.Result;
 import com.rainan.ledger.common.UserContext;
 import com.rainan.ledger.dto.ChatRequest;
 import com.rainan.ledger.dto.DiagnosisRequest;
+import com.rainan.ledger.dto.BudgetSuggestionRequest;
+import com.rainan.ledger.service.AiBudgetSuggestionService;
 import com.rainan.ledger.service.AiChatService;
 import com.rainan.ledger.service.AiDiagnosisService;
+import com.rainan.ledger.vo.BudgetSuggestionVO;
 import com.rainan.ledger.vo.DiagnosisReportVO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +28,7 @@ public class AiController {
 
     private final AiChatService aiChatService;
     private final AiDiagnosisService aiDiagnosisService;
+    private final AiBudgetSuggestionService aiBudgetSuggestionService;
 
     @PostMapping(value = "/chat", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<String> chat(@Valid @RequestBody ChatRequest request) {
@@ -41,5 +45,10 @@ public class AiController {
     @GetMapping("/diagnosis/latest")
     public Result<DiagnosisReportVO> latestDiagnosis(@RequestParam String month) {
         return Result.success(aiDiagnosisService.latest(month));
+    }
+
+    @PostMapping("/budget-suggestion")
+    public Result<BudgetSuggestionVO> budgetSuggestion(@Valid @RequestBody BudgetSuggestionRequest request) {
+        return Result.success(aiBudgetSuggestionService.suggest(request));
     }
 }

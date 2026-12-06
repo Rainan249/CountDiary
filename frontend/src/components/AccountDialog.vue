@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { authApi } from '@/api'
 import { useLedgerStore } from '@/stores/ledger'
+import { clearToken } from '@/utils/token'
 
 const visible = defineModel<boolean>({ default: false })
 const store = useLedgerStore()
+const router = useRouter()
 const formRef = ref<FormInstance>()
 const saving = ref(false)
 
@@ -17,6 +20,10 @@ const form = reactive({
 })
 
 const me = computed(() => store.me)
+const achievements = computed(() => store.achievements)
+const unlockedCount = computed(
+  () => achievements.value?.badges.filter((badge) => badge.unlocked).length ?? 0,
+)
 
 const rules: FormRules = {
   oldPassword: [{ required: true, message: '请输入当前密码', trigger: 'blur' }],
@@ -61,8 +68,10 @@ async function submit(): Promise<void> {
       oldPassword: form.oldPassword,
       newPassword: form.newPassword,
     })
-    ElMessage.success('密码已更新')
     visible.value = false
+    clearToken()
+    ElMessage.success('密码已修改，请使用新密码重新登录')
+    void router.replace({ name: 'login' })
   } catch {
     // 错误提示由全局响应拦截器统一弹出
   } finally {
@@ -86,6 +95,29 @@ async function submit(): Promise<void> {
           注册于 {{ me.createdAt.slice(0, 10) }} · 最近活跃
           {{ me.lastActiveAt ?? '暂无记录' }}
         </p>
+        <p>
+          连续记账 <strong>{{ me.streakDays }} 天</strong> · 累计活跃
+          {{ me.activeDays }} 天
+        </p>
+      </div>
+    </div>
+
+    <div v-if="achievements" class="account-badges">
+      <div class="account-badges-head">
+        <strong>成就徽章</strong>
+        <span>已解锁 {{ unlockedCount }} / {{ achievements.badges.length }}</span>
+      </div>
+      <div class="account-badge-list">
+        <span
+          v-for="badge in achievements.badges"
+          :key="badge.code"
+          class="account-badge"
+          :class="{ 'is-unlocked': badge.unlocked }"
+          :title="badge.description"
+        >
+          <span class="account-badge-mark" aria-hidden="true">{{ badge.unlocked ? '★' : '☆' }}</span>
+          {{ badge.name }}
+        </span>
       </div>
     </div>
 
@@ -122,3 +154,57 @@ async function submit(): Promise<void> {
     </template>
   </el-dialog>
 </template>
+
+<style scoped>
+.account-badges {
+  margin: 4px 0 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+
+.account-badges-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.account-badges-head strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.account-badge-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.account-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted-soft);
+  font-size: 11.5px;
+}
+
+.account-badge.is-unlocked {
+  border-color: rgba(200, 169, 107, 0.5);
+  background: linear-gradient(135deg, #fffaf0, #fdf3df);
+  color: #8c672c;
+  font-weight: 600;
+}
+
+.account-badge-mark {
+  font-size: 11px;
+}
+</style>

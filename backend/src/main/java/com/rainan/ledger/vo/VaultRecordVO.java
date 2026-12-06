@@ -14,6 +14,8 @@ import java.time.LocalDateTime;
 public class VaultRecordVO {
 
     private Long id;
+    private Long goalId;
+    private String goalName;
     private Integer type;
     private String sourceTag;
     private BigDecimal amount;
@@ -21,9 +23,11 @@ public class VaultRecordVO {
     private String remark;
     private LocalDateTime createdAt;
 
-    public static VaultRecordVO from(BizVaultRecord record) {
+    public static VaultRecordVO from(BizVaultRecord record, Long goalId, String goalName) {
         return new VaultRecordVO(
                 record.getId(),
+                goalId,
+                goalName,
                 record.getType(),
                 record.getSourceTag(),
                 LedgerMath.money(record.getAmount()),

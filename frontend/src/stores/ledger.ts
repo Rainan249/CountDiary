@@ -10,6 +10,7 @@ import type {
   RecurringTemplate,
   RecordItem,
   RecordRange,
+  UserAchievements,
   UserInfo,
   BudgetOverview,
   VaultSummary,
@@ -27,6 +28,7 @@ import { currentMonth, monthRange, todayStr, weekRange, yearRange } from '@/util
 
 export const useLedgerStore = defineStore('ledger', () => {
   const me = ref<UserInfo | null>(null)
+  const achievements = ref<UserAchievements | null>(null)
   const month = ref(currentMonth())
   const categories = ref<Category[]>([])
   const overview = ref<MonthlyOverview | null>(null)
@@ -64,7 +66,7 @@ export const useLedgerStore = defineStore('ledger', () => {
 
   async function refreshDashboard(): Promise<void> {
     const range = monthRange(month.value)
-    const [overviewData, budgetData, rankingData, trendData, heatmapData, comparisonData, vaultData] =
+    const [overviewData, budgetData, rankingData, trendData, heatmapData, comparisonData, vaultData, achievementData] =
       await Promise.all([
         analyticsApi.overview(month.value),
         budgetApi.get(month.value),
@@ -73,6 +75,7 @@ export const useLedgerStore = defineStore('ledger', () => {
         analyticsApi.heatmap(month.value),
         analyticsApi.monthlyComparison(6),
         vaultApi.summary(),
+        authApi.getAchievements(),
       ])
     overview.value = overviewData
     budget.value = budgetData
@@ -81,6 +84,7 @@ export const useLedgerStore = defineStore('ledger', () => {
     heatmap.value = heatmapData
     comparison.value = comparisonData
     vault.value = vaultData
+    achievements.value = achievementData
   }
 
   async function loadVaultSummary(): Promise<void> {
@@ -270,6 +274,7 @@ export const useLedgerStore = defineStore('ledger', () => {
 
   return {
     me,
+    achievements,
     month,
     categories,
     overview,

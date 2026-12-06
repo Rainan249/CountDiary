@@ -15,5 +15,6 @@ public class VaultSummaryVO {
     private BigDecimal progressRate;
     private String lastMonth;
     private BigDecimal lastMonthSurplus;
+    private List<VaultGoalVO> goals;
     private List<VaultRecordVO> records;
 }

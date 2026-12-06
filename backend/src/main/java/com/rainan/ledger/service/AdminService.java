@@ -15,6 +15,7 @@ import com.rainan.ledger.entity.BizAiReport;
 import com.rainan.ledger.entity.BizBudget;
 import com.rainan.ledger.entity.BizRecord;
 import com.rainan.ledger.entity.BizRecurringTemplate;
+import com.rainan.ledger.entity.BizVaultGoal;
 import com.rainan.ledger.entity.BizVaultRecord;
 import com.rainan.ledger.entity.SysUser;
 import com.rainan.ledger.mapper.BizAiConfigMapper;
@@ -22,6 +23,7 @@ import com.rainan.ledger.mapper.BizAiReportMapper;
 import com.rainan.ledger.mapper.BizBudgetMapper;
 import com.rainan.ledger.mapper.BizRecordMapper;
 import com.rainan.ledger.mapper.BizRecurringTemplateMapper;
+import com.rainan.ledger.mapper.BizVaultGoalMapper;
 import com.rainan.ledger.mapper.BizVaultRecordMapper;
 import com.rainan.ledger.mapper.SysUserMapper;
 import com.rainan.ledger.vo.AdminCategoryShareVO;
@@ -78,6 +80,8 @@ public class AdminService {
     private final BizBudgetMapper budgetMapper;
     private final BizAiConfigMapper aiConfigMapper;
     private final BizVaultRecordMapper vaultRecordMapper;
+    private final BizVaultGoalMapper vaultGoalMapper;
+    private final VaultService vaultService;
     private final BizRecurringTemplateMapper templateMapper;
     private final BizAiReportMapper reportMapper;
     private final PasswordEncoder passwordEncoder;
@@ -111,6 +115,7 @@ public class AdminService {
         }
 
         Set<Long> aiUserIds = aiConfiguredUserIds();
+        Set<Long> usersWithGoal = goalUserIds();
         LambdaQueryWrapper<SysUser> wrapper = Wrappers.lambdaQuery();
         if (StringUtils.hasText(query.getKeyword())) {
             String keyword = query.getKeyword().trim();
@@ -188,7 +193,7 @@ public class AdminService {
                     user.getActiveDays() == null ? 0 : user.getActiveDays(),
                     user.getStreakDays() == null ? 0 : user.getStreakDays(),
                     aiUserIds.contains(user.getId()),
-                    user.getVaultGoal() != null && user.getVaultGoal().signum() > 0,
+                    usersWithGoal.contains(user.getId()),
                     budgetStatus,
                     user.getLastActiveAt(),
                     user.getCreatedAt()));
@@ -215,6 +220,7 @@ public class AdminService {
         user.setStreakDays(0);
         user.setVaultGoal(new BigDecimal("1000.00"));
         userMapper.insert(user);
+        vaultService.ensureDefaultGoal(user.getId());
         return user.getId();
     }
 
@@ -247,6 +253,7 @@ public class AdminService {
         recordMapper.delete(Wrappers.<BizRecord>lambdaQuery().eq(BizRecord::getUserId, id));
         budgetMapper.delete(Wrappers.<BizBudget>lambdaQuery().eq(BizBudget::getUserId, id));
         vaultRecordMapper.delete(Wrappers.<BizVaultRecord>lambdaQuery().eq(BizVaultRecord::getUserId, id));
+        vaultGoalMapper.delete(Wrappers.<BizVaultGoal>lambdaQuery().eq(BizVaultGoal::getUserId, id));
         templateMapper.delete(Wrappers.<BizRecurringTemplate>lambdaQuery()
                 .eq(BizRecurringTemplate::getUserId, id));
         aiConfigMapper.delete(Wrappers.<BizAiConfig>lambdaQuery().eq(BizAiConfig::getUserId, id));
@@ -330,6 +337,14 @@ public class AdminService {
             }
         }
         return -1;
+    }
+
+    private Set<Long> goalUserIds() {
+        return vaultGoalMapper.selectList(Wrappers.<BizVaultGoal>lambdaQuery()
+                        .select(BizVaultGoal::getUserId))
+                .stream()
+                .map(BizVaultGoal::getUserId)
+                .collect(Collectors.toSet());
     }
 
     private SysUser requireUser(Long id) {
