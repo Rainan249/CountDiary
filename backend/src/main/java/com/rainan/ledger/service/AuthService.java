@@ -14,6 +14,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -26,7 +28,7 @@ public class AuthService {
 
     public RegisterVO register(RegisterRequest request) {
         Long existing = userMapper.selectCount(Wrappers.<SysUser>lambdaQuery()
-                .eq(SysUser::getUsername, request.getUsername()));
+                .apply("LOWER(username) = LOWER({0})", request.getUsername()));
         if (existing > 0) {
             throw new BusinessException(400, "用户名已存在");
         }
@@ -47,8 +49,12 @@ public class AuthService {
     }
 
     public LoginVO login(LoginRequest request) {
-        SysUser user = userMapper.selectOne(Wrappers.<SysUser>lambdaQuery()
-                .eq(SysUser::getUsername, request.getUsername()));
+        List<SysUser> matches = userMapper.selectList(Wrappers.<SysUser>lambdaQuery()
+                .apply("LOWER(username) = LOWER({0})", request.getUsername()));
+        SysUser user = matches.stream()
+                .filter(candidate -> candidate.getUsername().equals(request.getUsername()))
+                .findFirst()
+                .orElse(matches.isEmpty() ? null : matches.get(0));
         if (user == null || !passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new BusinessException(401, "用户名或密码错误");
         }

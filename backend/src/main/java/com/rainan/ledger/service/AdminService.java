@@ -205,7 +205,7 @@ public class AdminService {
     public Long createUser(AdminUserCreateRequest request) {
         String username = request.getUsername().trim();
         Long existing = userMapper.selectCount(Wrappers.<SysUser>lambdaQuery()
-                .eq(SysUser::getUsername, username));
+                .apply("LOWER(username) = LOWER({0})", username));
         if (existing > 0) {
             throw new BusinessException(400, "用户名已存在");
         }

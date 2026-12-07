@@ -49,7 +49,7 @@
 - **Request Body**:
 ```json
 {
-  "username": "rainan",      // 必填，4-32位字母/数字/下划线，全局唯一
+  "username": "rainan",      // 必填，4-32位字母/数字/下划线，全局唯一（不区分大小写）
   "password": "Password123", // 必填，6-20位
   "nickname": "Rainan"       // 必填，1-32位显示昵称
 }
