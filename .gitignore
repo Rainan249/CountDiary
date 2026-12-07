@@ -5,6 +5,9 @@
 # Logs
 *.log
 
-# SQLite 运行时副产物；student_ledger.db 保持跟踪，随仓库同步演示库
+# 本地演示数据库（仅保留在本地，不入库）
+/student_ledger.db
+
+# SQLite 运行时副产物
 *.db-wal
 *.db-shm

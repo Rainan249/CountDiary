@@ -22,7 +22,9 @@ npm run build    # vue-tsc 类型检查 + 生产构建
 java -DDB_PATH=C:/path/to/CountDiary/student_ledger.db -jar backend/target/*.jar
 ```
 
-演示账号：`Rainan` / `Password123`（默认自动登录；也可退出后在登录页切换或注册新账号）。
+`student_ledger.db` 已在 `.gitignore` 中，只保存在本机，不入库。首次启动会自动建表、写入 13 个内置分类，并创建默认管理员 `admin` / `123456`。
+
+演示账号：本机演示库（若已存在）为 `Rainan` / `Password123`；全新环境请用 `admin` / `123456` 登录后在管理后台建号。
 
 ## 页面
 
