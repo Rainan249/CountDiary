@@ -62,7 +62,7 @@ public class RecordController {
     @GetMapping("/export")
     public void export(@ModelAttribute RecordQueryRequest query, HttpServletResponse response) throws IOException {
         List<RecordExportRow> rows = recordService.listForExport(query);
-        String filename = "CountDiray_export_" + LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE) + ".xlsx";
+        String filename = "CountDiary_export_" + LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE) + ".xlsx";
 
         response.setContentType(XLSX_CONTENT_TYPE);
         response.setCharacterEncoding("UTF-8");

@@ -11,8 +11,8 @@
 	<groupId>com.rainan</groupId>
 	<artifactId>student-ledger-backend</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>CountDiray</name>
-	<description>CountDiray 学生日常记账与 AI 复盘系统后端</description>
+	<name>CountDiary</name>
+	<description>CountDiary 学生日常记账与 AI 复盘系统后端</description>
 
 	<properties>
 		<java.version>17</java.version>

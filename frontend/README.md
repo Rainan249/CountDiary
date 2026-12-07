@@ -1,4 +1,4 @@
-# CountDiray · Frontend
+# CountDiary · Frontend
 
 面向大学生的日常记账与 AI 消费复盘前端。当前已包含可直接使用的看板页面，默认连接本地 Spring Boot 后端，覆盖记账、预算、固定支出、统计图表和 AI 对话；浏览器内 Mock 后端可按需开启。
 

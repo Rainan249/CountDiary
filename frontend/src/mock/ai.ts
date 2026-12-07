@@ -408,7 +408,7 @@ function respond(userId: number, payload: ChatPayload): ChatOutcome {
     if (intent.categoryId === 10 && !/花|买|吃|消费|支出/.test(text)) {
       conversations.delete(payload.conversationId)
       return {
-        text: '我是 CountDiray 的校园记账搭子：可以一句话记消费（如“中午二食堂麻辣烫18.5元”），可以说“兼职赚了200”存进小金库，也能查本月花了多少、生活费还剩多少、最近几笔账单。试试对我说一句话吧～',
+        text: '我是 CountDiary 的校园记账搭子：可以一句话记消费（如“中午二食堂麻辣烫18.5元”），可以说“兼职赚了200”存进小金库，也能查本月花了多少、生活费还剩多少、最近几笔账单。试试对我说一句话吧～',
         recordCreated: false,
         vaultUpdated: false,
       }

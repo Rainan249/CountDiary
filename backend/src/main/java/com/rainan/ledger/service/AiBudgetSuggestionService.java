@@ -268,7 +268,7 @@ public class AiBudgetSuggestionService {
                 LedgerMath.divide(historyTotal, historyMonths).toPlainString());
 
         return """
-                你是「CountDiray」学生记账应用中的 AI 财务管家。现在请为 %d 年 %d 月制定一份分类月度生活费预算建议。
+                你是「CountDiary」学生记账应用中的 AI 财务管家。现在请为 %d 年 %d 月制定一份分类月度生活费预算建议。
                 学生用户生活费有限，建议要务实、可执行，不能为了省钱把刚需压到不合理的水平。
 
                 ## 历史数据

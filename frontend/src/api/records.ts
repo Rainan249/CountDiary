@@ -52,7 +52,7 @@ export async function downloadRecordsExcel(params: RecordExportQuery = {}): Prom
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = url
-  anchor.download = filename ?? 'CountDiray_export.xlsx'
+  anchor.download = filename ?? 'CountDiary_export.xlsx'
   anchor.click()
   URL.revokeObjectURL(url)
 }

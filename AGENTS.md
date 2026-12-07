@@ -1,4 +1,4 @@
-# Project: CountDiray (学生日常记账与 AI 复盘系统)
+# Project: CountDiary (学生日常记账与 AI 复盘系统)
 
 ## 1. Workspace Structure
 - `docs/schema.sql`: MySQL 8.0 数据库建表与初始化分类脚本（唯一数据模型标准）。
