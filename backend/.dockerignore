@@ -1,0 +1,7 @@
+# 构建上下文为 backend/：只放行打包产物与构建脚本，避免把运行期库文件和大目录塞进上下文
+target/*
+!target/*.jar
+*.db
+*.db-wal
+*.db-shm
+src
