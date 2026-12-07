@@ -1,5 +1,7 @@
 -- SQLite 版表结构，字段/约束与 docs/schema.sql 保持一致。
 -- 金额列保留 DECIMAL(10,2) 声明以对齐 MySQL 语义；SQLite 无原生 DECIMAL，精度由 Java BigDecimal + Jackson 保证。
+-- 主从关系（用户→账单/预算/模板/诊断/模型配置、目标→小金库流水）已在 DDL 中显式声明外键；
+-- SQLite 默认不开启 enforcement，现有安装行为不变，需要强约束时执行 PRAGMA foreign_keys=ON。
 
 CREATE TABLE IF NOT EXISTS sys_user (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -38,7 +40,9 @@ CREATE TABLE IF NOT EXISTS biz_record (
     remark     TEXT    DEFAULT '',
     source     INTEGER NOT NULL DEFAULT 0,
     created_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
-    updated_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+    updated_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    CONSTRAINT fk_record_user FOREIGN KEY (user_id) REFERENCES sys_user (id) ON DELETE CASCADE,
+    CONSTRAINT fk_record_category FOREIGN KEY (category_id) REFERENCES biz_category (id)
 );
 CREATE INDEX IF NOT EXISTS idx_user_date_type ON biz_record (user_id, record_date, type);
 CREATE INDEX IF NOT EXISTS idx_user_category ON biz_record (user_id, category_id);
@@ -53,7 +57,9 @@ CREATE TABLE IF NOT EXISTS biz_vault_record (
     record_date    TEXT    NOT NULL,
     transfer_month TEXT    DEFAULT NULL,
     remark         TEXT    DEFAULT '',
-    created_at     TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+    created_at     TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    CONSTRAINT fk_vault_record_user FOREIGN KEY (user_id) REFERENCES sys_user (id) ON DELETE CASCADE,
+    CONSTRAINT fk_vault_record_goal FOREIGN KEY (goal_id) REFERENCES biz_vault_goal (id)
 );
 CREATE INDEX IF NOT EXISTS idx_vault_user_date ON biz_vault_record (user_id, record_date);
 -- goal_id 索引由 SchemaMigration 在补列后创建，兼容存量库
@@ -69,7 +75,8 @@ CREATE TABLE IF NOT EXISTS biz_vault_goal (
     sort_order    INTEGER NOT NULL DEFAULT 0,
     status        INTEGER NOT NULL DEFAULT 1,
     created_at    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
-    updated_at    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+    updated_at    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    CONSTRAINT fk_vault_goal_user FOREIGN KEY (user_id) REFERENCES sys_user (id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_vault_goal_user ON biz_vault_goal (user_id);
 
@@ -79,7 +86,8 @@ CREATE TABLE IF NOT EXISTS biz_budget (
     target_month TEXT    NOT NULL,
     amount       DECIMAL(10, 2) NOT NULL,
     created_at   TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
-    updated_at   TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+    updated_at   TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    CONSTRAINT fk_budget_user FOREIGN KEY (user_id) REFERENCES sys_user (id) ON DELETE CASCADE
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uk_user_month ON biz_budget (user_id, target_month);
 
@@ -94,7 +102,9 @@ CREATE TABLE IF NOT EXISTS biz_recurring_template (
     last_generated_month TEXT    DEFAULT NULL,
     remark               TEXT    DEFAULT '',
     created_at           TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
-    updated_at           TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+    updated_at           TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    CONSTRAINT fk_template_user FOREIGN KEY (user_id) REFERENCES sys_user (id) ON DELETE CASCADE,
+    CONSTRAINT fk_template_category FOREIGN KEY (category_id) REFERENCES biz_category (id)
 );
 CREATE INDEX IF NOT EXISTS idx_auto_day ON biz_recurring_template (auto_generate, billing_day);
 CREATE INDEX IF NOT EXISTS idx_template_user ON biz_recurring_template (user_id);
@@ -104,7 +114,8 @@ CREATE TABLE IF NOT EXISTS biz_ai_report (
     user_id      INTEGER NOT NULL,
     target_month TEXT    NOT NULL,
     content      TEXT    NOT NULL,
-    created_at   TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+    created_at   TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    CONSTRAINT fk_report_user FOREIGN KEY (user_id) REFERENCES sys_user (id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_report_user_month ON biz_ai_report (user_id, target_month);
 
@@ -115,6 +126,7 @@ CREATE TABLE IF NOT EXISTS biz_ai_config (
     api_key    TEXT    NOT NULL DEFAULT '',
     model_name TEXT    NOT NULL DEFAULT 'deepseek-chat',
     created_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
-    updated_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+    updated_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    CONSTRAINT fk_ai_config_user FOREIGN KEY (user_id) REFERENCES sys_user (id) ON DELETE CASCADE
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_config_user ON biz_ai_config (user_id);

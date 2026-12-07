@@ -61,10 +61,29 @@ CREATE TABLE `biz_record` (
                               `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
                               PRIMARY KEY (`id`),
                               KEY `idx_user_date_type` (`user_id`, `record_date`, `type`),
-                              KEY `idx_user_category` (`user_id`, `category_id`)
+                              KEY `idx_user_category` (`user_id`, `category_id`),
+                              CONSTRAINT `fk_record_user` FOREIGN KEY (`user_id`) REFERENCES `sys_user` (`id`) ON DELETE CASCADE,
+                              CONSTRAINT `fk_record_category` FOREIGN KEY (`category_id`) REFERENCES `biz_category` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='账单流水表';
 
--- 4. 小金库流水表（生活费之外的专项攒钱账户）
+-- 4. 小金库心愿目标表（母表：每个目标对应一个独立子账本）
+CREATE TABLE `biz_vault_goal` (
+                                  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+                                  `user_id` BIGINT UNSIGNED NOT NULL COMMENT '所属用户ID',
+                                  `name` VARCHAR(32) NOT NULL COMMENT '目标名称（如：买 iPad、旅行基金、应急金）',
+                                  `target_amount` DECIMAL(10, 2) NOT NULL COMMENT '目标金额（必须大于0）',
+                                  `icon` VARCHAR(50) DEFAULT NULL COMMENT '前端图标标识（emoji 或图标名）',
+                                  `color` VARCHAR(16) DEFAULT NULL COMMENT '图表展示十六进制色值',
+                                  `sort_order` INT NOT NULL DEFAULT 0 COMMENT '排序权重（升序）',
+                                  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态：1-进行中，2-已归档',
+                                  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+                                  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+                                  PRIMARY KEY (`id`),
+                                  KEY `idx_user_sort` (`user_id`, `sort_order`),
+                                  CONSTRAINT `fk_vault_goal_user` FOREIGN KEY (`user_id`) REFERENCES `sys_user` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='小金库心愿目标表';
+
+-- 4.1 小金库流水表（从表：主从关系 biz_vault_goal 1 : N biz_vault_record）
 CREATE TABLE `biz_vault_record` (
                                     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
                                     `user_id` BIGINT UNSIGNED NOT NULL COMMENT '所属用户ID',
@@ -79,24 +98,10 @@ CREATE TABLE `biz_vault_record` (
                                     PRIMARY KEY (`id`),
                                     KEY `idx_user_date` (`user_id`, `record_date`),
                                     KEY `idx_user_goal` (`user_id`, `goal_id`),
-                                    UNIQUE KEY `uk_user_transfer_month` (`user_id`, `transfer_month`)
+                                    UNIQUE KEY `uk_user_transfer_month` (`user_id`, `transfer_month`),
+                                    CONSTRAINT `fk_vault_record_user` FOREIGN KEY (`user_id`) REFERENCES `sys_user` (`id`) ON DELETE CASCADE,
+                                    CONSTRAINT `fk_vault_record_goal` FOREIGN KEY (`goal_id`) REFERENCES `biz_vault_goal` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='小金库流水表';
-
--- 4.1 小金库心愿目标表（每个目标对应一个独立子账本）
-CREATE TABLE `biz_vault_goal` (
-                                  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
-                                  `user_id` BIGINT UNSIGNED NOT NULL COMMENT '所属用户ID',
-                                  `name` VARCHAR(32) NOT NULL COMMENT '目标名称（如：买 iPad、旅行基金、应急金）',
-                                  `target_amount` DECIMAL(10, 2) NOT NULL COMMENT '目标金额（必须大于0）',
-                                  `icon` VARCHAR(50) DEFAULT NULL COMMENT '前端图标标识（emoji 或图标名）',
-                                  `color` VARCHAR(16) DEFAULT NULL COMMENT '图表展示十六进制色值',
-                                  `sort_order` INT NOT NULL DEFAULT 0 COMMENT '排序权重（升序）',
-                                  `status` TINYINT NOT NULL DEFAULT 1 COMMENT '状态：1-进行中，2-已归档',
-                                  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-                                  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-                                  PRIMARY KEY (`id`),
-                                  KEY `idx_user_sort` (`user_id`, `sort_order`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='小金库心愿目标表';
 
 -- 5. 月度总预算表（即每月生活费额度）
 CREATE TABLE `biz_budget` (
@@ -107,7 +112,8 @@ CREATE TABLE `biz_budget` (
                               `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
                               `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
                               PRIMARY KEY (`id`),
-                              UNIQUE KEY `uk_user_month` (`user_id`, `target_month`)
+                              UNIQUE KEY `uk_user_month` (`user_id`, `target_month`),
+                              CONSTRAINT `fk_budget_user` FOREIGN KEY (`user_id`) REFERENCES `sys_user` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='月度总预算表';
 
 -- 5. 周期性固定支出模板表
@@ -125,7 +131,9 @@ CREATE TABLE `biz_recurring_template` (
                                           `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
                                           PRIMARY KEY (`id`),
                                           KEY `idx_auto_day` (`auto_generate`, `billing_day`),
-                                          KEY `idx_user` (`user_id`)
+                                          KEY `idx_user` (`user_id`),
+                                          CONSTRAINT `fk_template_user` FOREIGN KEY (`user_id`) REFERENCES `sys_user` (`id`) ON DELETE CASCADE,
+                                          CONSTRAINT `fk_template_category` FOREIGN KEY (`category_id`) REFERENCES `biz_category` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='周期性固定支出模板表';
 
 -- 6. AI 月度消费诊断报告存档表
@@ -136,7 +144,8 @@ CREATE TABLE `biz_ai_report` (
                                  `content` TEXT NOT NULL COMMENT 'AI生成的Markdown格式诊断报告',
                                  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '生成时间',
                                  PRIMARY KEY (`id`),
-                                 KEY `idx_user_month` (`user_id`, `target_month`)
+                                 KEY `idx_user_month` (`user_id`, `target_month`),
+                                 CONSTRAINT `fk_report_user` FOREIGN KEY (`user_id`) REFERENCES `sys_user` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI月度消费诊断报告表';
 
 -- 7. 用户自定义 AI 模型配置表（BYOK）
@@ -149,7 +158,8 @@ CREATE TABLE `biz_ai_config` (
                                  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
                                  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
                                  PRIMARY KEY (`id`),
-                                 UNIQUE KEY `uk_user_id` (`user_id`)
+                                 UNIQUE KEY `uk_user_id` (`user_id`),
+                                 CONSTRAINT `fk_ai_config_user` FOREIGN KEY (`user_id`) REFERENCES `sys_user` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户AI模型配置表';
 
 -- 初始化 13 项内置全覆盖分类
