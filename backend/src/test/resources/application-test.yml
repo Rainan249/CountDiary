@@ -1,0 +1,4 @@
+spring:
+  datasource:
+    # 每个测试上下文使用独立的临时库，避免污染开发库 ./student_ledger.db
+    url: jdbc:sqlite:${java.io.tmpdir}/countdiray-test-${random.uuid}.db

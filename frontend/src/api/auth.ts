@@ -34,4 +34,18 @@ export function updateProfile(payload: UpdateProfilePayload): Promise<UserInfo> 
   return request<UserInfo>({ url: '/user/profile', method: 'put', data: payload })
 }
 
-export const authApi = { register, login, getMe, getAchievements, changePassword, updateProfile }
+/** 安全退出：使该用户已签发的全部 token 立即失效 */
+export function logout(): Promise<null> {
+  return request<null>({ url: '/auth/logout', method: 'post' })
+}
+
+export const authApi = {
+  register,
+  login,
+  logout,
+  getMe,
+  getAchievements,
+  changePassword,
+  updateProfile,
+}
+

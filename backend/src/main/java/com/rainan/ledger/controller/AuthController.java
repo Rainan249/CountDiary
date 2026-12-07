@@ -29,4 +29,13 @@ public class AuthController {
     public Result<LoginVO> login(@Valid @RequestBody LoginRequest request) {
         return Result.success(authService.login(request));
     }
+
+    /**
+     * 退出登录：令牌版本 +1，此前签发的所有 token 立即失效。
+     */
+    @PostMapping("/logout")
+    public Result<Void> logout() {
+        authService.logout();
+        return Result.success();
+    }
 }

@@ -30,6 +30,42 @@ const router = createRouter({
           meta: { title: '固定支出' },
         },
         {
+          path: 'vault',
+          name: 'vault',
+          component: () => import('@/views/VaultView.vue'),
+          meta: { title: '小金库' },
+        },
+        {
+          path: 'assistant',
+          name: 'assistant',
+          component: () => import('@/views/AssistantView.vue'),
+          meta: { title: 'AI 助手' },
+        },
+        {
+          path: 'diagnosis',
+          name: 'diagnosis',
+          component: () => import('@/views/DiagnosisView.vue'),
+          meta: { title: '月度诊断' },
+        },
+        {
+          path: 'ai-config',
+          name: 'ai-config',
+          component: () => import('@/views/AiConfigView.vue'),
+          meta: { title: 'AI 模型配置' },
+        },
+        {
+          path: 'budget',
+          name: 'budget',
+          component: () => import('@/views/BudgetView.vue'),
+          meta: { title: '生活费额度' },
+        },
+        {
+          path: 'profile',
+          name: 'profile',
+          component: () => import('@/views/ProfileView.vue'),
+          meta: { title: '个人中心' },
+        },
+        {
           path: 'admin',
           name: 'admin',
           component: () => import('@/views/AdminConsoleView.vue'),

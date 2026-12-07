@@ -3,6 +3,7 @@ package com.rainan.ledger.service;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.rainan.ledger.common.BusinessException;
 import com.rainan.ledger.common.JwtUtil;
+import com.rainan.ledger.common.UserContext;
 import com.rainan.ledger.dto.LoginRequest;
 import com.rainan.ledger.dto.RegisterRequest;
 import com.rainan.ledger.entity.SysUser;
@@ -60,5 +61,18 @@ public class AuthService {
         String token = jwtUtil.generateToken(user.getId(), user.getUsername(), tokenVersion);
         Integer role = user.getRole() == null ? 0 : user.getRole();
         return new LoginVO(token, user.getId(), user.getUsername(), user.getNickname(), role);
+    }
+
+    /**
+     * 退出登录：令牌版本 +1，使该用户此前签发的全部 token 立即失效。
+     */
+    public void logout() {
+        SysUser user = userMapper.selectById(UserContext.requireCurrentUserId());
+        if (user == null) {
+            throw new BusinessException(401, "登录状态已失效，请重新登录");
+        }
+        int tokenVersion = user.getTokenVersion() == null ? 0 : user.getTokenVersion();
+        user.setTokenVersion(tokenVersion + 1);
+        userMapper.updateById(user);
     }
 }

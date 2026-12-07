@@ -7,7 +7,7 @@ import { useLedgerStore } from '@/stores/ledger'
 import { monthLabel } from '@/utils/date'
 import { renderMarkdown } from '@/utils/markdown'
 
-const visible = defineModel<boolean>({ default: false })
+const props = defineProps<{ active?: boolean }>()
 const store = useLedgerStore()
 const report = ref<DiagnosisReport | null>(null)
 const loading = ref(false)
@@ -26,14 +26,18 @@ async function loadLatest(): Promise<void> {
   }
 }
 
-watch(visible, (open) => {
-  if (open) void loadLatest()
-})
+watch(
+  () => props.active,
+  (active) => {
+    if (active) void loadLatest()
+  },
+  { immediate: true },
+)
 
 watch(
   () => store.month,
   () => {
-    if (visible.value) void loadLatest()
+    if (props.active) void loadLatest()
   },
 )
 
@@ -51,16 +55,10 @@ async function generate(force = true): Promise<void> {
 </script>
 
 <template>
-  <el-dialog
-    v-model="visible"
-    :title="`月度消费诊断 · ${monthLabel(store.month)}`"
-    width="780px"
-    top="6vh"
-    class="diagnosis-dialog"
-  >
+  <div class="diagnosis-panel">
     <div class="diagnosis-head">
       <p class="muted small">
-        基于本月真实账单、预算执行率、零消费天数与分类排行自动生成；首次生成约需 20-60 秒，请勿关闭弹窗。
+        基于本月真实账单、预算执行率、零消费天数与分类排行自动生成；首次生成约需 20-60 秒，请耐心等待。
       </p>
       <el-button v-if="report" type="primary" :loading="generating" @click="generate(true)">
         重新生成
@@ -79,5 +77,5 @@ async function generate(force = true): Promise<void> {
         生成本月报告
       </el-button>
     </el-empty>
-  </el-dialog>
+  </div>
 </template>

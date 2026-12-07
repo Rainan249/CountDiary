@@ -1,6 +1,6 @@
 export { request, requestBlob, ApiError, setErrorNotifier, setUnauthorizedHandler } from './request'
 export { API_BASE_URL, USE_MOCK } from './config'
-export { authApi, register, login, getMe, getAchievements, changePassword, updateProfile } from './auth'
+export { authApi, register, login, logout, getMe, getAchievements, changePassword, updateProfile } from './auth'
 export {
   adminApi,
   getAdminOverview,

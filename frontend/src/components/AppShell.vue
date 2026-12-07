@@ -3,17 +3,13 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import type { AiConfig } from '@/types'
-import { getAiConfig } from '@/api'
+import { getAiConfig, logout as logoutApi } from '@/api'
 import { useLedgerStore } from '@/stores/ledger'
 import { clearToken, getRole } from '@/utils/token'
 import { currentMonth, shiftMonth } from '@/utils/date'
 import AiChatDrawer from '@/components/AiChatDrawer.vue'
-import AiConfigDialog from '@/components/AiConfigDialog.vue'
 import RecordFormDialog from '@/components/RecordFormDialog.vue'
-import BudgetDialog from '@/components/BudgetDialog.vue'
-import AccountDialog from '@/components/AccountDialog.vue'
 import AdminSettingsDialog from '@/components/AdminSettingsDialog.vue'
-import DiagnosisDialog from '@/components/DiagnosisDialog.vue'
 
 const store = useLedgerStore()
 const route = useRoute()
@@ -24,14 +20,10 @@ const aiOpen = computed({
     store.aiDrawerOpen = value
   },
 })
-const aiConfigOpen = ref(false)
 const aiConfig = ref<AiConfig | null>(null)
 const recordOpen = ref(false)
 const settingsOpen = ref(false)
-const budgetOpen = ref(false)
-const accountOpen = ref(false)
 const adminSettingsOpen = ref(false)
-const diagnosisOpen = ref(false)
 const refreshing = ref(false)
 const isCompact = ref(false)
 
@@ -93,6 +85,11 @@ const nickname = computed(() => store.me?.nickname ?? '同学')
 const streakDays = computed(() => store.achievements?.streakDays ?? store.me?.streakDays ?? 0)
 const isAdmin = computed(() => store.me?.role === 1 || getRole() === 1)
 const isAdminConsole = computed(() => route.name === 'admin')
+const showMonthSwitcher = computed(
+  () =>
+    !isAdminConsole.value &&
+    !['profile', 'ai-config', 'assistant'].includes(String(route.name)),
+)
 
 watch(
   () => store.me?.role,
@@ -105,7 +102,11 @@ watch(
 )
 const sectionTitle = computed(() => (route.meta.title as string | undefined) ?? '复盘看板')
 const dockTipPlacement = computed(() => (isCompact.value ? 'top' : 'right'))
-const settingsActive = computed(() => settingsOpen.value || route.name === 'templates')
+const settingsActive = computed(
+  () =>
+    settingsOpen.value ||
+    ['templates', 'ai-config', 'budget', 'profile', 'diagnosis'].includes(String(route.name)),
+)
 
 /** 全局时间回到今天：把共用月份切回当前月并清空账单页的日期/范围筛选 */
 function goToday(): void {
@@ -160,8 +161,9 @@ function goAdmin(): void {
   void router.push({ name: 'admin' }).catch(() => undefined)
 }
 
-function onUserCommand(command: string): void {
+async function onUserCommand(command: string): Promise<void> {
   if (command !== 'logout') return
+  await logoutApi().catch(() => undefined)
   clearToken()
   ElMessage.success('已退出登录')
   void router.push({ name: 'login' })
@@ -174,18 +176,23 @@ function goTemplates(): void {
 
 function openBudget(): void {
   settingsOpen.value = false
-  budgetOpen.value = true
+  void router.push({ name: 'budget' })
 }
 
 function openAccount(): void {
   settingsOpen.value = false
-  accountOpen.value = true
+  void router.push({ name: 'profile' })
+}
+
+function openDiagnosis(): void {
+  settingsOpen.value = false
+  void router.push({ name: 'diagnosis' })
 }
 
 function openAiConfig(): void {
   settingsOpen.value = false
   aiOpen.value = false
-  aiConfigOpen.value = true
+  void router.push({ name: 'ai-config' })
 }
 </script>
 
@@ -229,6 +236,49 @@ function openAiConfig(): void {
             stroke-linecap="round"
           >
             <path d="M5 20V10M12 20V4M19 20v-7" />
+          </svg>
+        </button>
+      </el-tooltip>
+
+      <el-tooltip content="小金库" :placement="dockTipPlacement" :show-after="200">
+        <button
+          type="button"
+          class="dock-btn"
+          :class="{ 'is-active': route.name === 'vault' }"
+          aria-label="小金库"
+          @click="router.push({ name: 'vault' })"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <rect x="3.5" y="6.5" width="17" height="12" rx="2.5" />
+            <path d="M3.5 10.5h17M16 15h1.5" />
+          </svg>
+        </button>
+      </el-tooltip>
+
+      <el-tooltip content="AI 助手" :placement="dockTipPlacement" :show-after="200">
+        <button
+          type="button"
+          class="dock-btn"
+          :class="{ 'is-active': route.name === 'assistant' }"
+          aria-label="AI 助手"
+          @click="router.push({ name: 'assistant' })"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 3.5 13.6 9l5.4 1.6-5.4 1.6L12 17.6l-1.6-5.4L5 10.6 10.4 9 12 3.5Z" />
           </svg>
         </button>
       </el-tooltip>
@@ -350,7 +400,7 @@ function openAiConfig(): void {
             </button>
             <span class="topbar-separator" aria-hidden="true">/</span>
             <span class="topbar-context">{{ sectionTitle }}</span>
-            <div v-if="!isAdminConsole" class="month-switcher" role="group" aria-label="月份切换">
+            <div v-if="showMonthSwitcher" class="month-switcher" role="group" aria-label="月份切换">
               <el-tooltip content="上一个月" placement="bottom" :show-after="200">
                 <button
                   type="button"
@@ -409,7 +459,7 @@ function openAiConfig(): void {
               返回今天
             </el-button>
             <el-button v-if="!isAdminConsole" class="ghost-action" :loading="refreshing" @click="refresh">刷新</el-button>
-            <el-button v-if="!isAdminConsole" class="ghost-action diagnosis-action" @click="diagnosisOpen = true">
+            <el-button v-if="!isAdminConsole" class="ghost-action diagnosis-action" @click="openDiagnosis">
               月度诊断
             </el-button>
           </div>
@@ -511,6 +561,27 @@ function openAiConfig(): void {
           <span class="settings-arrow" aria-hidden="true">›</span>
         </button>
 
+        <button type="button" class="settings-item" @click="openDiagnosis">
+          <span class="settings-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M6 3.5h8l4 4v13H6z" />
+              <path d="M14 3.5v4h4M9 12h6M9 15.5h4" />
+            </svg>
+          </span>
+          <span class="settings-copy">
+            <strong>月度诊断报告</strong>
+            <em>AI 复盘本月消费结构、预算执行与零消费天数</em>
+          </span>
+          <span class="settings-arrow" aria-hidden="true">›</span>
+        </button>
+
         <button type="button" class="settings-item" @click="openBudget">
           <span class="settings-icon" aria-hidden="true">
             <svg
@@ -556,16 +627,12 @@ function openAiConfig(): void {
     </el-dialog>
 
     <RecordFormDialog v-model="recordOpen" />
-    <BudgetDialog v-model="budgetOpen" />
-    <AccountDialog v-model="accountOpen" />
     <AdminSettingsDialog v-model="adminSettingsOpen" />
-    <DiagnosisDialog v-model="diagnosisOpen" />
     <AiChatDrawer
       v-model="aiOpen"
       :model-name="aiConfig?.modelName"
       @open-config="openAiConfig"
     />
-    <AiConfigDialog v-model="aiConfigOpen" @saved="loadAiConfig" />
   </div>
 </template>
 

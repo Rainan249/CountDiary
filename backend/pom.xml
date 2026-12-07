@@ -124,6 +124,9 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 				<configuration>
+					<!-- spring-boot:run 的 JVM 工作目录固定为仓库根目录，
+					     否则 SQLite 默认 ./student_ledger.db 会落到 backend/ 下生成空库 -->
+					<workingDirectory>${project.basedir}/..</workingDirectory>
 					<excludes>
 						<exclude>
 							<groupId>org.projectlombok</groupId>

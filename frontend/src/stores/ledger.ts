@@ -252,6 +252,11 @@ export const useLedgerStore = defineStore('ledger', () => {
     await refreshDashboard()
   }
 
+  /** 单独拉取当前月份预算：预算页直链进入或切换月份时用于回填已保存额度 */
+  async function loadBudget(): Promise<void> {
+    budget.value = await budgetApi.get(month.value)
+  }
+
   async function exportRecords(): Promise<void> {
     const range = recordRange()
     await recordApi.download({
@@ -313,6 +318,7 @@ export const useLedgerStore = defineStore('ledger', () => {
     loadTemplates,
     refreshDashboard,
     loadVaultSummary,
+    loadBudget,
     openAiDrawer,
   }
 })

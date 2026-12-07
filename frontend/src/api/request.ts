@@ -62,6 +62,12 @@ service.interceptors.request.use((config) => {
   return config
 })
 
+/**
+ * 登录/注册请求本身就是未登录状态，它们的 401 是凭证错误，
+ * 不能当作会话失效处理（否则错误密码会被改写成「登录状态已失效」）。
+ */
+const CREDENTIAL_URL = /\/auth\/(login|register)$/
+
 service.interceptors.response.use(
   (response) => {
     const payload = response.data
@@ -70,15 +76,23 @@ service.interceptors.response.use(
     if (result?.code === 200) return response
 
     const message = result?.message || '请求失败'
-    if (result?.code === 401) handleUnauthorized()
+    if (result?.code === 401 && !CREDENTIAL_URL.test(response.config.url ?? '')) {
+      handleUnauthorized()
+    }
     errorNotifier(message, result?.code ?? 500)
     return Promise.reject(new ApiError(result?.code ?? 500, message))
   },
   (error: unknown) => {
     if (axios.isAxiosError<Result<unknown>>(error)) {
       if (error.response?.status === 401) {
+        const body = error.response.data
+        if (CREDENTIAL_URL.test(error.config?.url ?? '')) {
+          const credentialMessage = body?.message || '用户名或密码错误'
+          errorNotifier(credentialMessage, 401)
+          return Promise.reject(new ApiError(401, credentialMessage))
+        }
         handleUnauthorized()
-        const unauthorizedMessage = '登录状态已失效，请重新登录'
+        const unauthorizedMessage = body?.message || '登录状态已失效，请重新登录'
         errorNotifier(unauthorizedMessage, 401)
         return Promise.reject(new ApiError(401, unauthorizedMessage))
       }

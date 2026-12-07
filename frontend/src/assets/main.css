@@ -855,6 +855,15 @@ a {
   flex-wrap: wrap;
 }
 
+/* 面板（弹窗与独立页面共用）底部操作区 */
+.panel-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
 .range-switch {
   display: inline-flex;
   align-items: center;

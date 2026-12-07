@@ -4,8 +4,8 @@ import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { fetchAvailableModels, getAiConfig, saveAiConfig } from '@/api'
 
-const visible = defineModel<boolean>({ default: false })
-const emit = defineEmits<{ saved: [] }>()
+const props = defineProps<{ active?: boolean }>()
+const emit = defineEmits<{ close: []; saved: [] }>()
 
 const formRef = ref<FormInstance>()
 const loading = ref(false)
@@ -109,7 +109,7 @@ async function submit(): Promise<void> {
     })
     ElMessage.success('AI 模型配置已保存')
     emit('saved')
-    visible.value = false
+    emit('close')
   } catch {
     // 错误提示由全局响应拦截器统一弹出
   } finally {
@@ -117,73 +117,75 @@ async function submit(): Promise<void> {
   }
 }
 
-watch(visible, (open) => {
-  if (!open) return
-  void loadConfig().finally(() => {
-    void nextTick(() => formRef.value?.clearValidate())
-  })
-})
+watch(
+  () => props.active,
+  (active) => {
+    if (!active) return
+    void loadConfig().finally(() => {
+      void nextTick(() => formRef.value?.clearValidate())
+    })
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
-  <el-dialog v-model="visible" title="AI 模型配置" width="min(520px, 94vw)">
-    <div v-loading="loading" class="config-body">
-      <div class="preset-row">
-        <span class="preset-label">快捷预设</span>
-        <button
-          v-for="preset in presets"
-          :key="preset.label"
-          type="button"
-          class="preset-pill"
-          :class="{ 'is-active': configForm.baseUrl === preset.baseUrl }"
-          @click="configForm.baseUrl = preset.baseUrl"
-        >
-          {{ preset.label }}
-        </button>
-      </div>
-
-      <el-form ref="formRef" :model="configForm" :rules="rules" label-position="top">
-        <el-form-item label="API 地址（Base URL）" prop="baseUrl">
-          <el-input v-model="configForm.baseUrl" placeholder="https://api.deepseek.com/v1" />
-        </el-form-item>
-
-        <el-form-item label="API Key" prop="apiKey">
-          <el-input
-            v-model="configForm.apiKey"
-            type="password"
-            show-password
-            :placeholder="hasApiKey ? '已保存密钥，保持脱敏值即可沿用' : '请输入 API Key'"
-          />
-        </el-form-item>
-        <p v-if="hasApiKey" class="config-hint">
-          已保存的密钥会以脱敏形式回显；不修改将沿用原 Key。
-        </p>
-
-        <div class="model-row">
-          <el-form-item label="模型选择" prop="modelName" class="model-item">
-            <el-select
-              v-model="configForm.modelName"
-              filterable
-              allow-create
-              default-first-option
-              placeholder="选择或手动输入模型名"
-              style="width: 100%"
-            >
-              <el-option v-for="model in modelOptions" :key="model" :label="model" :value="model" />
-            </el-select>
-          </el-form-item>
-          <el-button class="model-fetch" :loading="fetchingModels" @click="fetchModels">
-            获取模型
-          </el-button>
-        </div>
-      </el-form>
+  <div v-loading="loading" class="config-body">
+    <div class="preset-row">
+      <span class="preset-label">快捷预设</span>
+      <button
+        v-for="preset in presets"
+        :key="preset.label"
+        type="button"
+        class="preset-pill"
+        :class="{ 'is-active': configForm.baseUrl === preset.baseUrl }"
+        @click="configForm.baseUrl = preset.baseUrl"
+      >
+        {{ preset.label }}
+      </button>
     </div>
 
-    <template #footer>
-      <el-button @click="visible = false">取消</el-button>
+    <el-form ref="formRef" :model="configForm" :rules="rules" label-position="top">
+      <el-form-item label="API 地址（Base URL）" prop="baseUrl">
+        <el-input v-model="configForm.baseUrl" placeholder="https://api.deepseek.com/v1" />
+      </el-form-item>
+
+      <el-form-item label="API Key" prop="apiKey">
+        <el-input
+          v-model="configForm.apiKey"
+          type="password"
+          show-password
+          :placeholder="hasApiKey ? '已保存密钥，保持脱敏值即可沿用' : '请输入 API Key'"
+        />
+      </el-form-item>
+      <p v-if="hasApiKey" class="config-hint">
+        已保存的密钥会以脱敏形式回显；不修改将沿用原 Key。
+      </p>
+
+      <div class="model-row">
+        <el-form-item label="模型选择" prop="modelName" class="model-item">
+          <el-select
+            v-model="configForm.modelName"
+            filterable
+            allow-create
+            default-first-option
+            placeholder="选择或手动输入模型名"
+            style="width: 100%"
+          >
+            <el-option v-for="model in modelOptions" :key="model" :label="model" :value="model" />
+          </el-select>
+        </el-form-item>
+        <el-button class="model-fetch" :loading="fetchingModels" @click="fetchModels">
+          获取模型
+        </el-button>
+      </div>
+    </el-form>
+
+    <div class="panel-actions">
+      <el-button @click="emit('close')">取消</el-button>
       <el-button type="primary" :loading="saving" @click="submit">保存配置</el-button>
-    </template>
-  </el-dialog>
+    </div>
+  </div>
 </template>
 
 <style scoped>

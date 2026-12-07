@@ -3,7 +3,7 @@ import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { useRouter } from 'vue-router'
-import { authApi } from '@/api'
+import { authApi, logout as logoutApi } from '@/api'
 import type { AdminSortField } from '@/types'
 import { useLedgerStore } from '@/stores/ledger'
 import { clearToken } from '@/utils/token'
@@ -94,6 +94,7 @@ async function logout(): Promise<void> {
     if (error === 'cancel' || error === 'close') return
     return
   }
+  await logoutApi().catch(() => undefined)
   clearToken()
   visible.value = false
   ElMessage.success('已退出登录')
