@@ -22,7 +22,7 @@ npm run build    # vue-tsc 类型检查 + 生产构建
 java -DDB_PATH=C:/path/to/CountDiary/student_ledger.db -jar backend/target/*.jar
 ```
 
-演示账号：`rainan` / `Password123`（默认自动登录；也可退出后在登录页切换或注册新账号）。
+演示账号：`Rainan` / `Password123`（默认自动登录；也可退出后在登录页切换或注册新账号）。
 
 ## 页面
 

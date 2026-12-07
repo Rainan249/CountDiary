@@ -3,7 +3,7 @@ server:
 
 spring:
   application:
-    name: countdiray-backend
+    name: countdiary-backend
   datasource:
     # SQLite 路径默认相对当前工作目录；从仓库根目录启动即命中 ./student_ledger.db，
     # 也可用环境变量或启动参数 DB_PATH 覆盖，避免在不同目录启动时建出空库。
