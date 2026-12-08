@@ -1,38 +1,13 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
-import { ElMessage } from 'element-plus'
-import { aiApi } from '@/api'
-import { useLedgerStore } from '@/stores/ledger'
+import { nextTick, onMounted, ref, watch } from 'vue'
+import { useAiChatStore } from '@/stores/aiChat'
+import { pad2 } from '@/utils/date'
 import { renderMarkdown } from '@/utils/markdown'
-
-interface ChatMessage {
-  id: number
-  role: 'user' | 'assistant'
-  content: string
-}
 
 const props = defineProps<{ modelName?: string }>()
 const emit = defineEmits<{ 'open-config': [] }>()
-const store = useLedgerStore()
+const chat = useAiChatStore()
 const scrollRef = ref<HTMLDivElement | null>(null)
-const input = ref('')
-const sending = ref(false)
-const conversationId = ref(aiApi.createConversationId())
-
-let messageSeq = 1
-let controller: AbortController | null = null
-
-function greeting(): ChatMessage {
-  return {
-    id: ++messageSeq,
-    role: 'assistant',
-    content:
-      '你好，我是 CountDiary 的校园记账助手。可以一句话记消费（如“中午二食堂麻辣烫18.5元”），也可以说“兼职赚了200元存进小金库”，还能问“这个月花了多少”“生活费还剩多少”。',
-  }
-}
-
-const messages = ref<ChatMessage[]>([greeting()])
-const isWelcome = computed(() => messages.value.length === 1)
 
 function scrollToBottom(): void {
   void nextTick(() => {
@@ -41,67 +16,27 @@ function scrollToBottom(): void {
   })
 }
 
-function resetConversation(): void {
-  controller?.abort()
-  controller = null
-  sending.value = false
-  conversationId.value = aiApi.createConversationId()
-  messages.value = [greeting()]
-  input.value = ''
+function formatSessionTime(timestamp: number): string {
+  const date = new Date(timestamp)
+  return `${pad2(date.getMonth() + 1)}-${pad2(date.getDate())} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`
 }
 
-function stop(): void {
-  controller?.abort()
-  controller = null
-  sending.value = false
+function handleSelectSession(command: string | number | object): void {
+  if (typeof command === 'number' || typeof command === 'string') {
+    chat.selectSession(Number(command))
+  }
 }
 
-async function send(): Promise<void> {
-  const text = input.value.trim()
-  if (!text || sending.value) return
+onMounted(scrollToBottom)
 
-  input.value = ''
-  messages.value.push({ id: ++messageSeq, role: 'user', content: text })
-  messages.value.push({ id: ++messageSeq, role: 'assistant', content: '' })
-  const assistantIndex = messages.value.length - 1
-  sending.value = true
-  controller = new AbortController()
-  let recordRefreshed = false
-  let vaultRefreshed = false
-  scrollToBottom()
-
-  let streamFailed = false
-  await aiApi.chat(
-    { conversationId: conversationId.value, message: text },
-    {
-      onText: (chunk) => {
-        const target = messages.value[assistantIndex]
-        if (!target) return
-        target.content += chunk
-        scrollToBottom()
-      },
-      onRefresh: (content) => {
-        if (content === 'VAULT_UPDATED') vaultRefreshed = true
-        else recordRefreshed = true
-        void store.silentRefresh().catch(() => undefined)
-      },
-      onError: (error) => {
-        streamFailed = true
-        const target = messages.value[assistantIndex]
-        if (target && !target.content) target.content = `抱歉，这次对话没有完成：${error.message}`
-        ElMessage.error(error.message)
-      },
-    },
-    controller.signal,
-  )
-
-  sending.value = false
-  controller = null
-  if (streamFailed) return
-  if (vaultRefreshed && recordRefreshed) ElMessage.success('账单与小金库已同步')
-  else if (vaultRefreshed) ElMessage.success('小金库已同步')
-  else if (recordRefreshed) ElMessage.success('账单与月度统计已同步')
-}
+watch(
+  () => [
+    chat.activeId,
+    chat.messages.length,
+    chat.messages[chat.messages.length - 1]?.content.length ?? 0,
+  ],
+  () => scrollToBottom(),
+)
 </script>
 
 <template>
@@ -122,28 +57,75 @@ async function send(): Promise<void> {
             </button>
           </div>
         </div>
-        <el-button
-          type="primary"
-          plain
-          round
-          size="small"
-          class="ai-new-chat"
-          @click="resetConversation"
-        >
-          <span class="ai-new-chat-plus" aria-hidden="true">+</span>
-          新对话
-        </el-button>
+        <div class="ai-head-actions">
+          <el-dropdown
+            v-if="chat.historySessions.length > 0"
+            trigger="click"
+            placement="bottom-end"
+            popper-class="ai-history-popper"
+            @command="handleSelectSession"
+          >
+            <button
+              type="button"
+              class="ai-history-btn"
+              title="最近对话"
+              aria-label="最近对话"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="8.5" />
+                <path d="M12 7.5V12l3 2" />
+              </svg>
+            </button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item
+                  v-for="session in chat.historySessions"
+                  :key="session.id"
+                  :command="session.id"
+                  class="ai-history-option"
+                >
+                  <span
+                    class="ai-history-dot"
+                    :class="{ 'is-active': session.id === chat.activeId }"
+                    aria-hidden="true"
+                  />
+                  <span class="ai-history-title">{{ session.title }}</span>
+                  <span class="ai-history-time">{{ formatSessionTime(session.updatedAt) }}</span>
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+          <el-button
+            type="primary"
+            plain
+            round
+            size="small"
+            class="ai-new-chat"
+            @click="chat.newConversation()"
+          >
+            <span class="ai-new-chat-plus" aria-hidden="true">+</span>
+            新对话
+          </el-button>
+        </div>
       </header>
 
       <div ref="scrollRef" class="ai-messages">
-        <div v-if="isWelcome" class="ai-welcome">
+        <div v-if="chat.isWelcome" class="ai-welcome">
           <span class="ai-welcome-kicker">AI 财务管家</span>
           <h3>今天想记点什么？</h3>
           <p>一句自然语言，记账、查账、问预算</p>
         </div>
         <template v-else>
           <div
-            v-for="message in messages"
+            v-for="message in chat.messages"
             :key="message.id"
             :class="['ai-message', `is-${message.role}`]"
           >
@@ -166,19 +148,19 @@ async function send(): Promise<void> {
       <footer class="ai-input">
         <div class="ai-composer">
           <el-input
-            v-model="input"
+            v-model="chat.draft"
             class="ai-composer-input"
             placeholder="和 AI 说一句话…"
-            @keydown.enter.prevent="send"
+            @keydown.enter.prevent="chat.send()"
           />
           <button
             type="button"
             class="ai-send"
-            :disabled="!sending && !input.trim()"
-            :aria-label="sending ? '停止' : '发送'"
-            @click="sending ? stop() : send()"
+            :disabled="!chat.sending && !chat.draft.trim()"
+            :aria-label="chat.sending ? '停止' : '发送'"
+            @click="chat.sending ? chat.stop() : chat.send()"
           >
-            <span v-if="sending" class="ai-stop-square" aria-hidden="true"></span>
+            <span v-if="chat.sending" class="ai-stop-square" aria-hidden="true"></span>
             <svg
               v-else
               viewBox="0 0 24 24"

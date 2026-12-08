@@ -2062,6 +2062,82 @@ a {
   line-height: 1;
 }
 
+.ai-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.ai-history-btn {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease;
+}
+
+.ai-history-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.ai-history-btn:hover,
+.ai-history-btn:focus-visible {
+  border-color: var(--brand-line);
+  color: var(--brand);
+  outline: none;
+}
+
+.ai-history-popper {
+  min-width: 240px;
+}
+
+.ai-history-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.ai-history-option .ai-history-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+}
+
+.ai-history-option .ai-history-time {
+  flex: none;
+  color: var(--muted-soft);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ai-history-dot {
+  width: 5px;
+  height: 5px;
+  flex: none;
+  border: 1px solid var(--muted-soft);
+  border-radius: 50%;
+}
+
+.ai-history-dot.is-active {
+  border-color: var(--brand);
+  background: var(--brand);
+}
+
 .ai-head-main {
   min-width: 0;
 }
