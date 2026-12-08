@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { getAiConfig } from '@/api'
+import type { AiConfig } from '@/types'
 import AiChatPanel from '@/components/panels/AiChatPanel.vue'
 
 const router = useRouter()
-const modelName = ref<string>()
+const aiConfig = ref<AiConfig | null>(null)
+const aiConfigured = computed(() =>
+  Boolean(aiConfig.value?.hasApiKey && aiConfig.value.modelName),
+)
 
 onMounted(async () => {
   try {
-    modelName.value = (await getAiConfig()).modelName
+    aiConfig.value = await getAiConfig()
   } catch {
     // 未配置模型时静默降级，面板显示「未配置」
   }
@@ -23,7 +27,11 @@ function openConfig(): void {
 <template>
   <div class="page assistant-page">
     <div class="card assistant-card">
-      <AiChatPanel :model-name="modelName" @open-config="openConfig" />
+      <AiChatPanel
+        :model-name="aiConfig?.modelName"
+        :configured="aiConfigured"
+        @open-config="openConfig"
+      />
     </div>
   </div>
 </template>

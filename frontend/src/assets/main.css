@@ -2182,6 +2182,10 @@ a {
   flex-shrink: 0;
 }
 
+.ai-model-dot.is-off {
+  background: var(--muted-soft);
+}
+
 .ai-model-name {
   overflow: hidden;
   text-overflow: ellipsis;

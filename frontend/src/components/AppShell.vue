@@ -21,6 +21,9 @@ const aiOpen = computed({
   },
 })
 const aiConfig = ref<AiConfig | null>(null)
+const aiConfigured = computed(() =>
+  Boolean(aiConfig.value?.hasApiKey && aiConfig.value.modelName),
+)
 const recordOpen = ref(false)
 const settingsOpen = ref(false)
 const adminSettingsOpen = ref(false)
@@ -40,6 +43,10 @@ async function loadAiConfig(): Promise<void> {
     // 错误提示由全局响应拦截器统一弹出
   }
 }
+
+watch(aiOpen, (open) => {
+  if (open) void loadAiConfig()
+})
 
 onMounted(() => {
   void store.bootstrap().catch(() => undefined)
@@ -636,6 +643,7 @@ function openAiConfig(): void {
     <AiChatDrawer
       v-model="aiOpen"
       :model-name="aiConfig?.modelName"
+      :configured="aiConfigured"
       @open-config="openAiConfig"
     />
   </div>

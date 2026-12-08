@@ -1,13 +1,34 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref, watch } from 'vue'
+import { ElMessageBox } from 'element-plus'
 import { useAiChatStore } from '@/stores/aiChat'
 import { pad2 } from '@/utils/date'
 import { renderMarkdown } from '@/utils/markdown'
 
-const props = defineProps<{ modelName?: string }>()
+const props = withDefaults(
+  defineProps<{ modelName?: string; configured?: boolean }>(),
+  { configured: false },
+)
 const emit = defineEmits<{ 'open-config': [] }>()
 const chat = useAiChatStore()
 const scrollRef = ref<HTMLDivElement | null>(null)
+
+function requestSend(): void {
+  if (!chat.draft.trim() || chat.sending) return
+  if (!props.configured) {
+    void ElMessageBox.confirm(
+      '当前还没有可用的 AI 配置，请先填写 API 地址、API Key 和模型名称。',
+      '未配置 AI 模型',
+      { confirmButtonText: '去配置', cancelButtonText: '稍后', type: 'warning' },
+    )
+      .then(() => {
+        emit('open-config')
+      })
+      .catch(() => undefined)
+    return
+  }
+  void chat.send()
+}
 
 function scrollToBottom(): void {
   void nextTick(() => {
@@ -49,11 +70,21 @@ watch(
             <button
               type="button"
               class="ai-model-badge"
-              :title="`当前模型：${props.modelName || '未配置'}，点击配置`"
+              :title="
+                props.configured
+                  ? `当前模型：${props.modelName || '未配置'}，点击配置`
+                  : '尚未配置 AI 模型，点击配置'
+              "
               @click="emit('open-config')"
             >
-              <span class="ai-model-dot" aria-hidden="true" />
-              <span class="ai-model-name">{{ props.modelName || '未配置' }}</span>
+              <span
+                class="ai-model-dot"
+                :class="{ 'is-off': !props.configured }"
+                aria-hidden="true"
+              />
+              <span class="ai-model-name">
+                {{ props.configured ? props.modelName || '未配置' : '未配置' }}
+              </span>
             </button>
           </div>
         </div>
@@ -151,14 +182,14 @@ watch(
             v-model="chat.draft"
             class="ai-composer-input"
             placeholder="和 AI 说一句话…"
-            @keydown.enter.prevent="chat.send()"
+            @keydown.enter.prevent="requestSend"
           />
           <button
             type="button"
             class="ai-send"
             :disabled="!chat.sending && !chat.draft.trim()"
             :aria-label="chat.sending ? '停止' : '发送'"
-            @click="chat.sending ? chat.stop() : chat.send()"
+            @click="chat.sending ? chat.stop() : requestSend()"
           >
             <span v-if="chat.sending" class="ai-stop-square" aria-hidden="true"></span>
             <svg
