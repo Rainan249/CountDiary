@@ -295,18 +295,18 @@ function changePage(value: number): void {
         <div class="records-filters">
           <el-input
             v-model="store.filters.keyword"
+            class="filter-keyword"
             placeholder="搜索备注，如：麻辣烫"
             clearable
-            style="width: 220px"
             @keyup.enter="applyFilters"
             @clear="applyFilters"
           />
           <el-select
             v-model="store.filters.categoryId"
+            class="filter-category"
             placeholder="全部分类"
             clearable
             filterable
-            style="width: 140px"
             @change="applyFilters"
           >
             <el-option
@@ -318,11 +318,11 @@ function changePage(value: number): void {
           </el-select>
           <el-date-picker
             v-model="store.filters.date"
+            class="filter-date"
             type="date"
             value-format="YYYY-MM-DD"
             placeholder="指定日期"
             clearable
-            style="width: 150px"
             @change="onDateFilterChange"
           />
           <el-button @click="resetFilters">重置</el-button>
@@ -395,6 +395,37 @@ function changePage(value: number): void {
             </template>
           </el-table-column>
         </el-table>
+      </div>
+
+      <div v-loading="store.recordsLoading" class="records-mobile-list">
+        <template v-if="store.records.length">
+          <article v-for="record in store.records" :key="record.id" class="record-card">
+            <div class="record-card-head">
+              <span class="category-cell">
+                <span class="dot" :style="{ background: record.categoryColor }" />
+                {{ record.categoryName }}
+              </span>
+              <MoneyText
+                :value="record.amount"
+                sign="-"
+                class="is-expense record-card-amount"
+              />
+            </div>
+            <p v-if="record.remark" class="record-card-remark">{{ record.remark }}</p>
+            <div class="record-card-foot">
+              <span class="record-card-date">{{ record.recordDate }}</span>
+              <el-tag size="small" :class="['source-tag', sourceClass(record.source)]">
+                {{ SOURCE_LABELS[record.source] }}
+              </el-tag>
+              <span class="record-card-ops">
+                <el-button link type="primary" @click="openEdit(record)">编辑</el-button>
+                <span class="action-divider" aria-hidden="true" />
+                <el-button link type="danger" @click="remove(record)">删除</el-button>
+              </span>
+            </div>
+          </article>
+        </template>
+        <p v-else class="records-mobile-empty">{{ emptyText }}</p>
       </div>
 
       <div class="records-footer">
@@ -480,13 +511,132 @@ function changePage(value: number): void {
   white-space: nowrap;
 }
 
+.records-filters :deep(.filter-keyword) {
+  width: 220px;
+}
+
+.records-filters :deep(.filter-category) {
+  width: 140px;
+}
+
+.records-filters :deep(.filter-date) {
+  width: 150px;
+}
+
+.records-mobile-list {
+  display: none;
+}
+
+.record-card {
+  padding: 13px 16px 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.record-card:last-child {
+  border-bottom: 0;
+}
+
+.record-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.record-card-amount {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.record-card-remark {
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.record-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.record-card-ops {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.record-card-ops .el-button {
+  margin: 0;
+  padding: 0;
+  height: auto;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.records-mobile-empty {
+  padding: 32px 16px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+@media (max-width: 720px) {
+  .records-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .records-filters .filter-keyword {
+    grid-column: 1 / -1;
+  }
+
+  .records-filters :deep(.filter-keyword),
+  .records-filters :deep(.filter-category),
+  .records-filters :deep(.filter-date) {
+    width: 100%;
+  }
+
+  .records-filters :deep(.el-button) {
+    justify-self: start;
+  }
+}
+
 @media (max-width: 560px) {
+  .records-table-scroll {
+    display: none;
+  }
+
+  .records-mobile-list {
+    display: block;
+  }
+
   .records-budget-alert {
     align-items: flex-start;
   }
 
   .records-budget-rate {
     display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .records-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .records-filters .filter-keyword {
+    grid-column: auto;
   }
 }
 </style>

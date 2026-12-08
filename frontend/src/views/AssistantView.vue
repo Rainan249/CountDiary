@@ -32,6 +32,7 @@ function openConfig(): void {
 .assistant-page {
   display: flex;
   height: calc(100vh - 132px);
+  height: calc(100dvh - 132px);
   min-height: 420px;
 }
 
@@ -41,5 +42,31 @@ function openConfig(): void {
   min-height: 0;
   min-width: 0;
   overflow: hidden;
+}
+
+@media (max-width: 1000px) {
+  .assistant-page {
+    height: auto;
+    min-height: 0;
+    padding-bottom: 0;
+  }
+
+  .assistant-card {
+    height: calc(100dvh - 186px);
+    min-height: 340px;
+  }
+}
+
+@media (max-width: 860px) {
+  .assistant-card {
+    height: calc(100dvh - 178px);
+  }
+}
+
+@media (max-width: 720px) {
+  .assistant-card {
+    height: calc(100dvh - 170px);
+    min-height: 320px;
+  }
 }
 </style>

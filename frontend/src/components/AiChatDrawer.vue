@@ -7,7 +7,7 @@ const emit = defineEmits<{ 'open-config': [] }>()
 </script>
 
 <template>
-  <el-drawer v-model="visible" size="420px" :with-header="false" class="ai-drawer">
+  <el-drawer v-model="visible" size="min(420px, 100vw)" :with-header="false" class="ai-drawer">
     <AiChatPanel :model-name="props.modelName" @open-config="emit('open-config')" />
   </el-drawer>
 </template>

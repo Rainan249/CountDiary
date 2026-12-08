@@ -197,7 +197,7 @@ function openAiConfig(): void {
 </script>
 
 <template>
-  <div class="app-layout">
+  <div class="app-layout" :class="{ 'is-assistant-route': route.name === 'assistant' }">
     <nav class="dock" aria-label="主导航">
       <template v-if="!isAdmin">
       <el-tooltip content="账单流水" :placement="dockTipPlacement" :show-after="200">
@@ -220,26 +220,6 @@ function openAiConfig(): void {
         </button>
       </el-tooltip>
 
-      <el-tooltip content="复盘统计" :placement="dockTipPlacement" :show-after="200">
-        <button
-          type="button"
-          class="dock-btn"
-          :class="{ 'is-active': route.name === 'dashboard' }"
-          aria-label="复盘统计"
-          @click="goDashboard"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.9"
-            stroke-linecap="round"
-          >
-            <path d="M5 20V10M12 20V4M19 20v-7" />
-          </svg>
-        </button>
-      </el-tooltip>
-
       <el-tooltip content="小金库" :placement="dockTipPlacement" :show-after="200">
         <button
           type="button"
@@ -258,6 +238,26 @@ function openAiConfig(): void {
           >
             <rect x="3.5" y="6.5" width="17" height="12" rx="2.5" />
             <path d="M3.5 10.5h17M16 15h1.5" />
+          </svg>
+        </button>
+      </el-tooltip>
+
+      <el-tooltip content="复盘统计" :placement="dockTipPlacement" :show-after="200">
+        <button
+          type="button"
+          class="dock-btn"
+          :class="{ 'is-active': route.name === 'dashboard' }"
+          aria-label="复盘统计"
+          @click="goDashboard"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.9"
+            stroke-linecap="round"
+          >
+            <path d="M5 20V10M12 20V4M19 20v-7" />
           </svg>
         </button>
       </el-tooltip>
@@ -425,7 +425,7 @@ function openAiConfig(): void {
                 v-model="monthModel"
                 type="month"
                 value-format="YYYY-MM"
-                format="YYYY 年 MM 月"
+                :format="isCompact ? 'YYYY-MM' : 'YYYY 年 MM 月'"
                 :clearable="false"
                 class="month-picker"
               />
@@ -458,7 +458,7 @@ function openAiConfig(): void {
             >
               返回今天
             </el-button>
-            <el-button v-if="!isAdminConsole" class="ghost-action" :loading="refreshing" @click="refresh">刷新</el-button>
+            <el-button v-if="!isAdminConsole" class="ghost-action refresh-action" :loading="refreshing" @click="refresh">刷新</el-button>
             <el-button v-if="!isAdminConsole" class="ghost-action diagnosis-action" @click="openDiagnosis">
               月度诊断
             </el-button>
@@ -471,7 +471,12 @@ function openAiConfig(): void {
               placement="bottom"
               :show-after="200"
             >
-              <button type="button" class="streak-chip" @click="openAccount">
+              <button
+                type="button"
+                class="streak-chip"
+                :aria-label="`已连续记账 ${streakDays} 天，点击查看成就`"
+                @click="openAccount"
+              >
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
@@ -682,5 +687,21 @@ function openAiConfig(): void {
 .page-shift-leave-to {
   opacity: 0;
   transform: translateY(-4px);
+}
+
+@media (max-width: 1200px) {
+  .streak-chip {
+    padding: 0 9px;
+  }
+
+  .streak-chip span {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .streak-chip {
+    display: none;
+  }
 }
 </style>

@@ -127,7 +127,26 @@ onMounted(() => {
           <el-table-column prop="remark" label="备注" min-width="160" show-overflow-tooltip />
         </el-table>
 
-        <el-empty v-else description="还没有小金库流水" />
+        <div v-if="records.length" class="vault-records-mobile">
+          <article v-for="record in records" :key="record.id" class="vault-record-card">
+            <div class="vault-record-head">
+              <span class="vault-record-goal">{{ record.goalName }}</span>
+              <span :class="record.type === 1 ? 'vault-amount-in' : 'vault-amount-out'">
+                {{ record.type === 1 ? '+' : '-' }}¥{{ formatMoney(record.amount) }}
+              </span>
+            </div>
+            <div class="vault-record-meta">
+              <span>{{ record.recordDate }}</span>
+              <span v-if="record.sourceTag">{{ record.sourceTag }}</span>
+              <el-tag :type="record.type === 1 ? 'success' : 'warning'" size="small">
+                {{ record.type === 1 ? '存入' : '取出' }}
+              </el-tag>
+            </div>
+            <p v-if="record.remark" class="vault-record-remark">{{ record.remark }}</p>
+          </article>
+        </div>
+
+        <el-empty v-if="!records.length" description="还没有小金库流水" />
       </div>
     </section>
 
@@ -275,6 +294,27 @@ onMounted(() => {
   white-space: nowrap;
 }
 
+@media (max-width: 560px) {
+  .vault-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .vault-kpi {
+    padding: 14px;
+  }
+
+  .vault-kpi-value {
+    margin-top: 6px;
+    font-size: 19px;
+  }
+
+  .vault-goal-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
 .vault-empty {
   padding: 8px;
 }
@@ -282,6 +322,63 @@ onMounted(() => {
 .vault-records {
   padding: 6px 8px;
   overflow: hidden;
+}
+
+.vault-records-mobile {
+  display: none;
+}
+
+.vault-record-card {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.vault-record-card:last-child {
+  border-bottom: 0;
+}
+
+.vault-record-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.vault-record-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.vault-record-remark {
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .vault-records {
+    padding: 4px;
+  }
+
+  .vault-records :deep(.el-table) {
+    display: none;
+  }
+
+  .vault-records-mobile {
+    display: block;
+  }
 }
 
 .vault-amount-in {

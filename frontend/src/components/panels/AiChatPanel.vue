@@ -179,7 +179,6 @@ function sendSuggestion(text: string): void {
           @keydown.enter.exact.prevent="send"
         />
         <div class="ai-input-actions">
-          <span class="muted small">Enter 发送，Shift+Enter 换行</span>
           <el-button v-if="sending" @click="stop">停止</el-button>
           <el-button v-else type="primary" :disabled="!input.trim()" @click="send">发送</el-button>
         </div>

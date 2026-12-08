@@ -402,6 +402,7 @@ a {
 
 .app-layout {
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .dock {
@@ -587,6 +588,7 @@ a {
 
 .app-main {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   padding: 0 96px;
@@ -595,6 +597,7 @@ a {
 .app-content {
   flex: 1;
   min-height: calc(100vh - 64px);
+  min-height: calc(100dvh - 64px);
 }
 
 .topbar {
@@ -603,6 +606,7 @@ a {
   z-index: 50;
   margin: 0 -96px;
   padding: 0 96px;
+  padding-top: env(safe-area-inset-top, 0px);
   background: rgba(246, 242, 234, 0.82);
   backdrop-filter: blur(18px) saturate(120%);
   -webkit-backdrop-filter: blur(18px) saturate(120%);
@@ -2203,7 +2207,7 @@ a {
 .ai-input-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 10px;
   margin-top: 8px;
 }
@@ -2773,6 +2777,10 @@ a {
     padding-left: 88px;
     padding-right: 88px;
   }
+
+  .topbar-left .refresh-action {
+    display: none;
+  }
 }
 
 @media (max-width: 1120px) {
@@ -2810,50 +2818,18 @@ a {
   }
 }
 
-@media (max-width: 860px) {
-  .login-page {
-    grid-template-columns: 1fr;
-  }
-
-  .login-intro {
-    padding: 32px 24px 28px;
-    border-right: none;
-  }
-
-  .login-intro h2 {
-    font-size: 26px;
-    margin-bottom: 10px;
-  }
-
-  .login-points,
-  .login-footnote,
-  .login-badge {
-    display: none;
-  }
-
-  .login-form-side {
-    padding: 20px 24px 48px;
-  }
-
+@media (max-width: 1100px) {
   .topbar-context,
   .topbar-separator {
     display: none;
   }
-
-  .topbar-inner {
-    padding: 0 20px;
-  }
-
-  .page {
-    padding: 20px;
-  }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 1000px) {
   .dock {
     left: 50%;
     top: auto;
-    bottom: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     width: auto;
     height: auto;
     padding: 8px;
@@ -2863,38 +2839,27 @@ a {
   }
 
   .app-main {
-    padding: 0 16px 200px;
+    padding: 0 24px calc(200px + env(safe-area-inset-bottom, 0px));
   }
 
-  .app-content {
-    min-height: calc(100vh - 58px);
+  .app-layout.is-assistant-route .fab-stack {
+    display: none;
+  }
+
+  .fab-stack {
+    right: 16px;
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
   }
 
   .topbar {
-    margin: 0 -16px;
-    padding: 0 16px;
-  }
-
-  .topbar-inner {
-    min-height: 58px;
-    padding: 0 14px;
-  }
-
-  .topbar-left,
-  .topbar-right {
-    gap: 6px;
-  }
-
-  .month-picker {
-    width: 132px;
+    margin-left: -24px;
+    margin-right: -24px;
+    padding-left: 24px;
+    padding-right: 24px;
   }
 
   .page {
-    padding: 18px 14px 32px;
-  }
-
-  .page-head h1 {
-    font-size: 21px;
+    padding: 20px;
   }
 
   .kpi-grid {
@@ -2922,6 +2887,108 @@ a {
     justify-content: flex-start;
   }
 
+  .chart-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 860px) {
+  .topbar-brand-text {
+    display: none;
+  }
+
+  .login-page {
+    grid-template-columns: 1fr;
+  }
+
+  .login-intro {
+    padding: 32px 24px 28px;
+    border-right: none;
+  }
+
+  .login-intro h2 {
+    font-size: 26px;
+    margin-bottom: 10px;
+  }
+
+  .login-points,
+  .login-footnote,
+  .login-badge {
+    display: none;
+  }
+
+  .login-form-side {
+    padding: 20px 24px 48px;
+  }
+
+  .topbar-inner {
+    padding: 0 20px;
+  }
+
+  .page {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 720px) {
+  .dock {
+    left: 50%;
+    top: auto;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    height: auto;
+    padding: 8px;
+    flex-direction: row;
+    gap: 10px;
+    transform: translateX(-50%);
+  }
+
+  .app-main {
+    padding: 0 16px calc(200px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .app-content {
+    min-height: calc(100vh - 58px);
+  }
+
+  .app-layout.is-assistant-route .fab-stack {
+    display: none;
+  }
+
+  .fab-stack {
+    right: 16px;
+    bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .topbar {
+    margin: 0 -16px;
+    padding: 0 16px;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .topbar-inner {
+    min-height: 58px;
+    padding: 0 14px;
+  }
+
+  .topbar-left,
+  .topbar-right {
+    gap: 6px;
+  }
+
+  .month-switcher .month-picker {
+    width: 112px;
+    flex: 0 0 112px;
+  }
+
+  .page {
+    padding: 18px 14px 32px;
+  }
+
+  .page-head h1 {
+    font-size: 21px;
+  }
+
   .chart-card {
     height: auto;
     min-height: 400px;
@@ -2946,9 +3013,27 @@ a {
     border-radius: 0;
   }
 
+  .el-overlay-dialog {
+    padding: 12px;
+  }
+
   .el-dialog {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 48px);
+    margin: 12px auto;
     padding: 20px 18px 18px;
     border-radius: 18px;
+  }
+
+  .el-dialog__body {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .el-dialog__header,
+  .el-dialog__footer {
+    flex-shrink: 0;
   }
 
   .el-dialog__header {
@@ -2965,20 +3050,11 @@ a {
     display: none;
   }
 
-  .topbar-brand-text {
-    display: none;
-  }
-
   .topbar-left .ghost-action {
     display: none;
   }
 
   .topbar-left .ghost-action.today-action {
-    display: inline-flex;
-    padding: 0 10px;
-  }
-
-  .topbar-left .ghost-action.diagnosis-action {
     display: inline-flex;
     padding: 0 10px;
   }
@@ -3095,8 +3171,71 @@ a {
 @media (max-width: 360px) {
   .fab-stack {
     right: 16px;
-    bottom: 96px;
+    bottom: calc(96px + env(safe-area-inset-bottom, 0px));
     gap: 10px;
+  }
+}
+
+@media (hover: none) {
+  .el-popper[role='tooltip'] {
+    display: none !important;
+  }
+
+  .dock-btn:hover {
+    background: transparent;
+    color: #8a8172;
+    transform: none;
+  }
+
+  .dock-btn.is-active:hover {
+    background: #181613;
+    color: #e5c158;
+    transform: none;
+  }
+
+  .dock-btn:active {
+    background: #f6efe2;
+    transform: scale(0.96);
+  }
+
+  .dock-btn.is-active:active {
+    background: #181613;
+    transform: none;
+  }
+
+  .month-shift-btn:hover,
+  .fab-ai:hover,
+  .fab-add:hover,
+  .settings-item:hover,
+  .donut-list li.is-link:hover {
+    transform: none;
+  }
+
+  .month-shift-btn:hover {
+    background: transparent;
+  }
+
+  .month-shift-btn:active {
+    background: #f6efe2;
+    color: #9a6f26;
+  }
+
+  .fab-ai:active,
+  .fab-add:active {
+    transform: scale(0.96);
+  }
+
+  .settings-item:active {
+    background: #fbf7ee;
+    border-color: rgba(200, 169, 107, 0.45);
+  }
+
+  .donut-list li.is-link:active {
+    background: var(--surface-soft);
+  }
+
+  .range-switch-item:active {
+    color: var(--ink);
   }
 }
 
