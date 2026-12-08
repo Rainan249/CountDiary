@@ -42,6 +42,9 @@ function openConfig(): void {
   min-height: 0;
   min-width: 0;
   overflow: hidden;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
 }
 
 @media (max-width: 1000px) {

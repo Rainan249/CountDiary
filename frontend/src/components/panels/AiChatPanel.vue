@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { aiApi } from '@/api'
 import { useLedgerStore } from '@/stores/ledger'
@@ -19,14 +19,6 @@ const input = ref('')
 const sending = ref(false)
 const conversationId = ref(aiApi.createConversationId())
 
-const suggestions = [
-  '本月花了多少？',
-  '生活费还剩多少？',
-  '兼职赚了 200 元存进小金库',
-  '最近 5 笔账单',
-  '奶茶 12 元',
-]
-
 let messageSeq = 1
 let controller: AbortController | null = null
 
@@ -40,6 +32,7 @@ function greeting(): ChatMessage {
 }
 
 const messages = ref<ChatMessage[]>([greeting()])
+const isWelcome = computed(() => messages.value.length === 1)
 
 function scrollToBottom(): void {
   void nextTick(() => {
@@ -109,11 +102,6 @@ async function send(): Promise<void> {
   else if (vaultRefreshed) ElMessage.success('小金库已同步')
   else if (recordRefreshed) ElMessage.success('账单与月度统计已同步')
 }
-
-function sendSuggestion(text: string): void {
-  input.value = text
-  void send()
-}
 </script>
 
 <template>
@@ -133,54 +121,77 @@ function sendSuggestion(text: string): void {
               <span class="ai-model-name">{{ props.modelName || '未配置' }}</span>
             </button>
           </div>
-          <p class="muted small">AI 财务管家 · 一句话记账、查账、问预算</p>
         </div>
-        <el-button link type="primary" @click="resetConversation">新对话</el-button>
+        <el-button
+          type="primary"
+          plain
+          round
+          size="small"
+          class="ai-new-chat"
+          @click="resetConversation"
+        >
+          <span class="ai-new-chat-plus" aria-hidden="true">+</span>
+          新对话
+        </el-button>
       </header>
 
       <div ref="scrollRef" class="ai-messages">
-        <div
-          v-for="message in messages"
-          :key="message.id"
-          :class="['ai-message', `is-${message.role}`]"
-        >
-          <div v-if="message.role === 'user'" class="ai-bubble">{{ message.content }}</div>
-          <div v-else class="ai-bubble is-md">
-            <div
-              v-if="message.content"
-              class="markdown-body ai-markdown"
-              v-html="renderMarkdown(message.content)"
-            ></div>
-            <span v-else class="ai-typing">正在思考…</span>
-          </div>
+        <div v-if="isWelcome" class="ai-welcome">
+          <span class="ai-welcome-kicker">AI 财务管家</span>
+          <h3>今天想记点什么？</h3>
+          <p>一句自然语言，记账、查账、问预算</p>
         </div>
-      </div>
-
-      <div class="ai-suggestions">
-        <el-tag
-          v-for="suggestion in suggestions"
-          :key="suggestion"
-          class="ai-suggestion"
-          effect="plain"
-          round
-          @click="sendSuggestion(suggestion)"
-        >
-          {{ suggestion }}
-        </el-tag>
+        <template v-else>
+          <div
+            v-for="message in messages"
+            :key="message.id"
+            :class="['ai-message', `is-${message.role}`]"
+          >
+            <div v-if="message.role === 'user'" class="ai-bubble">
+              <span class="ai-bubble-label">我</span>{{ message.content }}
+            </div>
+            <div v-else class="ai-bubble is-md">
+              <span class="ai-bubble-label">AI</span>
+              <div
+                v-if="message.content"
+                class="markdown-body ai-markdown"
+                v-html="renderMarkdown(message.content)"
+              ></div>
+              <span v-else class="ai-typing">正在思考…</span>
+            </div>
+          </div>
+        </template>
       </div>
 
       <footer class="ai-input">
-        <el-input
-          v-model="input"
-          type="textarea"
-          :rows="2"
-          resize="none"
-          placeholder="例如：中午麻辣烫18.5元 / 兼职赚了200元存起来"
-          @keydown.enter.exact.prevent="send"
-        />
-        <div class="ai-input-actions">
-          <el-button v-if="sending" @click="stop">停止</el-button>
-          <el-button v-else type="primary" :disabled="!input.trim()" @click="send">发送</el-button>
+        <div class="ai-composer">
+          <el-input
+            v-model="input"
+            class="ai-composer-input"
+            placeholder="和 AI 说一句话…"
+            @keydown.enter.prevent="send"
+          />
+          <button
+            type="button"
+            class="ai-send"
+            :disabled="!sending && !input.trim()"
+            :aria-label="sending ? '停止' : '发送'"
+            @click="sending ? stop() : send()"
+          >
+            <span v-if="sending" class="ai-stop-square" aria-hidden="true"></span>
+            <svg
+              v-else
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 19V5M5 12l7-7 7 7" />
+            </svg>
+          </button>
         </div>
       </footer>
     </div>
@@ -192,6 +203,8 @@ function sendSuggestion(text: string): void {
   height: 100%;
   min-height: 0;
   display: flex;
+  flex: 1;
+  min-width: 0;
 }
 
 .ai-panel .ai-shell {
