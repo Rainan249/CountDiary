@@ -260,7 +260,7 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
         <p class="kpi-label">零消费天数</p>
         <p class="kpi-value">{{ zeroDays }}<span class="kpi-unit">天</span></p>
         <p class="kpi-hint">本月没有消费的日子</p>
-        <span class="kpi-icon is-warning" aria-hidden="true">
+        <span class="kpi-icon is-success" aria-hidden="true">
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -433,7 +433,6 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   gap: 24px;
   flex-wrap: wrap;
   margin-bottom: 24px;
-  background: radial-gradient(circle at 12% 20%, rgba(212, 175, 55, 0.08), transparent 45%);
 }
 
 .hero-welcome {
@@ -447,8 +446,8 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   margin: 0 0 8px;
   font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  color: #9a6f26;
+  letter-spacing: 0.1em;
+  color: var(--brand);
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -458,48 +457,48 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   height: 6px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #c8a96b;
+  background: var(--brand);
 }
 
 .page-head h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(28px, 3vw, 38px);
+  font-size: clamp(26px, 2.8vw, 34px);
   line-height: 1.2;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  color: #181613;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--ink);
 }
 
 .hero-summary {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 10px;
 }
 
 .summary-pill {
   display: inline-flex;
   align-items: center;
   padding: 4px 12px;
-  border: 1px solid rgba(200, 169, 107, 0.25);
+  border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.75);
-  font-size: 13px;
-  line-height: 1.6;
-  color: #78716c;
+  background: var(--surface);
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
 }
 
 .summary-pill strong {
   margin: 0 2px;
-  color: #9a6f26;
-  font-weight: 700;
+  color: var(--ink);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .pill-sep {
   margin: 0 4px;
-  color: rgba(200, 169, 107, 0.7);
+  color: var(--muted-soft);
 }
 
 .hero-ai {
@@ -516,20 +515,16 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   align-items: center;
   gap: 10px;
   padding: 6px 6px 6px 13px;
-  background: #ffffff;
-  border: 1px solid rgba(200, 169, 107, 0.28);
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 999px;
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.9) inset,
-    0 16px 32px -28px rgba(22, 18, 12, 0.38);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .ai-entry-bar:hover {
-  border-color: rgba(200, 169, 107, 0.5);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.9) inset,
-    0 18px 36px -26px rgba(200, 169, 107, 0.35);
+  border-color: var(--brand-line);
+  box-shadow: 0 4px 14px -8px rgba(37, 99, 235, 0.22);
 }
 
 .finance-state {
@@ -540,20 +535,20 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   font-size: 11.5px;
   font-weight: 600;
   letter-spacing: 0.01em;
-  color: #6f5a33;
+  color: var(--brand-dark);
   white-space: nowrap;
 }
 
 .finance-state.is-danger {
-  color: #a65b3b;
+  color: var(--danger);
 }
 
 .finance-state.is-warning {
-  color: #8c672c;
+  color: var(--warning);
 }
 
 .finance-state.is-muted {
-  color: #8a8172;
+  color: var(--muted);
 }
 
 .finance-dot {
@@ -561,15 +556,25 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   height: 6px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #c8a96b;
-  box-shadow: 0 0 0 3px rgba(200, 169, 107, 0.13);
+  background: var(--brand);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.finance-state.is-danger .finance-dot {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+}
+
+.finance-state.is-warning .finance-dot {
+  background: var(--warning);
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.12);
 }
 
 .ai-entry-divider {
   width: 1px;
   height: 16px;
   flex-shrink: 0;
-  background: rgba(200, 169, 107, 0.24);
+  background: var(--line);
 }
 
 .ai-entry-trigger {
@@ -593,8 +598,8 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11.5px;
-  color: #998f80;
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .ai-entry-arrow {
@@ -604,18 +609,17 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(212, 175, 55, 0.35);
+  border: 0;
   border-radius: 50%;
-  background: linear-gradient(135deg, #26211a, #14110c);
-  color: #e9d3a0;
-  box-shadow: 0 4px 10px -6px rgba(18, 14, 9, 0.65);
-  transition: transform 0.18s ease, background 0.18s ease, color 0.18s ease;
+  background: var(--obsidian);
+  color: #ffffff;
+  transition: transform 0.16s ease, background 0.16s ease;
 }
 
 .ai-entry-trigger:hover .ai-entry-arrow {
   transform: translateX(1px);
-  background: linear-gradient(135deg, #b8860b, #8c672c);
-  color: #1a1408;
+  background: var(--brand);
+  color: #ffffff;
 }
 
 .ai-entry-arrow svg {
@@ -624,34 +628,34 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
 }
 
 .hero-status.is-warning {
-  border-color: rgba(224, 168, 74, 0.55);
-  background: rgba(224, 168, 74, 0.16);
-  color: #f0c27a;
+  border-color: #fde68a;
+  background: var(--warning-soft);
+  color: var(--warning);
 }
 
 .hero-status.is-normal {
-  border-color: rgba(212, 175, 55, 0.42);
-  background: linear-gradient(135deg, rgba(200, 169, 107, 0.24), rgba(212, 175, 55, 0.08));
-  color: #e9d3a0;
+  border-color: var(--brand-line);
+  background: var(--brand-soft);
+  color: var(--brand-dark);
 }
 
 .hero-meter.is-warning .hero-meter-usage {
-  color: #f0c27a;
+  color: var(--warning);
   font-weight: 600;
 }
 
 .hero-meter.is-danger .hero-meter-usage,
 .hero-meter-over {
-  color: #efb09a;
+  color: var(--danger);
   font-weight: 600;
 }
 
 .hero-meter.is-warning .hero-meter-track span {
-  background: linear-gradient(90deg, #c98c2e 0%, #f0c27a 100%);
+  background: var(--warning);
 }
 
 .hero-meter.is-danger .hero-meter-track span {
-  background: linear-gradient(90deg, #a8453a 0%, #e08a6f 100%);
+  background: var(--danger);
 }
 
 .achievement-card {
@@ -661,9 +665,7 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   gap: 24px;
   margin-top: 14px;
   padding: 18px 22px;
-  background:
-    radial-gradient(circle at 0% 50%, rgba(212, 175, 55, 0.09), transparent 42%),
-    linear-gradient(180deg, #ffffff 0%, #fffdf8 100%);
+  background: var(--surface);
 }
 
 .achievement-summary {
@@ -674,21 +676,21 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
 }
 
 .achievement-flame {
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(200, 169, 107, 0.32);
-  border-radius: 13px;
-  background: linear-gradient(135deg, #fffaf0, #fdf1da);
-  color: #c47a3a;
+  border: 1px solid var(--brand-line);
+  border-radius: 10px;
+  background: var(--brand-soft);
+  color: var(--brand);
 }
 
 .achievement-flame svg {
-  width: 23px;
-  height: 23px;
+  width: 21px;
+  height: 21px;
 }
 
 .achievement-summary-copy {
@@ -706,7 +708,7 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
 }
 
 .achievement-streak strong {
-  font-size: 34px;
+  font-size: 32px;
   font-weight: 700;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
@@ -732,16 +734,16 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   min-width: 0;
   padding: 9px 10px;
   border: 1px dashed var(--line);
-  border-radius: 10px;
-  background: #fcfbf8;
-  opacity: 0.58;
-  transition: border-color 0.2s ease, background 0.2s ease, opacity 0.2s ease;
+  border-radius: 9px;
+  background: var(--surface-soft);
+  opacity: 0.65;
+  transition: border-color 0.16s ease, background 0.16s ease, opacity 0.16s ease;
 }
 
 .achievement-badge.is-unlocked {
   border-style: solid;
-  border-color: rgba(200, 169, 107, 0.45);
-  background: linear-gradient(140deg, #fffaf0, #fdf4e3);
+  border-color: var(--brand-line);
+  background: var(--brand-soft);
   opacity: 1;
 }
 
@@ -749,11 +751,11 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   flex-shrink: 0;
   font-size: 13px;
   line-height: 1.35;
-  color: #c3ae88;
+  color: var(--muted-soft);
 }
 
 .achievement-badge.is-unlocked .achievement-badge-mark {
-  color: #c47a3a;
+  color: var(--brand);
 }
 
 .achievement-badge-copy {
@@ -765,7 +767,7 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   overflow: hidden;
   font-size: 12px;
   font-weight: 600;
-  color: var(--ink-soft);
+  color: var(--ink);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -775,7 +777,7 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   overflow: hidden;
   font-size: 10.5px;
   line-height: 1.45;
-  color: var(--muted-soft);
+  color: var(--muted);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -785,7 +787,7 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   margin-top: 4px;
   font-size: 10.5px;
   font-variant-numeric: tabular-nums;
-  color: #9a6f26;
+  color: var(--brand-dark);
 }
 
 @media (max-width: 1120px) {

@@ -236,11 +236,9 @@ async function logout(): Promise<void> {
   gap: 14px;
   padding: 16px;
   margin-bottom: 18px;
-  border: 1px solid rgba(212, 175, 55, 0.26);
-  border-radius: 14px;
-  background:
-    radial-gradient(120% 130% at 100% 0%, rgba(212, 175, 55, 0.15), transparent 60%),
-    linear-gradient(135deg, #171411 0%, #28221a 100%);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-soft);
 }
 
 .as-avatar {
@@ -251,9 +249,8 @@ async function logout(): Promise<void> {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #e5c158;
-  background: rgba(212, 175, 55, 0.1);
-  border: 1px solid rgba(212, 175, 55, 0.34);
+  color: #ffffff;
+  background: var(--obsidian);
   font-family: var(--font-display);
   font-size: 18px;
   font-weight: 600;
@@ -268,7 +265,7 @@ async function logout(): Promise<void> {
   align-items: center;
   gap: 7px;
   flex-wrap: wrap;
-  color: #f7f2e6;
+  color: var(--ink);
   font-size: 14px;
   font-weight: 600;
 }
@@ -283,31 +280,31 @@ async function logout(): Promise<void> {
 }
 
 .as-role {
-  border: 1px solid rgba(212, 175, 55, 0.38);
-  background: rgba(212, 175, 55, 0.1);
-  color: #e5c158;
+  border: 1px solid var(--brand-line);
+  background: var(--brand-soft);
+  color: var(--brand-dark);
 }
 
 .as-status {
-  border: 1px solid rgba(124, 168, 96, 0.3);
-  background: rgba(124, 168, 96, 0.1);
-  color: #a9c58d;
+  border: 1px solid #a7f3d0;
+  background: var(--success-soft);
+  color: var(--success);
 }
 
 .as-status.is-off {
-  border-color: rgba(181, 72, 60, 0.35);
-  background: rgba(181, 72, 60, 0.12);
-  color: #e8a49d;
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: var(--danger);
 }
 
 .as-profile-copy > p {
   margin-top: 3px;
   font-size: 11.5px;
-  color: rgba(247, 242, 230, 0.56);
+  color: var(--muted);
 }
 
 .as-profile-copy .as-meta {
-  color: rgba(247, 242, 230, 0.38);
+  color: var(--muted-soft);
 }
 
 .as-profile-copy .as-meta span {
@@ -399,9 +396,9 @@ async function logout(): Promise<void> {
 }
 
 .as-order :deep(.el-radio-button__original-radio:checked + .el-radio-button__inner) {
-  border-color: #1b1508;
-  background: linear-gradient(135deg, #242019, #12100d);
-  color: #e5c158;
+  border-color: var(--obsidian);
+  background: var(--obsidian);
+  color: #ffffff;
   box-shadow: none;
 }
 

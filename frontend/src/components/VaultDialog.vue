@@ -149,7 +149,7 @@ function openCreateGoal(): void {
     name: '',
     targetAmount: undefined,
     icon: '',
-    color: '#d4af37',
+    color: '#2563eb',
     status: 1,
   })
   goalDialogVisible.value = true
@@ -357,7 +357,7 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
             :percentage="progressPct"
             :stroke-width="7"
             :show-text="false"
-            color="#d4af37"
+            color="#2563eb"
             class="vault-progress"
           />
         </div>
@@ -604,15 +604,12 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
   justify-content: space-between;
   gap: 16px;
   padding: 20px;
-  border-radius: 16px;
-  color: #f7f2e6;
-  background:
-    radial-gradient(110% 130% at 100% 0%, rgba(212, 175, 55, 0.22) 0%, rgba(212, 175, 55, 0) 58%),
-    linear-gradient(150deg, #26211a 0%, #1b1712 48%, #161412 100%);
-  border: 1px solid rgba(212, 175, 55, 0.28);
-  box-shadow:
-    inset 0 1px 0 rgba(212, 175, 55, 0.18),
-    0 22px 44px -34px rgba(10, 8, 5, 0.65);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--brand);
+  box-shadow: var(--shadow-card);
 }
 
 .vault-hero-main {
@@ -622,32 +619,32 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
 
 .vault-label {
   font-size: 12px;
-  color: rgba(244, 242, 234, 0.55);
+  color: var(--muted);
 }
 
 .vault-balance {
   margin-top: 6px;
   font-family: var(--font-display);
   font-size: 32px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: -0.03em;
-  color: #f7f5ee;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
 .vault-balance :deep(.money-symbol) {
   font-size: 0.48em;
-  opacity: 0.4;
+  opacity: 0.48;
 }
 
 .vault-goal-text {
   margin-top: 5px;
   font-size: 12px;
-  color: rgba(244, 242, 234, 0.52);
+  color: var(--muted);
 }
 
 .vault-goal-text :deep(.money-symbol) {
-  opacity: 0.5;
+  opacity: 0.6;
 }
 
 .vault-progress {
@@ -656,17 +653,17 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
 }
 
 .vault-progress :deep(.el-progress-bar__outer) {
-  background: rgba(212, 175, 55, 0.16);
+  background: var(--line);
 }
 
 .vault-progress :deep(.el-progress-bar__inner) {
-  background: linear-gradient(90deg, #c8a96b 0%, #e5c158 100%) !important;
+  background: var(--brand) !important;
 }
 
 .vault-hero :deep(.el-button.is-plain) {
-  color: #f4e6bd;
-  border-color: rgba(212, 175, 55, 0.5);
-  background: rgba(212, 175, 55, 0.12);
+  color: var(--ink);
+  border-color: var(--line);
+  background: var(--surface-soft);
 }
 
 .vault-surplus {
@@ -676,10 +673,10 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
   gap: 12px;
   padding: 10px 14px;
   border-radius: 10px;
-  background: var(--gold-soft);
+  background: var(--brand-soft);
   border: 1px solid var(--brand-line);
   font-size: 12px;
-  color: #7a5b22;
+  color: var(--brand-dark);
 }
 
 .vault-surplus strong {
@@ -725,9 +722,9 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
   width: 28px;
   height: 28px;
   flex-shrink: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   font-size: 15px;
-  background: rgba(212, 175, 55, 0.14);
+  background: var(--brand-soft);
 }
 
 .goal-name-main {

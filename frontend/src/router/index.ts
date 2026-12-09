@@ -5,6 +5,7 @@ import { resetClientSession } from '@/utils/session'
 
 const router = createRouter({
   history: createWebHistory(),
+  scrollBehavior: () => ({ top: 0 }),
   routes: [
     {
       path: '/',

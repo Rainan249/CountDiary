@@ -73,15 +73,15 @@ const shares = computed<AdminCategoryShare[]>(() => overview.value?.categoryShar
 
 const DONUT_RADIUS = 62
 const DONUT_LENGTH = 2 * Math.PI * DONUT_RADIUS
-const GOLD_PALETTE = [
-  '#e5c158',
-  '#c9a24b',
-  '#a67c2b',
-  '#8c672c',
-  '#f0dca0',
-  '#d8b25e',
-  '#b8860b',
-  '#efe2c4',
+const DONUT_PALETTE = [
+  '#2563eb',
+  '#18181b',
+  '#10b981',
+  '#f59e0b',
+  '#8b5cf6',
+  '#06b6d4',
+  '#ec4899',
+  '#64748b',
 ]
 
 const donutSegments = computed(() => {
@@ -91,7 +91,7 @@ const donutSegments = computed(() => {
     const length = (share / 100) * DONUT_LENGTH
     const segment = {
       categoryName: item.categoryName,
-      color: GOLD_PALETTE[index % GOLD_PALETTE.length] ?? '#c9a24b',
+      color: DONUT_PALETTE[index % DONUT_PALETTE.length] ?? '#2563eb',
       dash: `${length} ${DONUT_LENGTH - length}`,
       dashoffset: -offset,
     }
@@ -915,29 +915,26 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 9px 16px 9px 12px;
+  padding: 8px 14px 8px 10px;
   border: 1px solid var(--brand-line);
   border-radius: 999px;
-  background:
-    linear-gradient(135deg, rgba(255, 253, 248, 0.96), rgba(251, 241, 217, 0.9));
-  box-shadow: 0 10px 24px -20px rgba(140, 103, 44, 0.5);
+  background: var(--brand-soft);
 }
 
 .privacy-seal-icon {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #e5c158;
-  background: linear-gradient(135deg, #242019, #12100d);
-  border: 1px solid rgba(212, 175, 55, 0.34);
+  color: #ffffff;
+  background: var(--obsidian);
 }
 
 .privacy-seal-icon svg {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
 }
 
 .privacy-seal-copy {
@@ -949,10 +946,10 @@ onBeforeUnmount(() => {
 .privacy-seal-copy strong {
   font-size: 12px;
   color: var(--brand-dark);
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
 }
 
-/* ---------- 黑金宏观指标卡 ---------- */
+/* ---------- 宏观指标卡 ---------- */
 
 .admin-kpi-grid {
   display: grid;
@@ -964,31 +961,14 @@ onBeforeUnmount(() => {
 .admin-kpi {
   position: relative;
   overflow: hidden;
-  min-height: 122px;
+  min-height: 120px;
   padding: 20px 20px 18px;
-  border: 1px solid rgba(212, 175, 55, 0.27);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--brand);
   border-radius: var(--radius);
-  color: #f7f2e6;
-  background:
-    radial-gradient(110% 130% at 100% 0%, rgba(212, 175, 55, 0.18) 0%, rgba(212, 175, 55, 0) 58%),
-    linear-gradient(135deg, #161412 0%, #272119 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(212, 175, 55, 0.16),
-    0 28px 52px -42px rgba(140, 103, 44, 0.6);
-}
-
-.admin-kpi::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: repeating-linear-gradient(
-    180deg,
-    transparent 0 31px,
-    rgba(212, 175, 55, 0.05) 31px 32px
-  );
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.8), transparent 92%);
-  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.8), transparent 92%);
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
 }
 
 .admin-kpi > * {
@@ -1005,20 +985,20 @@ onBeforeUnmount(() => {
 
 .admin-kpi-label {
   font-size: 12px;
-  letter-spacing: 0.02em;
-  color: rgba(247, 242, 230, 0.62);
+  letter-spacing: 0.01em;
+  color: var(--muted);
 }
 
 .admin-kpi-icon {
   width: 32px;
   height: 32px;
-  border-radius: 9px;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #e5c158;
-  background: rgba(212, 175, 55, 0.08);
-  border: 1px solid rgba(212, 175, 55, 0.22);
+  color: var(--brand);
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-line);
 }
 
 .admin-kpi-icon svg {
@@ -1029,11 +1009,11 @@ onBeforeUnmount(() => {
 .admin-kpi-value {
   margin-top: 18px;
   font-family: var(--font-display);
-  font-size: 31px;
-  font-weight: 600;
+  font-size: 30px;
+  font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1;
-  color: #f8f3e6;
+  color: var(--ink);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -1041,9 +1021,7 @@ onBeforeUnmount(() => {
 
 .admin-structure {
   padding: 22px 24px 24px;
-  background:
-    radial-gradient(100% 120% at 0% 0%, rgba(212, 175, 55, 0.05), transparent 42%),
-    var(--surface);
+  background: var(--surface);
 }
 
 .admin-section-head {
@@ -1088,7 +1066,6 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
   display: block;
-  filter: drop-shadow(0 12px 20px rgba(140, 103, 44, 0.12));
 }
 
 .share-donut-center {
@@ -1132,17 +1109,16 @@ onBeforeUnmount(() => {
 .share-card {
   min-width: 0;
   padding: 13px 14px 12px;
-  border: 1px solid var(--line-soft);
-  border-radius: 14px;
-  background: linear-gradient(180deg, #fffdf8 0%, #ffffff 100%);
-  box-shadow: 0 12px 24px -24px rgba(22, 18, 12, 0.3);
-  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
 }
 
 .share-card:hover {
   transform: translateY(-2px);
   border-color: var(--brand-line);
-  box-shadow: 0 18px 30px -26px rgba(140, 103, 44, 0.45);
+  box-shadow: 0 6px 16px -8px rgba(37, 99, 235, 0.18);
 }
 
 .share-card-head {
@@ -1153,20 +1129,15 @@ onBeforeUnmount(() => {
 }
 
 .share-badge {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #e5c158;
-  background:
-    radial-gradient(circle at 32% 24%, rgba(255, 226, 160, 0.18), transparent 52%),
-    linear-gradient(145deg, #2c261d 0%, #12100d 100%);
-  border: 1px solid rgba(212, 175, 55, 0.42);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 230, 170, 0.16),
-    0 8px 16px -12px rgba(18, 14, 9, 0.7);
+  color: var(--brand);
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-line);
 }
 
 .share-badge svg {
@@ -1217,14 +1188,14 @@ onBeforeUnmount(() => {
   margin-top: 10px;
   overflow: hidden;
   border-radius: 999px;
-  background: #f1eadb;
+  background: var(--line);
 }
 
 .share-track span {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #8c672c, #e5c158);
+  background: var(--brand);
 }
 
 .admin-empty {
@@ -1261,20 +1232,17 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 7px;
   flex-shrink: 0;
-  padding: 10px 18px;
-  border: 1px solid rgba(255, 228, 160, 0.28);
-  border-radius: 999px;
-  color: #1b1508;
+  padding: 9px 16px;
+  border: 1px solid var(--obsidian);
+  border-radius: 8px;
+  color: #ffffff;
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
   letter-spacing: 0.01em;
   cursor: pointer;
-  background: linear-gradient(135deg, #efd68b 0%, #c9a24b 52%, #a87d2c 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.46),
-    0 12px 24px -16px rgba(140, 103, 44, 0.7);
-  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  background: var(--obsidian);
+  transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
 }
 
 .admin-primary span {
@@ -1283,10 +1251,9 @@ onBeforeUnmount(() => {
 }
 
 .admin-primary:hover {
+  background: #27272a;
   transform: translateY(-1px);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
-    0 16px 30px -16px rgba(140, 103, 44, 0.75);
+  box-shadow: 0 6px 14px -6px rgba(9, 9, 11, 0.32);
 }
 
 .admin-primary:disabled {
@@ -1327,15 +1294,15 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 2px;
   padding: 3px;
-  border-radius: 999px;
-  background: #f0ebde;
-  box-shadow: inset 0 1px 2px rgba(22, 18, 12, 0.04);
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
 }
 
 .pill {
   padding: 5px 11px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 6px;
   background: transparent;
   color: var(--muted);
   font-family: inherit;
@@ -1343,7 +1310,7 @@ onBeforeUnmount(() => {
   font-weight: 500;
   line-height: 1.4;
   cursor: pointer;
-  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+  transition: background 0.16s ease, color 0.16s ease;
 }
 
 .pill:hover {
@@ -1351,11 +1318,8 @@ onBeforeUnmount(() => {
 }
 
 .pill.is-active {
-  background: linear-gradient(135deg, #242019, #12100d);
-  color: #e5c158;
-  box-shadow:
-    inset 0 0 0 1px rgba(229, 193, 88, 0.18),
-    0 3px 8px -4px rgba(18, 14, 9, 0.55);
+  background: var(--obsidian);
+  color: #ffffff;
 }
 
 .admin-sort-group {
@@ -1451,7 +1415,7 @@ onBeforeUnmount(() => {
   --el-table-bg-color: #ffffff;
   --el-table-tr-bg-color: #ffffff;
   --el-table-border-color: var(--line-soft);
-  --el-table-row-hover-bg-color: #fbf7ef;
+  --el-table-row-hover-bg-color: #fafafa;
   --el-table-header-text-color: var(--muted);
   --el-table-text-color: var(--ink-soft);
 }
@@ -1499,9 +1463,9 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #e5c158;
-  background: linear-gradient(145deg, #2a241c, #14110e);
-  border: 1px solid rgba(212, 175, 55, 0.3);
+  color: var(--brand);
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-line);
   font-family: var(--font-display);
   font-size: 13px;
   font-weight: 600;
@@ -1541,9 +1505,9 @@ onBeforeUnmount(() => {
 }
 
 .role-badge.is-admin {
-  border-color: rgba(212, 175, 55, 0.4);
-  background: linear-gradient(135deg, #fbf1d9, #f4e3b6);
-  color: #8c672c;
+  border-color: var(--brand-line);
+  background: var(--brand-soft);
+  color: var(--brand-dark);
 }
 
 .status-cell {
@@ -1574,7 +1538,7 @@ onBeforeUnmount(() => {
   padding: 3px 8px;
   border: 1px solid transparent;
   border-radius: 999px;
-  background: #f4f0e7;
+  background: var(--surface-soft);
   color: var(--muted-soft);
   font-size: 10px;
   font-weight: 500;
@@ -1582,9 +1546,9 @@ onBeforeUnmount(() => {
 }
 
 .micro-badge.is-on {
-  border-color: #ead6a5;
-  background: linear-gradient(135deg, #fbf1d9, #f6e7bf);
-  color: #8c672c;
+  border-color: var(--brand-line);
+  background: var(--brand-soft);
+  color: var(--brand-dark);
 }
 
 .record-count {
@@ -1616,10 +1580,10 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 5px;
   padding: 3px 8px;
-  border: 1px solid rgba(212, 175, 55, 0.32);
+  border: 1px solid var(--brand-line);
   border-radius: 999px;
-  background: linear-gradient(135deg, #242019, #12100d);
-  color: #e5c158;
+  background: var(--brand-soft);
+  color: var(--brand-dark);
   font-size: 10.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -1649,14 +1613,14 @@ onBeforeUnmount(() => {
 }
 
 .budget-pill.is-normal {
-  border-color: #dce6cf;
-  background: #f6f8f0;
+  border-color: #a7f3d0;
+  background: var(--success-soft);
   color: var(--success);
 }
 
 .budget-pill.is-over {
-  border-color: rgba(181, 72, 60, 0.22);
-  background: rgba(181, 72, 60, 0.08);
+  border-color: #fecaca;
+  background: #fef2f2;
   color: var(--danger);
 }
 
@@ -1740,9 +1704,9 @@ onBeforeUnmount(() => {
 }
 
 .role-choice :deep(.el-radio-button__original-radio:checked + .el-radio-button__inner) {
-  border-color: #1b1508;
-  background: linear-gradient(135deg, #242019, #12100d);
-  color: #e5c158;
+  border-color: var(--obsidian);
+  background: var(--obsidian);
+  color: #ffffff;
   box-shadow: none;
 }
 

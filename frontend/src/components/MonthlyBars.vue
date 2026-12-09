@@ -28,8 +28,8 @@ const option = computed<EChartsOption>(() => ({
     borderWidth: 1,
     padding: [10, 12],
     textStyle: { color: chartPalette.ink, fontSize: 12 },
-    extraCssText: 'border-radius: 14px; box-shadow: 0 18px 40px -20px rgba(18,14,9,.35);',
-    axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(212, 175, 55, 0.08)' } },
+    extraCssText: 'border-radius: 10px; box-shadow: 0 12px 28px -12px rgba(9,9,11,.18);',
+    axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(37, 99, 235, 0.06)' } },
     valueFormatter: (value) =>
       `¥${Number(value).toLocaleString('zh-CN', { maximumFractionDigits: 2 })}`,
   },
@@ -64,17 +64,7 @@ const option = computed<EChartsOption>(() => ({
       cursor: 'pointer',
       itemStyle: {
         borderRadius: [4, 4, 0, 0],
-        color: {
-          type: 'linear',
-          x: 0,
-          y: 0,
-          x2: 0,
-          y2: 1,
-          colorStops: [
-            { offset: 0, color: '#c9bda6' },
-            { offset: 1, color: '#efe8da' },
-          ],
-        },
+        color: '#d4d4d8',
       },
     },
     {
@@ -85,17 +75,7 @@ const option = computed<EChartsOption>(() => ({
       cursor: 'pointer',
       itemStyle: {
         borderRadius: [4, 4, 0, 0],
-        color: {
-          type: 'linear',
-          x: 0,
-          y: 0,
-          x2: 0,
-          y2: 1,
-          colorStops: [
-            { offset: 0, color: '#b8860b' },
-            { offset: 1, color: '#e5c158' },
-          ],
-        },
+        color: '#2563eb',
       },
     },
   ],

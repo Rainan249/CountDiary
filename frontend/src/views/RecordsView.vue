@@ -497,15 +497,15 @@ function changePage(value: number): void {
 }
 
 .records-budget-alert.is-warning {
-  border-color: #eadfc8;
-  background: linear-gradient(90deg, #fbf2e3, #fffdf8 70%);
-  color: #8c672c;
+  border-color: #fde68a;
+  background: var(--warning-soft);
+  color: var(--warning);
 }
 
 .records-budget-alert.is-danger {
-  border-color: rgba(181, 72, 60, 0.3);
-  background: linear-gradient(90deg, #fbeeeb, #fffdf8 70%);
-  color: #a33f34;
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: var(--danger);
 }
 
 .records-budget-mark {

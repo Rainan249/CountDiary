@@ -75,14 +75,14 @@ const option = computed<EChartsOption>(() => ({
     borderWidth: 1,
     padding: [10, 12],
     textStyle: { color: chartPalette.ink, fontSize: 12 },
-    extraCssText: 'border-radius: 14px; box-shadow: 0 18px 40px -20px rgba(18,14,9,.35);',
+    extraCssText: 'border-radius: 10px; box-shadow: 0 12px 28px -12px rgba(9,9,11,.18);',
     formatter: (params: unknown) => {
       const item = params as { name?: string; value?: unknown; percent?: number; dataIndex?: number }
       const slice = typeof item.dataIndex === 'number' ? slices.value[item.dataIndex] : undefined
       const ratio = slice ? slice.expenseRatio : Number(item.percent ?? 0)
       const ratioText = Number.isFinite(ratio) ? Number(ratio.toFixed(2)) : 0
       return (
-        `<div style="color:#7a7163;font-size:11px;">${escapeHtml(String(item.name ?? ''))}</div>` +
+        `<div style="color:#71717a;font-size:11px;">${escapeHtml(String(item.name ?? ''))}</div>` +
         `<div style="margin-top:3px;font-weight:600;">` +
         `<span style="opacity:.42;font-size:11px;margin-right:2px;">¥</span>` +
         `${formatMoney(Number(item.value ?? 0))}` +

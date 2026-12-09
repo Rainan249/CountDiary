@@ -223,8 +223,8 @@ onMounted(() => {
   gap: 14px;
   padding: 18px 20px;
   min-width: 0;
-  background: linear-gradient(180deg, #ffffff 0%, #fffdf8 100%);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  background: var(--surface);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .vault-goal:hover {
@@ -252,8 +252,8 @@ onMounted(() => {
   width: 32px;
   height: 32px;
   flex: none;
-  border-radius: 10px;
-  background: #f3eee2;
+  border-radius: 9px;
+  background: var(--brand-soft);
   font-size: 17px;
 }
 
@@ -382,13 +382,13 @@ onMounted(() => {
 }
 
 .vault-amount-in {
-  color: #2f7d4f;
+  color: var(--success);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .vault-amount-out {
-  color: #b4423a;
+  color: var(--danger);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }

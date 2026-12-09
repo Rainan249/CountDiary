@@ -205,9 +205,9 @@ async function submit(): Promise<void> {
 }
 
 .account-badge.is-unlocked {
-  border-color: rgba(200, 169, 107, 0.5);
-  background: linear-gradient(135deg, #fffaf0, #fdf3df);
-  color: #8c672c;
+  border-color: var(--brand-line);
+  background: var(--brand-soft);
+  color: var(--brand-dark);
   font-weight: 600;
 }
 

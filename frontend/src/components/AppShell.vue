@@ -675,22 +675,22 @@ function openAiConfig(): void {
   gap: 6px;
   height: 36px;
   padding: 0 12px;
-  border: 1px solid rgba(200, 169, 107, 0.38);
+  border: 1px solid var(--brand-line);
   border-radius: 999px;
-  background: linear-gradient(135deg, #fffaf0, #fdf4e3);
-  color: #9a6f26;
+  background: var(--brand-soft);
+  color: var(--brand-dark);
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease;
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
 }
 
 .streak-chip:hover,
 .streak-chip:focus-visible {
-  border-color: rgba(184, 134, 11, 0.65);
-  background: linear-gradient(135deg, #fdf4e3, #fae9c4);
+  border-color: var(--brand);
+  background: #dbeafe;
   transform: translateY(-1px);
   outline: none;
 }
@@ -698,7 +698,7 @@ function openAiConfig(): void {
 .streak-chip svg {
   width: 15px;
   height: 15px;
-  color: #c47a3a;
+  color: var(--brand);
 }
 
 .page-shift-enter-active,

@@ -200,17 +200,17 @@ async function save(): Promise<void> {
 
 .ai-budget-btn {
   flex-shrink: 0;
-  border-color: rgba(200, 169, 107, 0.45);
-  background: linear-gradient(135deg, #fffaf0, #fdf3df);
-  color: #8c672c;
+  border-color: var(--brand-line);
+  background: var(--brand-soft);
+  color: var(--brand-dark);
   font-weight: 600;
 }
 
 .ai-budget-btn:hover,
 .ai-budget-btn:focus-visible {
   border-color: var(--brand);
-  background: linear-gradient(135deg, #fdf4e3, #fae9c4);
-  color: #7a5720;
+  background: #dbeafe;
+  color: var(--brand-dark);
 }
 
 .ai-budget-btn :deep(svg) {
@@ -222,9 +222,9 @@ async function save(): Promise<void> {
 .budget-suggestion {
   margin-top: 4px;
   padding: 14px 16px;
-  border: 1px solid rgba(200, 169, 107, 0.3);
-  border-radius: 12px;
-  background: linear-gradient(180deg, #fffdf8, #fffaf0);
+  border: 1px solid var(--brand-line);
+  border-radius: 10px;
+  background: var(--surface-soft);
 }
 
 .budget-suggestion-head {
@@ -249,7 +249,7 @@ async function save(): Promise<void> {
 }
 
 .budget-suggestion-head b {
-  color: #9a6f26;
+  color: var(--brand-dark);
   font-variant-numeric: tabular-nums;
 }
 
@@ -304,7 +304,7 @@ async function save(): Promise<void> {
   margin-left: auto;
   font-size: 12.5px;
   font-weight: 600;
-  color: #8c672c;
+  color: var(--brand-dark);
   font-variant-numeric: tabular-nums;
 }
 
