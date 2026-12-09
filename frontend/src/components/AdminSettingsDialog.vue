@@ -6,7 +6,7 @@ import { useRouter } from 'vue-router'
 import { authApi, logout as logoutApi } from '@/api'
 import type { AdminSortField } from '@/types'
 import { useLedgerStore } from '@/stores/ledger'
-import { clearToken } from '@/utils/token'
+import { resetClientSession } from '@/utils/session'
 import {
   ADMIN_PAGE_SIZE_OPTIONS,
   ADMIN_REFRESH_OPTIONS,
@@ -34,7 +34,15 @@ const profile = reactive({ nickname: '' })
 const profileRules: FormRules = {
   nickname: [
     { required: true, message: '请输入昵称', trigger: 'blur' },
-    { max: 32, message: '昵称最多 32 个字符', trigger: 'blur' },
+    {
+      validator: (_rule, value, callback) => {
+        const trimmed = String(value ?? '').trim()
+        if (!trimmed) callback(new Error('昵称不能为空白字符'))
+        else if (trimmed.length > 32) callback(new Error('昵称最多 32 个字符'))
+        else callback()
+      },
+      trigger: 'blur',
+    },
   ],
 }
 
@@ -95,7 +103,7 @@ async function logout(): Promise<void> {
     return
   }
   await logoutApi().catch(() => undefined)
-  clearToken()
+  resetClientSession()
   visible.value = false
   ElMessage.success('已退出登录')
   void router.push({ name: 'login' })

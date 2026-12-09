@@ -7,12 +7,13 @@ import com.rainan.ledger.entity.BizAiConfig;
 import com.rainan.ledger.entity.BizCategory;
 import com.rainan.ledger.mapper.BizAiConfigMapper;
 import com.rainan.ledger.mapper.BizCategoryMapper;
-import lombok.RequiredArgsConstructor;
+import com.rainan.ledger.service.AiConfigService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.openai.api.OpenAiApi;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
@@ -22,11 +23,23 @@ import java.util.stream.Collectors;
 
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class DynamicChatClientFactory {
 
     private final BizAiConfigMapper configMapper;
     private final BizCategoryMapper categoryMapper;
+    private final AiConfigService aiConfigService;
+    private final boolean allowPrivateUrl;
+
+    public DynamicChatClientFactory(
+            BizAiConfigMapper configMapper,
+            BizCategoryMapper categoryMapper,
+            AiConfigService aiConfigService,
+            @Value("${ledger.ai.allow-private-url:false}") boolean allowPrivateUrl) {
+        this.configMapper = configMapper;
+        this.categoryMapper = categoryMapper;
+        this.aiConfigService = aiConfigService;
+        this.allowPrivateUrl = allowPrivateUrl;
+    }
 
     /**
      * 每次对话按当前用户的 BYOK 配置动态构建 ChatClient。
@@ -38,12 +51,18 @@ public class DynamicChatClientFactory {
             throw new BusinessException(400, "请先在设置中配置 AI 模型与 API Key");
         }
 
+        String apiKey = aiConfigService.decryptApiKey(config.getApiKey());
+        if (!StringUtils.hasText(apiKey)) {
+            throw new BusinessException(400, "请先在设置中配置 AI 模型与 API Key");
+        }
+        AiUrlUtils.validateExternalUrl(config.getBaseUrl(), allowPrivateUrl);
+
         String modelName = StringUtils.hasText(config.getModelName())
                 ? config.getModelName() : "deepseek-chat";
         try {
             OpenAiApi openAiApi = OpenAiApi.builder()
                     .baseUrl(AiUrlUtils.forChat(config.getBaseUrl()))
-                    .apiKey(config.getApiKey())
+                    .apiKey(apiKey)
                     .build();
             OpenAiChatModel chatModel = OpenAiChatModel.builder()
                     .openAiApi(openAiApi)
@@ -77,7 +96,7 @@ public class DynamicChatClientFactory {
 
                 行为规则：
                 1. 用户明确表达日常消费且包含具体金额时，调用 createLedgerRecord 入库，固定为支出。
-                2. 用户表示“兼职赚了”“发了奖学金”“收到红包”“闲鱼卖出”等并要存起来时，调用 depositToVault 存入小金库，sourceTag 从「兼职奖学金」「红包回血」「其他存入」中选择。
+                2. 用户表示“兼职赚了”“发了奖学金”“收到红包”“闲鱼卖出”等非生活费收入并要存起来时，调用 depositToVault 存入小金库（不得调用 createLedgerRecord），sourceTag 从「兼职奖学金」「红包回血」「其他存入」中选择；若用户明确说了心愿目标名称（如“存到旅行基金”），把名称传给可选参数 goalName，未提及则留空由服务端回退到默认目标。
                 3. 用户只说“吃了午饭”但没有说明金额时，禁止猜测金额，必须先礼貌追问具体金额。
                 4. 用户询问某段时间花销、某分类累计消费、生活费剩余或小金库余额时，调用 queryPeriodSummary。
                 5. 用户询问最近几笔账单、核对刚刚是否记账成功或按关键词查历史账单时，调用 queryRecentRecords。

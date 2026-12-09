@@ -3,12 +3,13 @@ package com.rainan.ledger.common;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
-import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -25,14 +26,24 @@ public class GlobalExceptionHandler {
         return build(e.getCode(), e.getMessage());
     }
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Result<Void>> handleValidationException(MethodArgumentNotValidException e) {
+    /**
+     * MethodArgumentNotValidException 继承自 BindException，此处统一处理 JSON 体与表单/Query 参数校验及绑定错误。
+     */
+    @ExceptionHandler(BindException.class)
+    public ResponseEntity<Result<Void>> handleBindException(BindException e) {
         String message = e.getBindingResult().getFieldErrors().stream()
-                .map(FieldError::getDefaultMessage)
+                .map(this::formatFieldError)
                 .filter(text -> text != null && !text.isBlank())
                 .findFirst()
                 .orElse("请求参数校验失败");
         return build(400, message);
+    }
+
+    private String formatFieldError(FieldError error) {
+        if (error.isBindingFailure()) {
+            return "参数格式错误：" + error.getField();
+        }
+        return error.getDefaultMessage();
     }
 
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
@@ -83,6 +94,7 @@ public class GlobalExceptionHandler {
     private ResponseEntity<Result<Void>> build(int code, String message) {
         HttpStatus status = HttpStatus.resolve(code);
         return ResponseEntity.status(status != null ? status : HttpStatus.INTERNAL_SERVER_ERROR)
+                .contentType(MediaType.APPLICATION_JSON)
                 .body(Result.failure(code, message));
     }
 }

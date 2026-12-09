@@ -11,9 +11,12 @@ import com.rainan.ledger.mapper.SysUserMapper;
 import com.rainan.ledger.vo.LoginVO;
 import com.rainan.ledger.vo.RegisterVO;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -26,6 +29,7 @@ public class AuthService {
     private final UserActivityService userActivityService;
     private final VaultService vaultService;
 
+    @Transactional
     public RegisterVO register(RegisterRequest request) {
         Long existing = userMapper.selectCount(Wrappers.<SysUser>lambdaQuery()
                 .apply("LOWER(username) = LOWER({0})", request.getUsername()));
@@ -42,7 +46,11 @@ public class AuthService {
         user.setActiveDays(0);
         user.setStreakDays(0);
         user.setTokenVersion(0);
-        userMapper.insert(user);
+        try {
+            userMapper.insert(user);
+        } catch (DataIntegrityViolationException e) {
+            throw new BusinessException(400, "用户名已存在");
+        }
         vaultService.ensureDefaultGoal(user.getId());
 
         return new RegisterVO(user.getId());
@@ -73,12 +81,13 @@ public class AuthService {
      * 退出登录：令牌版本 +1，使该用户此前签发的全部 token 立即失效。
      */
     public void logout() {
-        SysUser user = userMapper.selectById(UserContext.requireCurrentUserId());
-        if (user == null) {
+        Long userId = UserContext.requireCurrentUserId();
+        int updated = userMapper.update(null, Wrappers.<SysUser>lambdaUpdate()
+                .eq(SysUser::getId, userId)
+                .setSql("token_version = COALESCE(token_version, 0) + 1")
+                .set(SysUser::getUpdatedAt, LocalDateTime.now()));
+        if (updated == 0) {
             throw new BusinessException(401, "登录状态已失效，请重新登录");
         }
-        int tokenVersion = user.getTokenVersion() == null ? 0 : user.getTokenVersion();
-        user.setTokenVersion(tokenVersion + 1);
-        userMapper.updateById(user);
     }
 }

@@ -66,46 +66,111 @@ service.interceptors.request.use((config) => {
  * 登录/注册请求本身就是未登录状态，它们的 401 是凭证错误，
  * 不能当作会话失效处理（否则错误密码会被改写成「登录状态已失效」）。
  */
-const CREDENTIAL_URL = /\/auth\/(login|register)$/
+const CREDENTIAL_URL = /\/auth\/(login|register)(?:\?.*)?$/
+const USER_ME_URL = /\/user\/me(?:\?.*)?$/
+
+function isDisabledAccount(code: number, message: string, url?: string): boolean {
+  if (code !== 403 || CREDENTIAL_URL.test(url ?? '')) return false
+  return message.includes('禁用') || USER_ME_URL.test(url ?? '')
+}
+
+function handleAuthFailure(code: number, message: string, url?: string): void {
+  if (code === 401 && !CREDENTIAL_URL.test(url ?? '')) {
+    handleUnauthorized()
+    return
+  }
+  if (isDisabledAccount(code, message, url)) {
+    handleUnauthorized()
+  }
+}
+
+async function parseBlobResult(blob: Blob): Promise<Result<unknown> | null> {
+  try {
+    const text = await blob.text()
+    const parsed = JSON.parse(text) as unknown
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      typeof (parsed as Result<unknown>).code === 'number'
+    ) {
+      return parsed as Result<unknown>
+    }
+  } catch {
+    // 非 JSON 二进制内容
+  }
+  return null
+}
 
 service.interceptors.response.use(
-  (response) => {
+  async (response) => {
     const payload = response.data
-    if (payload instanceof Blob) return response
+    if (payload instanceof Blob) {
+      const contentType = String(
+        payload.type || headerValue(response.headers, 'content-type') || '',
+      ).toLowerCase()
+      if (contentType.includes('application/json')) {
+        const result = await parseBlobResult(payload)
+        if (result && result.code !== 200) {
+          const message = result.message || '请求失败'
+          handleAuthFailure(result.code, message, response.config.url)
+          errorNotifier(message, result.code)
+          return Promise.reject(new ApiError(result.code, message))
+        }
+      }
+      return response
+    }
+
     const result = payload as Result<unknown> | null
     if (result?.code === 200) return response
 
+    const code = result?.code ?? 500
     const message = result?.message || '请求失败'
-    if (result?.code === 401 && !CREDENTIAL_URL.test(response.config.url ?? '')) {
-      handleUnauthorized()
-    }
-    errorNotifier(message, result?.code ?? 500)
-    return Promise.reject(new ApiError(result?.code ?? 500, message))
+    handleAuthFailure(code, message, response.config.url)
+    errorNotifier(message, code)
+    return Promise.reject(new ApiError(code, message))
   },
-  (error: unknown) => {
-    if (axios.isAxiosError<Result<unknown>>(error)) {
-      if (error.response?.status === 401) {
-        const body = error.response.data
-        if (CREDENTIAL_URL.test(error.config?.url ?? '')) {
-          const credentialMessage = body?.message || '用户名或密码错误'
+  async (error: unknown) => {
+    if (axios.isAxiosError<Result<unknown> | Blob>(error)) {
+      const url = error.config?.url
+      const status = error.response?.status
+      const rawData = error.response?.data
+      let result: Result<unknown> | null = null
+
+      if (rawData instanceof Blob) {
+        result = await parseBlobResult(rawData)
+      } else if (rawData && typeof rawData === 'object' && typeof rawData.code === 'number') {
+        result = rawData
+      }
+
+      if (status === 401) {
+        if (CREDENTIAL_URL.test(url ?? '')) {
+          const credentialMessage = result?.message || '用户名或密码错误'
           errorNotifier(credentialMessage, 401)
           return Promise.reject(new ApiError(401, credentialMessage))
         }
         handleUnauthorized()
-        const unauthorizedMessage = body?.message || '登录状态已失效，请重新登录'
+        const unauthorizedMessage = result?.message || '登录状态已失效，请重新登录'
         errorNotifier(unauthorizedMessage, 401)
         return Promise.reject(new ApiError(401, unauthorizedMessage))
       }
 
-      const result = error.response?.data
-      if (result && typeof result.code === 'number') {
-        if (result.code === 401) handleUnauthorized()
-        errorNotifier(result.message || '请求失败', result.code)
-        return Promise.reject(new ApiError(result.code, result.message || '请求失败'))
+      if (result) {
+        const message = result.message || '请求失败'
+        handleAuthFailure(result.code, message, url)
+        errorNotifier(message, result.code)
+        return Promise.reject(new ApiError(result.code, message))
       }
 
-      const message = error.code === 'ECONNABORTED' ? '请求超时，请稍后重试' : '网络异常，请确认后端服务已启动'
-      const code = error.response?.status ?? 0
+      if (status === 403 && USER_ME_URL.test(url ?? '')) {
+        const message = '账号访问受限，请重新登录'
+        handleUnauthorized()
+        errorNotifier(message, 403)
+        return Promise.reject(new ApiError(403, message))
+      }
+
+      const message =
+        error.code === 'ECONNABORTED' ? '请求超时，请稍后重试' : '网络异常，请确认后端服务已启动'
+      const code = status ?? 0
       errorNotifier(message, code)
       return Promise.reject(new ApiError(code, message))
     }
@@ -121,7 +186,7 @@ export async function request<T>(config: AxiosRequestConfig): Promise<T> {
   return response.data.data
 }
 
-function headerValue(headers: AxiosResponse<Blob>['headers'], name: string): string | null {
+function headerValue(headers: AxiosResponse['headers'], name: string): string | null {
   const matchedKey = Object.keys(headers).find((key) => key.toLowerCase() === name)
   const value = matchedKey ? headers[matchedKey] : undefined
   if (typeof value === 'string') return value

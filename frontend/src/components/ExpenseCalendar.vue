@@ -20,8 +20,10 @@ const emit = defineEmits<{ select: [date: string] }>()
 
 const cells = computed(() => {
   const daily = store.heatmap?.dailyList ?? []
+  if (!daily.length) return []
+  const heatmapMonth = store.heatmap?.month ?? store.month
   const maxAmount = Math.max(...daily.map((item) => item.amount), 1)
-  const blanks: null[] = Array.from({ length: monthStartWeekday(store.month) }, () => null)
+  const blanks: null[] = Array.from({ length: monthStartWeekday(heatmapMonth) }, () => null)
   const today = todayStr()
   return [
     ...blanks,
@@ -70,7 +72,7 @@ function selectCell(cell: CalendarCell): void {
       <span>零消费 <strong>{{ zeroDays }}</strong> 天</span>
       <span class="muted">月支出 <MoneyText :value="totalExpense" /></span>
     </div>
-    <div class="calendar-grid">
+    <div v-if="cells.length" class="calendar-grid">
       <span v-for="label in weekdayLabels" :key="label" class="calendar-weekday">{{ label }}</span>
       <template v-for="(cell, index) in cells" :key="cell?.date ?? `blank-${index}`">
         <span v-if="!cell" class="calendar-cell is-blank" />
@@ -96,6 +98,7 @@ function selectCell(cell: CalendarCell): void {
         </span>
       </template>
     </div>
+    <div v-else class="calendar-empty">暂无数据</div>
     <div class="calendar-legend">
       <span class="muted">消费强度</span>
       <span class="calendar-swatch level-0" />
@@ -106,3 +109,15 @@ function selectCell(cell: CalendarCell): void {
     </div>
   </div>
 </template>
+
+<style scoped>
+.calendar-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 160px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+</style>

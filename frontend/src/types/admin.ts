@@ -55,8 +55,8 @@ export interface AdminUserCreatePayload {
   username: string
   nickname: string
   role: UserRole
-  /** 可选，缺省 123456 */
-  password?: string
+  /** 必填，6-20 位 */
+  password: string
 }
 
 export interface AdminUserUpdatePayload {

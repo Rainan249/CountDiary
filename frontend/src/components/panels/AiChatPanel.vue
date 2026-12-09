@@ -13,6 +13,13 @@ const emit = defineEmits<{ 'open-config': [] }>()
 const chat = useAiChatStore()
 const scrollRef = ref<HTMLDivElement | null>(null)
 
+function onInputEnter(event: Event | KeyboardEvent): void {
+  const keyboardEvent = event as KeyboardEvent
+  if (keyboardEvent.isComposing || keyboardEvent.keyCode === 229) return
+  keyboardEvent.preventDefault()
+  requestSend()
+}
+
 function requestSend(): void {
   if (!chat.draft.trim() || chat.sending) return
   if (!props.configured) {
@@ -181,8 +188,9 @@ watch(
           <el-input
             v-model="chat.draft"
             class="ai-composer-input"
+            :maxlength="2000"
             placeholder="和 AI 说一句话…"
-            @keydown.enter.prevent="requestSend"
+            @keydown.enter="onInputEnter"
           />
           <button
             type="button"

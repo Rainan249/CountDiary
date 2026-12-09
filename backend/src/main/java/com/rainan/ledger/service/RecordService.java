@@ -30,6 +30,7 @@ import java.util.stream.Collectors;
 public class RecordService {
 
     private static final int MAX_PAGE_SIZE = 200;
+    private static final long MAX_EXPORT_ROWS = 50_000L;
 
     private final BizRecordMapper recordMapper;
     private final BizCategoryMapper categoryMapper;
@@ -87,6 +88,10 @@ public class RecordService {
 
     public List<RecordExportRow> listForExport(RecordQueryRequest query) {
         Long userId = UserContext.requireCurrentUserId();
+        Long count = recordMapper.selectCount(buildFilterWrapper(query, userId));
+        if (count != null && count > MAX_EXPORT_ROWS) {
+            throw new BusinessException(400, "单次导出记录不能超过 50000 条，请缩小筛选范围");
+        }
         List<BizRecord> records = recordMapper.selectList(buildWrapper(query, userId));
         Map<Long, BizCategory> categories = loadCategories(records);
         return records.stream().map(record -> toExportRow(record, categories.get(record.getCategoryId())))
@@ -94,6 +99,12 @@ public class RecordService {
     }
 
     private LambdaQueryWrapper<BizRecord> buildWrapper(RecordQueryRequest query, Long userId) {
+        return buildFilterWrapper(query, userId)
+                .orderByDesc(BizRecord::getRecordDate)
+                .orderByDesc(BizRecord::getId);
+    }
+
+    private LambdaQueryWrapper<BizRecord> buildFilterWrapper(RecordQueryRequest query, Long userId) {
         if (query.getStartDate() != null && query.getEndDate() != null
                 && query.getStartDate().isAfter(query.getEndDate())) {
             throw new BusinessException(400, "开始日期不能晚于结束日期");
@@ -114,7 +125,6 @@ public class RecordService {
         if (query.getKeyword() != null && !query.getKeyword().isBlank()) {
             wrapper.like(BizRecord::getRemark, query.getKeyword().trim());
         }
-        wrapper.orderByDesc(BizRecord::getRecordDate).orderByDesc(BizRecord::getId);
         return wrapper;
     }
 
@@ -155,8 +165,19 @@ public class RecordService {
         row.setCategoryName(category != null ? category.getName() : "");
         row.setAmount(LedgerMath.money(record.getAmount()));
         row.setSourceName(sourceName(record.getSource()));
-        row.setRemark(record.getRemark() == null ? "" : record.getRemark());
+        row.setRemark(sanitizeExcelCell(record.getRemark()));
         return row;
+    }
+
+    private String sanitizeExcelCell(String value) {
+        if (value == null || value.isEmpty()) {
+            return "";
+        }
+        char first = value.charAt(0);
+        if (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t' || first == '\r') {
+            return "'" + value;
+        }
+        return value;
     }
 
     private String sourceName(Integer source) {

@@ -6,6 +6,11 @@ import { useLedgerStore } from '@/stores/ledger'
 import { chartPalette } from '@/utils/palette'
 
 const store = useLedgerStore()
+const isEmpty = computed(
+  () =>
+    store.comparison.length === 0 ||
+    store.comparison.every((item) => item.budget === 0 && item.expense === 0),
+)
 
 const emit = defineEmits<{ select: [month: string] }>()
 
@@ -100,7 +105,7 @@ const option = computed<EChartsOption>(() => ({
 <template>
   <BaseChart
     :option="option"
-    :empty="store.comparison.length === 0"
+    :empty="isEmpty"
     height="100%"
     @chart-click="onChartClick"
   />

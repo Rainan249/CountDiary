@@ -53,11 +53,12 @@ const eyebrowPeriod = computed(() => {
 const zeroDays = computed(() => store.overview?.zeroExpenseDays ?? store.heatmap?.zeroExpenseDays ?? 0)
 const vaultBalance = computed(() => store.vault?.totalBalance ?? 0)
 const vaultGoal = computed(() => store.vault?.goalAmount ?? 0)
-const vaultProgress = computed(() => Math.min(100, Math.max(0, store.vault?.progressRate ?? 0)))
+const vaultProgressRate = computed(() => store.vault?.progressRate ?? 0)
+const vaultProgress = computed(() => Math.min(100, Math.max(0, vaultProgressRate.value)))
 const lastMonthSurplus = computed(() => store.vault?.lastMonthSurplus ?? 0)
 const vaultGoalCount = computed(() => store.vault?.goals?.length ?? 0)
-const defaultVaultGoalId = computed(() =>
-  store.vault?.goals?.find((goal) => goal.status === 1)?.id ?? store.vault?.goals?.[0]?.id,
+const defaultVaultGoalId = computed(
+  () => store.vault?.goals?.find((goal) => goal.status === 1)?.id,
 )
 
 function showPreview(title: string, filters: PreviewFilter): void {
@@ -90,10 +91,11 @@ function openDatePreview(date: string): void {
 
 async function transferLastMonthSurplus(): Promise<void> {
   const month = store.vault?.lastMonth
-  if (!month || transferring.value) return
+  const goalId = defaultVaultGoalId.value
+  if (!month || goalId === undefined || transferring.value) return
   transferring.value = true
   try {
-    const result = await vaultApi.transferSurplus({ month, goalId: defaultVaultGoalId.value })
+    const result = await vaultApi.transferSurplus({ month, goalId })
     ElMessage.success(`已将 ¥${formatMoney(result.amount)} 上月结余转入小金库`)
     await store.refreshDashboard()
   } catch {
@@ -111,8 +113,8 @@ const expenseCount = computed(() => store.overview?.expenseCount ?? 0)
 const dailyAvailable = computed(() => store.budget?.dailyAvailable ?? 0)
 const budgetStatus = computed(() => store.budget?.alertLevel ?? 'NONE')
 const budgetUsedPercent = computed(() => {
-  if (!hasBudget.value || budgetAmount.value <= 0) return 0
-  return (totalExpense.value / budgetAmount.value) * 100
+  if (!hasBudget.value) return 0
+  return store.budget?.usageRate ?? 0
 })
 const budgetBarPercent = computed(() => Math.min(100, Math.max(0, budgetUsedPercent.value)))
 const financeStatus = computed(() => {
@@ -283,7 +285,7 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
         <div class="vault-mid">
           <div class="vault-goal-line">
             <span>合计目标 <MoneyText :value="vaultGoal" /></span>
-            <span>{{ vaultProgress.toFixed(2) }}%</span>
+            <span>{{ vaultProgressRate.toFixed(2) }}%</span>
           </div>
           <el-progress
             :percentage="vaultProgress"
@@ -296,7 +298,7 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
         <div class="vault-actions">
           <button type="button" class="vault-quick" @click.stop="vaultOpen = true">+ 攒一笔</button>
           <button
-            v-if="lastMonthSurplus > 0"
+            v-if="lastMonthSurplus > 0 && defaultVaultGoalId !== undefined"
             type="button"
             class="vault-transfer-tag"
             :disabled="transferring"

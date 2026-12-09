@@ -27,6 +27,7 @@ interface MockRoute {
 const routes: MockRoute[] = [
   { method: 'POST', pattern: /^\/auth\/register$/, handler: account.register, isPublic: true },
   { method: 'POST', pattern: /^\/auth\/login$/, handler: account.login, isPublic: true },
+  { method: 'POST', pattern: /^\/auth\/logout$/, handler: account.logout },
   { method: 'GET', pattern: /^\/user\/me$/, handler: account.me },
   { method: 'GET', pattern: /^\/user\/achievements$/, handler: account.achievements },
   { method: 'PUT', pattern: /^\/user\/profile$/, handler: account.updateProfile },
@@ -63,6 +64,13 @@ const routes: MockRoute[] = [
   { method: 'GET', pattern: /^\/ai\/config$/, handler: getAiConfig },
   { method: 'PUT', pattern: /^\/ai\/config$/, handler: saveAiConfig },
   { method: 'POST', pattern: /^\/ai\/models$/, handler: fetchModels },
+  { method: 'GET', pattern: /^\/admin\/overview$/, handler: account.adminOverview },
+  { method: 'GET', pattern: /^\/admin\/users$/, handler: account.adminListUsers },
+  { method: 'POST', pattern: /^\/admin\/users$/, handler: account.adminCreateUser },
+  { method: 'PUT', pattern: /^\/admin\/users\/\d+$/, handler: account.adminUpdateUser },
+  { method: 'DELETE', pattern: /^\/admin\/users\/\d+$/, handler: account.adminDeleteUser },
+  { method: 'PATCH', pattern: /^\/admin\/users\/\d+\/status$/, handler: account.adminUpdateStatus },
+  { method: 'POST', pattern: /^\/admin\/users\/\d+\/reset-password$/, handler: account.adminResetPassword },
 ]
 
 /** 从 axios 配置还原 mock 请求；baseURL + url 已经过 axios 合并 */
@@ -129,10 +137,18 @@ export const mockAdapter: AxiosAdapter = async (config) => {
     const authorization = config.headers?.Authorization
     const token = typeof authorization === 'string' ? authorization.replace(/^Bearer\s+/i, '') : null
     const parsed = parseMockToken(token)
-    if (parsed === null || !getDb().users.some((user) => user.id === parsed)) {
+    const currentUser = parsed === null ? undefined : getDb().users.find((user) => user.id === parsed)
+    if (!currentUser) {
       return toAxiosResponse(config, unauthorized())
     }
-    userId = parsed
+    if (currentUser.status === 0) {
+      return toAxiosResponse(config, {
+        code: 403,
+        message: '该账号已被管理员禁用',
+        data: null,
+      })
+    }
+    userId = currentUser.id
   }
 
   const result: MockResponse = await route.handler({ ...request, userId })

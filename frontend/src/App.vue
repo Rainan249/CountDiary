@@ -2,6 +2,7 @@
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { setErrorNotifier, setUnauthorizedHandler } from '@/api'
+import { resetClientSession } from '@/utils/session'
 
 const router = useRouter()
 
@@ -11,6 +12,7 @@ setErrorNotifier((message, code) => {
 })
 
 setUnauthorizedHandler(() => {
+  resetClientSession()
   if (router.currentRoute.value.name !== 'login') {
     void router.push({ name: 'login' })
   }

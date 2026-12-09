@@ -37,8 +37,17 @@ const rules: FormRules = {
     { required: true, message: '请输入 API 地址', trigger: 'blur' },
     {
       validator: (_rule, value, callback) => {
+        const trimmed = String(value ?? '').trim()
+        if (!trimmed) {
+          callback(new Error('请输入 API 地址'))
+          return
+        }
+        if (trimmed.length > 255) {
+          callback(new Error('API 地址最多 255 个字符'))
+          return
+        }
         try {
-          const url = new URL(String(value))
+          const url = new URL(trimmed)
           if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('protocol')
           callback()
         } catch {
@@ -48,8 +57,42 @@ const rules: FormRules = {
       trigger: 'blur',
     },
   ],
-  apiKey: [{ required: true, message: '请输入 API Key', trigger: 'blur' }],
-  modelName: [{ required: true, message: '请选择或输入模型名称', trigger: 'change' }],
+  apiKey: [
+    { required: true, message: '请输入 API Key', trigger: 'blur' },
+    {
+      validator: (_rule, value, callback) => {
+        const trimmed = String(value ?? '').trim()
+        if (!trimmed) {
+          callback(new Error('请输入 API Key'))
+          return
+        }
+        if (trimmed.length > 255) {
+          callback(new Error('API Key 最多 255 个字符'))
+          return
+        }
+        callback()
+      },
+      trigger: 'blur',
+    },
+  ],
+  modelName: [
+    { required: true, message: '请选择或输入模型名称', trigger: 'change' },
+    {
+      validator: (_rule, value, callback) => {
+        const trimmed = String(value ?? '').trim()
+        if (!trimmed) {
+          callback(new Error('请选择或输入模型名称'))
+          return
+        }
+        if (trimmed.length > 100) {
+          callback(new Error('模型名称最多 100 个字符'))
+          return
+        }
+        callback()
+      },
+      trigger: ['change', 'blur'],
+    },
+  ],
 }
 
 async function loadConfig(): Promise<void> {
@@ -147,7 +190,11 @@ watch(
 
     <el-form ref="formRef" :model="configForm" :rules="rules" label-position="top">
       <el-form-item label="API 地址（Base URL）" prop="baseUrl">
-        <el-input v-model="configForm.baseUrl" placeholder="https://api.deepseek.com/v1" />
+        <el-input
+          v-model="configForm.baseUrl"
+          :maxlength="255"
+          placeholder="https://api.deepseek.com/v1"
+        />
       </el-form-item>
 
       <el-form-item label="API Key" prop="apiKey">
@@ -155,6 +202,7 @@ watch(
           v-model="configForm.apiKey"
           type="password"
           show-password
+          :maxlength="255"
           :placeholder="hasApiKey ? '已保存密钥，保持脱敏值即可沿用' : '请输入 API Key'"
         />
       </el-form-item>
@@ -169,6 +217,7 @@ watch(
             filterable
             allow-create
             default-first-option
+            :maxlength="100"
             placeholder="选择或手动输入模型名"
             style="width: 100%"
           >

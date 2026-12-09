@@ -51,7 +51,8 @@ public class AiChatService {
                 .stream()
                 .content()
                 .map(this::textFrame)
-                .doOnError(error -> log.error("AI chat stream failed, userId={}", userId, error));
+                .doOnError(error -> log.error("AI chat stream failed, userId={}", userId, error))
+                .onErrorResume(error -> Flux.just(textFrame("抱歉，AI 服务暂时不可用，请检查模型配置或稍后重试。")));
 
         return textFrames
                 .concatWith(Flux.defer(() -> {

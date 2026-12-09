@@ -44,9 +44,13 @@ function emit(event: AiStreamEvent, handlers: AiStreamHandlers): void {
   else handlers.onRefresh?.(event.content)
 }
 
-/** 解析单个 SSE 帧，返回是否遇到 [DONE] */
-function dispatchFrame(frame: string, handlers: AiStreamHandlers): boolean {
+/** 解析单个 SSE 帧，返回是否遇到 [DONE] 以及是否输出了文本 */
+function dispatchFrame(
+  frame: string,
+  handlers: AiStreamHandlers,
+): { done: boolean; hasText: boolean } {
   let done = false
+  let hasText = false
   for (const line of frame.split('\n')) {
     const trimmed = line.trim()
     if (!trimmed.startsWith('data:')) continue
@@ -57,12 +61,15 @@ function dispatchFrame(frame: string, handlers: AiStreamHandlers): boolean {
     }
     try {
       const event = toStreamEvent(JSON.parse(raw))
-      if (event) emit(event, handlers)
+      if (event) {
+        if (event.type === 'text' && event.content.length > 0) hasText = true
+        emit(event, handlers)
+      }
     } catch {
       // 忽略非 JSON 的心跳/注释帧
     }
   }
-  return done
+  return { done, hasText }
 }
 
 /**
@@ -99,12 +106,25 @@ export async function chat(
   }
 
   if (response.status === 401) {
+    const errJson = (await response.json().catch(() => null)) as { message?: unknown } | null
+    const message =
+      typeof errJson?.message === 'string' && errJson.message.trim()
+        ? errJson.message
+        : '登录状态已失效，请重新登录'
     handleUnauthorized()
-    handlers.onError?.(new Error('登录状态已失效，请重新登录'))
+    handlers.onError?.(new Error(message))
     return
   }
   if (!response.ok || !response.body) {
-    handlers.onError?.(new Error(`AI 对话失败（HTTP ${response.status}）`))
+    const errJson = (await response.json().catch(() => null)) as { message?: unknown } | null
+    const message =
+      typeof errJson?.message === 'string' && errJson.message.trim()
+        ? errJson.message
+        : `AI 对话失败（HTTP ${response.status}）`
+    if (response.status === 403 && message.includes('禁用')) {
+      handleUnauthorized()
+    }
+    handlers.onError?.(new Error(message))
     return
   }
 
@@ -112,6 +132,7 @@ export async function chat(
   const decoder = new TextDecoder()
   let buffer = ''
   let done = false
+  let hasText = false
 
   try {
     while (!done) {
@@ -121,22 +142,36 @@ export async function chat(
       const frames = buffer.split('\n\n')
       buffer = frames.pop() ?? ''
       for (const frame of frames) {
-        if (dispatchFrame(frame, handlers)) {
+        const result = dispatchFrame(frame, handlers)
+        if (result.hasText) hasText = true
+        if (result.done) {
           done = true
+          await reader.cancel().catch(() => undefined)
           break
         }
       }
     }
     if (!done) {
       const trailing = buffer + decoder.decode()
-      if (trailing.trim()) dispatchFrame(trailing, handlers)
+      if (trailing.trim()) {
+        const result = dispatchFrame(trailing, handlers)
+        if (result.hasText) hasText = true
+        if (result.done) done = true
+      }
     }
   } catch (error) {
     if (signal?.aborted) return
     handlers.onError?.(error instanceof Error ? error : new Error('AI 流式响应中断'))
     return
+  } finally {
+    reader.releaseLock()
   }
 
+  if (signal?.aborted) return
+  if (!done && !hasText) {
+    handlers.onError?.(new Error('AI 响应中断，请稍后重试'))
+    return
+  }
   handlers.onDone?.()
 }
 

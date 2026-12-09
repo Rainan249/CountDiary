@@ -2,13 +2,16 @@ package com.rainan.ledger.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.rainan.ledger.ai.DynamicChatClientFactory;
 import com.rainan.ledger.common.BusinessException;
 import com.rainan.ledger.common.LedgerMath;
 import com.rainan.ledger.common.UserContext;
 import com.rainan.ledger.dto.DiagnosisRequest;
 import com.rainan.ledger.entity.BizAiReport;
+import com.rainan.ledger.entity.BizRecord;
 import com.rainan.ledger.mapper.BizAiReportMapper;
+import com.rainan.ledger.mapper.BizRecordMapper;
 import com.rainan.ledger.vo.BudgetVO;
 import com.rainan.ledger.vo.CategoryRankingVO;
 import com.rainan.ledger.vo.DiagnosisReportVO;
@@ -22,7 +25,9 @@ import org.springframework.util.StringUtils;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -31,6 +36,7 @@ import java.util.stream.Collectors;
 public class AiDiagnosisService {
 
     private final BizAiReportMapper reportMapper;
+    private final BizRecordMapper recordMapper;
     private final AnalyticsService analyticsService;
     private final BudgetService budgetService;
     private final DynamicChatClientFactory chatClientFactory;
@@ -52,12 +58,13 @@ public class AiDiagnosisService {
         int zeroExpenseDays = overview.getZeroExpenseDays();
         List<CategoryRankingVO> ranking = analyticsService.categoryRanking(month.atDay(1), month.atEndOfMonth());
         MonthlyOverviewVO previousOverview = analyticsService.overview(month.minusMonths(1).toString());
+        BizRecord maxExpense = findMaxExpense(userId, month);
 
         ChatClient chatClient = chatClientFactory.create(userId);
         String content;
         try {
             content = chatClient.prompt()
-                    .user(buildPrompt(month, overview, budget, zeroExpenseDays, ranking, previousOverview))
+                    .user(buildPrompt(month, overview, budget, zeroExpenseDays, ranking, previousOverview, maxExpense))
                     .call()
                     .content();
         } catch (RuntimeException e) {
@@ -90,8 +97,21 @@ public class AiDiagnosisService {
             wrapper.ge(BizAiReport::getCreatedAt, createdSince.atStartOfDay());
         }
         wrapper.orderByDesc(BizAiReport::getCreatedAt).orderByDesc(BizAiReport::getId);
-        List<BizAiReport> reports = reportMapper.selectList(wrapper);
+        List<BizAiReport> reports = reportMapper.selectPage(new Page<>(1, 1, false), wrapper).getRecords();
         return reports.isEmpty() ? null : reports.get(0);
+    }
+
+    private BizRecord findMaxExpense(Long userId, YearMonth month) {
+        List<BizRecord> records = recordMapper.selectList(Wrappers.<BizRecord>lambdaQuery()
+                .eq(BizRecord::getUserId, userId)
+                .eq(BizRecord::getType, 1)
+                .ge(BizRecord::getRecordDate, month.atDay(1))
+                .le(BizRecord::getRecordDate, month.atEndOfMonth()));
+        return records.stream()
+                .max(Comparator.comparing((BizRecord r) -> LedgerMath.money(r.getAmount()))
+                        .thenComparing(BizRecord::getRecordDate, Comparator.nullsFirst(Comparator.naturalOrder()))
+                        .thenComparing(BizRecord::getId, Comparator.nullsFirst(Comparator.naturalOrder())))
+                .orElse(null);
     }
 
     private DiagnosisReportVO toVO(BizAiReport report) {
@@ -101,7 +121,7 @@ public class AiDiagnosisService {
 
     private String buildPrompt(YearMonth month, MonthlyOverviewVO overview, BudgetVO budget,
                                int zeroExpenseDays, List<CategoryRankingVO> ranking,
-                               MonthlyOverviewVO previousOverview) {
+                               MonthlyOverviewVO previousOverview, BizRecord maxExpense) {
         String topCategories = ranking.stream()
                 .limit(5)
                 .map(item -> "%s：%s 元（%s 笔，占 %s%%）".formatted(item.getCategoryName(),
@@ -109,6 +129,24 @@ public class AiDiagnosisService {
                 .collect(Collectors.joining("\n"));
         if (topCategories.isBlank()) {
             topCategories = "本月暂无支出分类数据";
+        }
+
+        String maxExpenseText;
+        if (maxExpense == null) {
+            maxExpenseText = "本月暂无支出记录";
+        } else {
+            Map<Long, String> categoryNames = ranking.stream()
+                    .collect(Collectors.toMap(CategoryRankingVO::getCategoryId, CategoryRankingVO::getCategoryName,
+                            (left, right) -> left));
+            String categoryName = categoryNames.getOrDefault(maxExpense.getCategoryId(), "未知分类");
+            String remarkPart = StringUtils.hasText(maxExpense.getRemark())
+                    ? "，备注：" + maxExpense.getRemark().trim()
+                    : "";
+            maxExpenseText = "%s 元（%s，分类：%s%s）".formatted(
+                    LedgerMath.money(maxExpense.getAmount()).toPlainString(),
+                    maxExpense.getRecordDate(),
+                    categoryName,
+                    remarkPart);
         }
 
         String monthOverMonth;
@@ -140,6 +178,7 @@ public class AiDiagnosisService {
                 - 剩余生活费：%s 元
                 - 预算情况：%s
                 - 零消费天数（截至今天）：%d 天
+                - 单笔最高消费：%s
                 - 支出分类 Top 5：
                 %s
                 - 环比：%s
@@ -147,7 +186,7 @@ public class AiDiagnosisService {
                 ## 输出要求
                 直接输出 Markdown（不要用代码块包裹），包含以下小节：
                 1. 整体健康度评估
-                2. 消费结构分析（结合 Top 5 分类）
+                2. 消费结构分析（结合 Top 5 分类与单笔最高消费）
                 3. 预算执行情况
                 4. 与上月环比
                 5. 3-5 条具体可执行的省钱建议
@@ -156,7 +195,7 @@ public class AiDiagnosisService {
                 overview.getBudgetAmount().toPlainString(),
                 overview.getTotalExpense().toPlainString(), overview.getExpenseCount(),
                 overview.getRemainingBudget().toPlainString(),
-                budgetText, zeroExpenseDays,
+                budgetText, zeroExpenseDays, maxExpenseText,
                 topCategories, monthOverMonth);
     }
 }

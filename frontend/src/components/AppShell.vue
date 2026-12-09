@@ -3,9 +3,10 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import type { AiConfig } from '@/types'
-import { getAiConfig, logout as logoutApi } from '@/api'
+import { authApi, getAiConfig, logout as logoutApi } from '@/api'
 import { useLedgerStore } from '@/stores/ledger'
-import { clearToken, getRole } from '@/utils/token'
+import { getRole, setRole } from '@/utils/token'
+import { resetClientSession } from '@/utils/session'
 import { currentMonth, shiftMonth } from '@/utils/date'
 import AiChatDrawer from '@/components/AiChatDrawer.vue'
 import RecordFormDialog from '@/components/RecordFormDialog.vue'
@@ -45,12 +46,30 @@ async function loadAiConfig(): Promise<void> {
 }
 
 watch(aiOpen, (open) => {
-  if (open) void loadAiConfig()
+  if (open && !isAdmin.value) void loadAiConfig()
 })
 
-onMounted(() => {
+async function bootstrapShell(): Promise<void> {
+  if (getRole() === 1 || route.name === 'admin') {
+    try {
+      const user = await authApi.getMe()
+      store.me = user
+      setRole(user.role)
+      if (user.role !== 1) {
+        void store.bootstrap().catch(() => undefined)
+        void loadAiConfig()
+      }
+    } catch {
+      // 错误提示与鉴权跳转由全局响应拦截器统一处理
+    }
+    return
+  }
   void store.bootstrap().catch(() => undefined)
   void loadAiConfig()
+}
+
+onMounted(() => {
+  void bootstrapShell()
   compactQuery = window.matchMedia('(max-width: 720px)')
   syncCompact()
   compactQuery.addEventListener('change', syncCompact)
@@ -171,7 +190,7 @@ function goAdmin(): void {
 async function onUserCommand(command: string): Promise<void> {
   if (command !== 'logout') return
   await logoutApi().catch(() => undefined)
-  clearToken()
+  resetClientSession()
   ElMessage.success('已退出登录')
   void router.push({ name: 'login' })
 }
@@ -458,7 +477,7 @@ function openAiConfig(): void {
               </el-tooltip>
             </div>
             <el-button
-              v-if="!isAdminConsole"
+              v-if="showMonthSwitcher"
               class="ghost-action today-action"
               :class="{ 'is-highlighted': !isCurrentMonth }"
               @click="goToday"
@@ -473,7 +492,7 @@ function openAiConfig(): void {
 
           <div class="topbar-right">
             <el-tooltip
-              v-if="streakDays > 0"
+              v-if="!isAdmin && !isAdminConsole && streakDays > 0"
               :content="`已连续记账 ${streakDays} 天，点击查看成就`"
               placement="bottom"
               :show-after="200"
@@ -526,7 +545,7 @@ function openAiConfig(): void {
     <el-dialog
       v-model="settingsOpen"
       title="设置"
-      width="540px"
+      width="min(540px, 94vw)"
       class="settings-dialog"
     >
       <div class="settings-list">

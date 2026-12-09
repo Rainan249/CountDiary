@@ -12,6 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /**
  * 默认管理员账号：admin / 123456。
@@ -32,7 +33,8 @@ public class DefaultAdminInitializer implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         SysUser admin = userMapper.selectOne(Wrappers.<SysUser>lambdaQuery()
-                .eq(SysUser::getUsername, DEFAULT_USERNAME));
+                .apply("LOWER(username) = LOWER({0})", DEFAULT_USERNAME)
+                .last("LIMIT 1"));
         if (admin == null) {
             SysUser user = new SysUser();
             user.setUsername(DEFAULT_USERNAME);
@@ -42,6 +44,7 @@ public class DefaultAdminInitializer implements ApplicationRunner {
             user.setStatus(1);
             user.setActiveDays(0);
             user.setStreakDays(0);
+            user.setTokenVersion(0);
             user.setVaultGoal(new BigDecimal("1000.00"));
             userMapper.insert(user);
             log.info("Created default admin account '{}'", DEFAULT_USERNAME);
@@ -50,8 +53,9 @@ public class DefaultAdminInitializer implements ApplicationRunner {
         if (!Integer.valueOf(1).equals(admin.getRole())) {
             userMapper.update(null, Wrappers.<SysUser>lambdaUpdate()
                     .eq(SysUser::getId, admin.getId())
-                    .set(SysUser::getRole, 1));
-            log.info("Promoted existing account '{}' to ADMIN", DEFAULT_USERNAME);
+                    .set(SysUser::getRole, 1)
+                    .set(SysUser::getUpdatedAt, LocalDateTime.now()));
+            log.info("Promoted existing account '{}' to ADMIN", admin.getUsername());
         }
     }
 }

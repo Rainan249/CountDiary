@@ -34,6 +34,7 @@ public class RequestTraceFilter extends OncePerRequestFilter {
         try {
             filterChain.doFilter(request, response);
         } finally {
+            UserContext.clear();
             long cost = System.currentTimeMillis() - start;
             log.info("[{}] {} {} -> {} ({} ms)", requestId, request.getMethod(),
                     request.getRequestURI(), response.getStatus(), cost);

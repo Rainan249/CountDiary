@@ -25,6 +25,7 @@ import {
   vaultApi,
 } from '@/api'
 import { currentMonth, monthRange, todayStr, weekRange, yearRange } from '@/utils/date'
+import { useAiChatStore } from '@/stores/aiChat'
 
 export const useLedgerStore = defineStore('ledger', () => {
   const me = ref<UserInfo | null>(null)
@@ -57,6 +58,11 @@ export const useLedgerStore = defineStore('ledger', () => {
   const aiDrawerOpen = ref(false)
   let summarySeq = 0
   let recordsSeq = 0
+  let dashboardSeq = 0
+  let budgetSeq = 0
+  let bootstrapSeq = 0
+  let vaultSeq = 0
+  let templatesSeq = 0
 
   const expenseCategories = computed(() => categories.value.filter((item) => item.type === 1))
 
@@ -65,20 +71,26 @@ export const useLedgerStore = defineStore('ledger', () => {
   }
 
   async function refreshDashboard(): Promise<void> {
-    const range = monthRange(month.value)
+    const seq = ++dashboardSeq
+    const bSeq = ++budgetSeq
+    const targetMonth = month.value
+    const range = monthRange(targetMonth)
     const [overviewData, budgetData, rankingData, trendData, heatmapData, comparisonData, vaultData, achievementData] =
       await Promise.all([
-        analyticsApi.overview(month.value),
-        budgetApi.get(month.value),
+        analyticsApi.overview(targetMonth),
+        budgetApi.get(targetMonth),
         analyticsApi.categoryRanking(range),
-        analyticsApi.dailyTrend(month.value),
-        analyticsApi.heatmap(month.value),
+        analyticsApi.dailyTrend(targetMonth),
+        analyticsApi.heatmap(targetMonth),
         analyticsApi.monthlyComparison(6),
         vaultApi.summary(),
         authApi.getAchievements(),
       ])
+    if (seq !== dashboardSeq) return
     overview.value = overviewData
-    budget.value = budgetData
+    if (bSeq === budgetSeq) {
+      budget.value = budgetData
+    }
     ranking.value = rankingData
     trend.value = trendData
     heatmap.value = heatmapData
@@ -88,7 +100,10 @@ export const useLedgerStore = defineStore('ledger', () => {
   }
 
   async function loadVaultSummary(): Promise<void> {
-    vault.value = await vaultApi.summary()
+    const seq = ++vaultSeq
+    const data = await vaultApi.summary()
+    if (seq !== vaultSeq) return
+    vault.value = data
   }
 
   function resolvePeriod(): {
@@ -185,24 +200,66 @@ export const useLedgerStore = defineStore('ledger', () => {
   }
 
   async function loadTemplates(): Promise<void> {
+    const seq = ++templatesSeq
     templatesLoading.value = true
     try {
-      templates.value = await templateApi.list()
+      const data = await templateApi.list()
+      if (seq !== templatesSeq) return
+      templates.value = data
     } finally {
-      templatesLoading.value = false
+      if (seq === templatesSeq) templatesLoading.value = false
     }
   }
 
   async function bootstrap(): Promise<void> {
+    const seq = ++bootstrapSeq
     loading.value = true
     try {
       const [user, categoryList] = await Promise.all([authApi.getMe(), categoryApi.list()])
+      if (seq !== bootstrapSeq) return
       me.value = user
       categories.value = categoryList
+      useAiChatStore().bindUser(user.id)
       await Promise.all([refreshDashboard(), loadRecords(), loadTemplates()])
     } finally {
-      loading.value = false
+      if (seq === bootstrapSeq) loading.value = false
     }
+  }
+
+  function reset(): void {
+    summarySeq += 1
+    recordsSeq += 1
+    dashboardSeq += 1
+    budgetSeq += 1
+    bootstrapSeq += 1
+    vaultSeq += 1
+    templatesSeq += 1
+
+    me.value = null
+    achievements.value = null
+    month.value = currentMonth()
+    categories.value = []
+    overview.value = null
+    budget.value = null
+    ranking.value = []
+    trend.value = []
+    heatmap.value = null
+    comparison.value = []
+    vault.value = null
+    templates.value = []
+    records.value = []
+    recordTotal.value = 0
+    page.value = 1
+    filters.categoryId = undefined
+    filters.keyword = ''
+    filters.date = undefined
+    filters.range = undefined
+    recordSummary.value = { expense: 0, count: 0 }
+    summaryLoading.value = false
+    loading.value = false
+    recordsLoading.value = false
+    templatesLoading.value = false
+    aiDrawerOpen.value = false
   }
 
   async function setMonth(value: string): Promise<void> {
@@ -254,7 +311,10 @@ export const useLedgerStore = defineStore('ledger', () => {
 
   /** 单独拉取当前月份预算：预算页直链进入或切换月份时用于回填已保存额度 */
   async function loadBudget(): Promise<void> {
-    budget.value = await budgetApi.get(month.value)
+    const seq = ++budgetSeq
+    const data = await budgetApi.get(month.value)
+    if (seq !== budgetSeq) return
+    budget.value = data
   }
 
   async function exportRecords(): Promise<void> {
@@ -304,6 +364,7 @@ export const useLedgerStore = defineStore('ledger', () => {
     aiDrawerOpen,
     expenseCategories,
     bootstrap,
+    reset,
     setMonth,
     loadRecords,
     searchRecords,

@@ -40,7 +40,11 @@ onMounted(() => {
       seriesName: typeof params.seriesName === 'string' ? params.seriesName : undefined,
     })
   })
-  observer = new ResizeObserver(() => chart?.resize())
+  observer = new ResizeObserver(() => {
+    if (container.value && container.value.clientWidth > 0 && container.value.clientHeight > 0) {
+      chart?.resize()
+    }
+  })
   observer.observe(container.value)
 })
 

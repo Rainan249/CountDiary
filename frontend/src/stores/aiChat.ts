@@ -25,12 +25,25 @@ interface PersistedChats {
   sessions: AiChatSession[]
 }
 
-const STORAGE_KEY = 'countdiary_ai_chat_sessions_v1'
+const LEGACY_STORAGE_KEY = 'countdiary_ai_chat_sessions_v1'
 const MAX_RECORDS = 5
 const MAX_MESSAGES = 80
 const NEW_CHAT_TITLE = '新对话'
 const GREETING =
   '你好，我是 CountDiary 的校园记账助手。可以一句话记消费（如“中午二食堂麻辣烫18.5元”），也可以说“兼职赚了200元存进小金库”，还能问“这个月花了多少”“生活费还剩多少”。'
+
+function storageKeyForUser(userId: number): string {
+  return `${LEGACY_STORAGE_KEY}:${userId}`
+}
+
+function clearLegacyStorage(): void {
+  if (typeof localStorage === 'undefined') return
+  try {
+    localStorage.removeItem(LEGACY_STORAGE_KEY)
+  } catch {
+    // 隐私模式或存储不可用时忽略
+  }
+}
 
 function hasUserMessage(session: AiChatSession): boolean {
   return session.messages.some((message) => message.role === 'user')
@@ -49,6 +62,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
   const sending = ref(false)
   let sessionSeq = 0
   let messageSeq = 0
+  let boundUserId: number | null = null
   let controller: AbortController | null = null
   let persistTimer: number | null = null
 
@@ -110,26 +124,30 @@ export const useAiChatStore = defineStore('aiChat', () => {
     }
   }
 
-  function persistNow(): void {
+  function cancelPersistTimer(): void {
     if (persistTimer !== null) {
       window.clearTimeout(persistTimer)
       persistTimer = null
     }
-    if (typeof localStorage === 'undefined') return
+  }
+
+  function persistNow(): void {
+    cancelPersistTimer()
+    if (typeof localStorage === 'undefined' || boundUserId === null) return
     try {
       const data: PersistedChats = {
         v: 1,
         activeId: activeId.value,
         sessions: sessions.value,
       }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+      localStorage.setItem(storageKeyForUser(boundUserId), JSON.stringify(data))
     } catch {
       // 隐私模式或空间不足时忽略，页面内仍可正常使用
     }
   }
 
   function schedulePersist(): void {
-    if (persistTimer !== null) return
+    if (boundUserId === null || persistTimer !== null) return
     persistTimer = window.setTimeout(() => {
       persistTimer = null
       persistNow()
@@ -184,20 +202,23 @@ export const useAiChatStore = defineStore('aiChat', () => {
     }
   }
 
-  function bootstrap(): void {
+  function bootstrap(shouldPersist = true): void {
+    sessionSeq = 0
+    messageSeq = 0
     const session = createSession()
     sessions.value = [session]
     activeId.value = session.id
-    persistNow()
+    if (shouldPersist) persistNow()
   }
 
-  function load(): void {
+  function loadForUser(userId: number): void {
+    clearLegacyStorage()
     if (typeof localStorage === 'undefined') {
-      bootstrap()
+      bootstrap(false)
       return
     }
     try {
-      const raw = localStorage.getItem(STORAGE_KEY)
+      const raw = localStorage.getItem(storageKeyForUser(userId))
       if (raw) {
         const data = JSON.parse(raw) as PersistedChats
         if (data && data.v === 1 && Array.isArray(data.sessions)) {
@@ -211,7 +232,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
           if (restored.length) {
             const first = restored[0]
             if (!first) {
-              bootstrap()
+              bootstrap(true)
               return
             }
             sessions.value = restored
@@ -226,7 +247,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
     } catch {
       // 缓存损坏时重建
     }
-    bootstrap()
+    bootstrap(true)
   }
 
   function stop(): void {
@@ -241,6 +262,33 @@ export const useAiChatStore = defineStore('aiChat', () => {
       }
     }
     persistNow()
+  }
+
+  function reset(): void {
+    controller?.abort()
+    controller = null
+    sending.value = false
+    cancelPersistTimer()
+    boundUserId = null
+    draft.value = ''
+    clearLegacyStorage()
+    bootstrap(false)
+  }
+
+  function bindUser(userId: number | null): void {
+    clearLegacyStorage()
+    if (userId === null) {
+      reset()
+      return
+    }
+    if (boundUserId === userId && sessions.value.length > 0) return
+    controller?.abort()
+    controller = null
+    sending.value = false
+    cancelPersistTimer()
+    boundUserId = userId
+    draft.value = ''
+    loadForUser(userId)
   }
 
   async function send(): Promise<void> {
@@ -264,6 +312,9 @@ export const useAiChatStore = defineStore('aiChat', () => {
     const sessionId = session.id
     const assistantId = assistant.id
     const ledger = useLedgerStore()
+    if (boundUserId === null && ledger.me?.id) {
+      boundUserId = ledger.me.id
+    }
     let recordRefreshed = false
     let vaultRefreshed = false
     let streamFailed = false
@@ -273,6 +324,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
       { conversationId: session.conversationId, message: text },
       {
         onText: (chunk) => {
+          if (localController.signal.aborted) return
           const targetSession = sessions.value.find((item) => item.id === sessionId)
           const targetMessage = targetSession?.messages.find((item) => item.id === assistantId)
           if (!targetSession || !targetMessage) return
@@ -281,11 +333,13 @@ export const useAiChatStore = defineStore('aiChat', () => {
           schedulePersist()
         },
         onRefresh: (content) => {
+          if (localController.signal.aborted) return
           if (content === 'VAULT_UPDATED') vaultRefreshed = true
           else recordRefreshed = true
           void ledger.silentRefresh().catch(() => undefined)
         },
         onError: (error) => {
+          if (localController.signal.aborted) return
           streamFailed = true
           const targetSession = sessions.value.find((item) => item.id === sessionId)
           const targetMessage = targetSession?.messages.find((item) => item.id === assistantId)
@@ -301,6 +355,20 @@ export const useAiChatStore = defineStore('aiChat', () => {
     if (controller === localController) {
       controller = null
       sending.value = false
+    }
+    if (localController.signal.aborted) {
+      return
+    }
+    if (!streamFailed) {
+      const targetSession = sessions.value.find((item) => item.id === sessionId)
+      const targetMessage = targetSession?.messages.find((item) => item.id === assistantId)
+      if (targetMessage && !targetMessage.content.trim()) {
+        const emptyReplyMessage = 'AI 响应中断或未返回内容，请稍后重试'
+        targetMessage.content = emptyReplyMessage
+        ElMessage.error(emptyReplyMessage)
+        persistNow()
+        return
+      }
     }
     if (streamFailed) {
       persistNow()
@@ -342,7 +410,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
     persistNow()
   }
 
-  load()
+  bootstrap(false)
 
   return {
     sessions,
@@ -355,6 +423,8 @@ export const useAiChatStore = defineStore('aiChat', () => {
     sending,
     send,
     stop,
+    reset,
+    bindUser,
     newConversation,
     selectSession,
   }

@@ -1,8 +1,10 @@
 package com.rainan.ledger.ai;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.rainan.ledger.common.BusinessException;
 import com.rainan.ledger.common.LedgerMath;
 import com.rainan.ledger.dto.VaultRecordSaveRequest;
 import com.rainan.ledger.entity.BizCategory;
@@ -39,6 +41,7 @@ import java.util.stream.Collectors;
 public class LedgerAiTools {
 
     private static final int REMARK_MAX_LENGTH = 200;
+    private static final BigDecimal MAX_AMOUNT = new BigDecimal("99999999.99");
     private static final Set<String> AI_DEPOSIT_TAGS = Set.of("兼职奖学金", "红包回血", "其他存入");
 
     private final Long userId;
@@ -80,6 +83,9 @@ public class LedgerAiTools {
 
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
             return "记账失败：金额必须大于 0。";
+        }
+        if (amount.compareTo(MAX_AMOUNT) > 0 || LedgerMath.money(amount).compareTo(MAX_AMOUNT) > 0) {
+            return "记账失败：金额不能超过 99999999.99。";
         }
         BizCategory category = findCategory(categoryName, 1);
         if (category == null) {
@@ -124,6 +130,9 @@ public class LedgerAiTools {
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
             return "存入失败：金额必须大于 0。";
         }
+        if (amount.compareTo(MAX_AMOUNT) > 0 || LedgerMath.money(amount).compareTo(MAX_AMOUNT) > 0) {
+            return "存入失败：金额不能超过 99999999.99。";
+        }
         String tag = sourceTag == null || sourceTag.isBlank() ? "其他存入" : sourceTag.trim();
         if (!AI_DEPOSIT_TAGS.contains(tag)) {
             return "存入失败：来源标签仅支持「兼职奖学金」「红包回血」「其他存入」；月末结余请使用看板的一键转入。";
@@ -136,25 +145,29 @@ public class LedgerAiTools {
             return "存入失败：recordDate 必须为 YYYY-MM-DD 格式。";
         }
 
-        VaultGoalVO goal = vaultService.resolveGoal(userId, goalName);
-        VaultRecordSaveRequest request = new VaultRecordSaveRequest();
-        request.setGoalId(goal.getId());
-        request.setType(1);
-        request.setSourceTag(tag);
-        request.setAmount(LedgerMath.money(amount));
-        request.setRecordDate(date);
-        request.setRemark(truncateRemark(remark));
-        vaultService.create(userId, request);
-        vaultUpdated.set(true);
+        try {
+            VaultGoalVO goal = vaultService.resolveGoal(userId, goalName);
+            VaultRecordSaveRequest request = new VaultRecordSaveRequest();
+            request.setGoalId(goal.getId());
+            request.setType(1);
+            request.setSourceTag(tag);
+            request.setAmount(LedgerMath.money(amount));
+            request.setRecordDate(date);
+            request.setRemark(truncateRemark(remark));
+            vaultService.create(userId, request);
+            vaultUpdated.set(true);
 
-        return "已存入「%s」：%s %s 元，日期 %s，备注：%s。该目标当前余额 %s 元，小金库总余额 %s 元。".formatted(
-                goal.getName(),
-                tag,
-                LedgerMath.money(amount).toPlainString(),
-                date,
-                request.getRemark().isBlank() ? "无" : request.getRemark(),
-                vaultService.balanceOf(userId, goal.getId()).toPlainString(),
-                vaultService.balanceOf(userId).toPlainString());
+            return "已存入「%s」：%s %s 元，日期 %s，备注：%s。该目标当前余额 %s 元，小金库总余额 %s 元。".formatted(
+                    goal.getName(),
+                    tag,
+                    LedgerMath.money(amount).toPlainString(),
+                    date,
+                    request.getRemark().isBlank() ? "无" : request.getRemark(),
+                    vaultService.balanceOf(userId, goal.getId()).toPlainString(),
+                    vaultService.balanceOf(userId).toPlainString());
+        } catch (BusinessException e) {
+            return "存入失败：" + e.getMessage();
+        }
     }
 
     @Tool(description = "当用户询问某段时间（如本周、本月、上个月）花了多少钱、某分类累计消费、生活费剩余或小金库余额时调用。")
@@ -251,7 +264,7 @@ public class LedgerAiTools {
             wrapper.like(BizRecord::getRemark, keyword.trim());
         }
         wrapper.orderByDesc(BizRecord::getRecordDate).orderByDesc(BizRecord::getId);
-        List<BizRecord> records = recordMapper.selectList(wrapper).stream().limit(size).toList();
+        List<BizRecord> records = recordMapper.selectPage(new Page<>(1, size, false), wrapper).getRecords();
 
         Map<Long, BizCategory> categories = loadCategories(
                 records.stream().map(BizRecord::getCategoryId).collect(Collectors.toSet()));

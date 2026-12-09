@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, nextTick, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import type { RecurringTemplate, TemplatePayload } from '@/types'
@@ -31,9 +31,42 @@ const form = reactive<{
 })
 
 const rules: FormRules = {
-  title: [{ required: true, message: '请输入固定支出名称', trigger: 'blur' }],
+  title: [
+    { required: true, message: '请输入固定支出名称', trigger: 'blur' },
+    {
+      validator: (_rule, value, callback) => {
+        const trimmed = String(value ?? '').trim()
+        if (!trimmed) callback(new Error('固定支出名称不能为空白字符'))
+        else if (trimmed.length > 50) callback(new Error('名称最多 50 个字符'))
+        else callback()
+      },
+      trigger: 'blur',
+    },
+  ],
   categoryId: [{ required: true, message: '请选择支出分类', trigger: 'change' }],
-  amount: [{ required: true, message: '请输入金额', trigger: 'blur' }],
+  amount: [
+    { required: true, message: '请输入金额', trigger: 'blur' },
+    {
+      validator: (_rule, value, callback) => {
+        if (typeof value !== 'number' || value <= 0) callback(new Error('金额必须大于 0'))
+        else callback()
+      },
+      trigger: 'blur',
+    },
+  ],
+  billingDay: [
+    { required: true, message: '请输入每月扣款日', trigger: 'blur' },
+    {
+      validator: (_rule, value, callback) => {
+        if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 31) {
+          callback(new Error('扣款日需为 1-31 的整数'))
+        } else {
+          callback()
+        }
+      },
+      trigger: ['blur', 'change'],
+    },
+  ],
 }
 
 const expenseCategories = computed(() => store.expenseCategories)
@@ -48,6 +81,7 @@ function openCreate(): void {
   form.autoGenerate = true
   form.remark = ''
   dialogVisible.value = true
+  void nextTick(() => formRef.value?.clearValidate())
 }
 
 function openEdit(item: RecurringTemplate): void {
@@ -59,6 +93,7 @@ function openEdit(item: RecurringTemplate): void {
   form.autoGenerate = item.autoGenerate === 1
   form.remark = item.remark
   dialogVisible.value = true
+  void nextTick(() => formRef.value?.clearValidate())
 }
 
 async function submit(): Promise<void> {
@@ -184,7 +219,7 @@ async function remove(templateId: number, title: string): Promise<void> {
       </div>
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="440px">
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="min(440px, 94vw)">
       <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
         <el-form-item label="名称" prop="title">
           <el-input v-model="form.title" maxlength="50" placeholder="例如：校园网月租" />
@@ -209,13 +244,21 @@ async function remove(templateId: number, title: string): Promise<void> {
             <el-input-number
               v-model="form.amount"
               :min="0.01"
+              :max="99999999.99"
               :precision="2"
               :step="10"
               style="width: 160px"
             />
           </el-form-item>
-          <el-form-item label="每月扣款日">
-            <el-input-number v-model="form.billingDay" :min="1" :max="31" style="width: 160px" />
+          <el-form-item label="每月扣款日" prop="billingDay">
+            <el-input-number
+              v-model="form.billingDay"
+              :min="1"
+              :max="31"
+              :precision="0"
+              :step-strictly="true"
+              style="width: 160px"
+            />
           </el-form-item>
         </div>
         <el-form-item label="自动生成账单">

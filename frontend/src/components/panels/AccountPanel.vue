@@ -5,7 +5,7 @@ import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { authApi } from '@/api'
 import { useLedgerStore } from '@/stores/ledger'
-import { clearToken } from '@/utils/token'
+import { resetClientSession } from '@/utils/session'
 
 const props = defineProps<{ active?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
@@ -22,6 +22,8 @@ const form = reactive({
 
 const me = computed(() => store.me)
 const achievements = computed(() => store.achievements)
+const streakDays = computed(() => store.achievements?.streakDays ?? me.value?.streakDays ?? 0)
+const activeDays = computed(() => store.achievements?.activeDays ?? me.value?.activeDays ?? 0)
 const unlockedCount = computed(
   () => achievements.value?.badges.filter((badge) => badge.unlocked).length ?? 0,
 )
@@ -74,7 +76,7 @@ async function submit(): Promise<void> {
       newPassword: form.newPassword,
     })
     emit('close')
-    clearToken()
+    resetClientSession()
     ElMessage.success('密码已修改，请使用新密码重新登录')
     void router.replace({ name: 'login' })
   } catch {
@@ -101,8 +103,8 @@ async function submit(): Promise<void> {
           {{ me.lastActiveAt ?? '暂无记录' }}
         </p>
         <p>
-          连续记账 <strong>{{ me.streakDays }} 天</strong> · 累计活跃
-          {{ me.activeDays }} 天
+          连续记账 <strong>{{ streakDays }} 天</strong> · 累计活跃
+          {{ activeDays }} 天
         </p>
       </div>
     </div>

@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +33,7 @@ public class RecurringTemplateService {
     private final BizRecurringTemplateMapper templateMapper;
     private final BizCategoryMapper categoryMapper;
     private final BizRecordMapper recordMapper;
+    private final UserActivityService userActivityService;
 
     public List<TemplateVO> list() {
         Long userId = UserContext.requireCurrentUserId();
@@ -73,11 +75,12 @@ public class RecurringTemplateService {
         BizRecurringTemplate template = requireOwnedTemplate(id);
         BizRecord record = buildRecord(template, recordDate != null ? recordDate : LocalDate.now());
         recordMapper.insert(record);
+        userActivityService.touch(template.getUserId());
         return record.getId();
     }
 
     /**
-     * 定时任务入口：到期且本月未生成时入账，并写回 lastGeneratedMonth 保证幂等。
+     * 定时任务入口：先原子占位 lastGeneratedMonth 保证并发幂等，再读取最新模板入账。
      */
     @Transactional
     public Long generateScheduledRecord(BizRecurringTemplate template, LocalDate today) {
@@ -91,10 +94,33 @@ public class RecurringTemplateService {
             return null;
         }
 
-        BizRecord record = buildRecord(template, month.atDay(dueDay));
+        int updated = templateMapper.update(null, Wrappers.<BizRecurringTemplate>lambdaUpdate()
+                .eq(BizRecurringTemplate::getId, template.getId())
+                .eq(BizRecurringTemplate::getAutoGenerate, 1)
+                .and(wrapper -> wrapper.isNull(BizRecurringTemplate::getLastGeneratedMonth)
+                        .or()
+                        .ne(BizRecurringTemplate::getLastGeneratedMonth, monthText))
+                .set(BizRecurringTemplate::getLastGeneratedMonth, monthText)
+                .set(BizRecurringTemplate::getUpdatedAt, LocalDateTime.now()));
+        if (updated != 1) {
+            return null;
+        }
+
+        BizRecurringTemplate fresh = templateMapper.selectById(template.getId());
+        if (fresh == null) {
+            return null;
+        }
+        int freshDueDay = Math.min(fresh.getBillingDay(), month.lengthOfMonth());
+        if (today.getDayOfMonth() < freshDueDay) {
+            templateMapper.update(null, Wrappers.<BizRecurringTemplate>lambdaUpdate()
+                    .eq(BizRecurringTemplate::getId, template.getId())
+                    .set(BizRecurringTemplate::getLastGeneratedMonth, template.getLastGeneratedMonth())
+                    .set(BizRecurringTemplate::getUpdatedAt, LocalDateTime.now()));
+            return null;
+        }
+
+        BizRecord record = buildRecord(fresh, month.atDay(freshDueDay));
         recordMapper.insert(record);
-        template.setLastGeneratedMonth(monthText);
-        templateMapper.updateById(template);
         return record.getId();
     }
 

@@ -33,9 +33,10 @@ public class SchemaMigration implements ApplicationRunner {
                     "ALTER TABLE sys_user ADD COLUMN vault_goal DECIMAL(10, 2) NOT NULL DEFAULT 1000.00");
             addColumnIfMissing(statement, "sys_user", "role",
                     "ALTER TABLE sys_user ADD COLUMN role INTEGER NOT NULL DEFAULT 0");
-            // 存量 VARCHAR 角色（USER/ADMIN）统一迁移为 0/1，语句可重复执行
+            // 存量 VARCHAR 角色（USER/ADMIN）统一迁移为 0/1，仅更新非 0/1 行避免每次启动全表改写
             statement.executeUpdate(
-                    "UPDATE sys_user SET role = CASE WHEN UPPER(role) = 'ADMIN' OR role = '1' THEN 1 ELSE 0 END");
+                    "UPDATE sys_user SET role = CASE WHEN UPPER(role) = 'ADMIN' OR role = 1 OR role = '1' THEN 1 ELSE 0 END "
+                            + "WHERE role IS NULL OR role NOT IN (0, 1)");
             addColumnIfMissing(statement, "sys_user", "status",
                     "ALTER TABLE sys_user ADD COLUMN status INTEGER NOT NULL DEFAULT 1");
             addColumnIfMissing(statement, "sys_user", "last_active_at",
@@ -46,6 +47,12 @@ public class SchemaMigration implements ApplicationRunner {
                     "ALTER TABLE sys_user ADD COLUMN streak_days INTEGER NOT NULL DEFAULT 0");
             addColumnIfMissing(statement, "sys_user", "token_version",
                     "ALTER TABLE sys_user ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0");
+            try {
+                statement.execute(
+                        "CREATE UNIQUE INDEX IF NOT EXISTS uk_username_lower ON sys_user (LOWER(username))");
+            } catch (SQLException indexError) {
+                log.warn("Failed to ensure unique index sys_user(LOWER(username))", indexError);
+            }
             addColumnIfMissing(statement, "biz_vault_record", "goal_id",
                     "ALTER TABLE biz_vault_record ADD COLUMN goal_id INTEGER DEFAULT NULL");
             try {

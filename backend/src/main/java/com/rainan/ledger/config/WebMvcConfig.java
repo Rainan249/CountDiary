@@ -21,7 +21,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 .excludePathPatterns("/api/v1/auth/register", "/api/v1/auth/login")
                 .order(0);
         registry.addInterceptor(adminInterceptor)
-                .addPathPatterns("/api/v1/admin/**")
+                .addPathPatterns("/api/v1/**")
+                .excludePathPatterns("/api/v1/auth/register", "/api/v1/auth/login")
                 .order(1);
     }
 }

@@ -8,8 +8,10 @@ import com.rainan.ledger.common.BusinessException;
 import com.rainan.ledger.common.LedgerMath;
 import com.rainan.ledger.common.UserContext;
 import com.rainan.ledger.dto.BudgetSuggestionRequest;
+import com.rainan.ledger.entity.BizBudget;
 import com.rainan.ledger.entity.BizCategory;
 import com.rainan.ledger.entity.BizRecord;
+import com.rainan.ledger.mapper.BizBudgetMapper;
 import com.rainan.ledger.mapper.BizCategoryMapper;
 import com.rainan.ledger.mapper.BizRecordMapper;
 import com.rainan.ledger.vo.BudgetSuggestionItemVO;
@@ -48,7 +50,7 @@ public class AiBudgetSuggestionService {
 
     private final BizRecordMapper recordMapper;
     private final BizCategoryMapper categoryMapper;
-    private final AnalyticsService analyticsService;
+    private final BizBudgetMapper budgetMapper;
     private final DynamicChatClientFactory chatClientFactory;
     private final ObjectMapper objectMapper;
 
@@ -69,16 +71,19 @@ public class AiBudgetSuggestionService {
 
         Map<Long, BigDecimal> totalByCategory = new HashMap<>();
         Map<Long, Long> countByCategory = new HashMap<>();
+        Map<YearMonth, BigDecimal> expenseByMonth = new HashMap<>();
         Set<YearMonth> activeMonths = new HashSet<>();
         BigDecimal targetMonthSpent = LedgerMath.zero();
         BigDecimal historyTotal = LedgerMath.zero();
         for (BizRecord record : records) {
             BigDecimal amount = LedgerMath.money(record.getAmount());
+            YearMonth recordMonth = YearMonth.from(record.getRecordDate());
             totalByCategory.merge(record.getCategoryId(), amount, BigDecimal::add);
             countByCategory.merge(record.getCategoryId(), 1L, Long::sum);
-            activeMonths.add(YearMonth.from(record.getRecordDate()));
+            expenseByMonth.merge(recordMonth, amount, BigDecimal::add);
+            activeMonths.add(recordMonth);
             historyTotal = historyTotal.add(amount);
-            if (YearMonth.from(record.getRecordDate()).equals(targetMonth)) {
+            if (recordMonth.equals(targetMonth)) {
                 targetMonthSpent = targetMonthSpent.add(amount);
             }
         }
@@ -90,6 +95,8 @@ public class AiBudgetSuggestionService {
                     LedgerMath.divide(entry.getValue(), historyMonths));
         }
 
+        List<MonthlyComparisonVO> comparison = buildMonthlyComparison(userId, startMonth, expenseByMonth);
+
         List<BizCategory> categories = categoryMapper.selectList(Wrappers.<BizCategory>lambdaQuery()
                 .eq(BizCategory::getType, 1)
                 .orderByAsc(BizCategory::getSortOrder));
@@ -100,7 +107,7 @@ public class AiBudgetSuggestionService {
             content = chatClient.prompt()
                     .user(buildPrompt(targetMonth, startMonth, endMonth, historyMonths, historyTotal,
                             categories, totalByCategory, countByCategory, averageByCategory,
-                            targetMonthSpent))
+                            comparison, targetMonthSpent))
                     .call()
                     .content();
         } catch (RuntimeException e) {
@@ -112,6 +119,31 @@ public class AiBudgetSuggestionService {
         }
 
         return parseSuggestion(targetMonth, historyMonths, categories, averageByCategory, content);
+    }
+
+    private List<MonthlyComparisonVO> buildMonthlyComparison(Long userId, YearMonth startMonth,
+                                                             Map<YearMonth, BigDecimal> expenseByMonth) {
+        List<String> monthKeys = new ArrayList<>(HISTORY_MONTHS);
+        for (int index = 0; index < HISTORY_MONTHS; index++) {
+            monthKeys.add(startMonth.plusMonths(index).toString());
+        }
+        Map<String, BigDecimal> budgetByMonth = new HashMap<>();
+        List<BizBudget> budgets = budgetMapper.selectList(Wrappers.<BizBudget>lambdaQuery()
+                .eq(BizBudget::getUserId, userId)
+                .in(BizBudget::getTargetMonth, monthKeys));
+        for (BizBudget budget : budgets) {
+            budgetByMonth.put(budget.getTargetMonth(), LedgerMath.money(budget.getAmount()));
+        }
+
+        List<MonthlyComparisonVO> comparison = new ArrayList<>(HISTORY_MONTHS);
+        for (int index = 0; index < HISTORY_MONTHS; index++) {
+            YearMonth month = startMonth.plusMonths(index);
+            comparison.add(new MonthlyComparisonVO(
+                    month.toString(),
+                    budgetByMonth.getOrDefault(month.toString(), LedgerMath.zero()),
+                    LedgerMath.money(expenseByMonth.getOrDefault(month, LedgerMath.zero()))));
+        }
+        return comparison;
     }
 
     private BudgetSuggestionVO parseSuggestion(YearMonth targetMonth, int historyMonths,
@@ -227,12 +259,21 @@ public class AiBudgetSuggestionService {
 
     private String extractJson(String content) {
         String text = content.trim();
-        int start = text.indexOf('{');
-        int end = text.lastIndexOf('}');
-        if (start < 0 || end <= start) {
-            throw new IllegalArgumentException("No JSON object in AI response");
+        int objStart = text.indexOf('{');
+        int objEnd = text.lastIndexOf('}');
+        int arrStart = text.indexOf('[');
+        int arrEnd = text.lastIndexOf(']');
+
+        boolean hasValidObj = objStart >= 0 && objEnd > objStart;
+        boolean hasValidArr = arrStart >= 0 && arrEnd > arrStart;
+
+        if (hasValidArr && (!hasValidObj || (arrStart < objStart && arrEnd > objEnd))) {
+            return text.substring(arrStart, arrEnd + 1);
         }
-        return text.substring(start, end + 1);
+        if (hasValidObj) {
+            return text.substring(objStart, objEnd + 1);
+        }
+        throw new IllegalArgumentException("No JSON object or array in AI response");
     }
 
     private String buildPrompt(YearMonth targetMonth, YearMonth startMonth, YearMonth endMonth,
@@ -241,6 +282,7 @@ public class AiBudgetSuggestionService {
                                Map<Long, BigDecimal> totalByCategory,
                                Map<Long, Long> countByCategory,
                                Map<Long, BigDecimal> averageByCategory,
+                               List<MonthlyComparisonVO> comparison,
                                BigDecimal targetMonthSpent) {
         StringBuilder history = new StringBuilder();
         for (BizCategory category : categories) {
@@ -254,7 +296,6 @@ public class AiBudgetSuggestionService {
                     countByCategory.getOrDefault(category.getId(), 0L)));
         }
 
-        List<MonthlyComparisonVO> comparison = analyticsService.monthlyComparison(HISTORY_MONTHS);
         StringBuilder comparisonText = new StringBuilder();
         for (MonthlyComparisonVO item : comparison) {
             comparisonText.append("- %s：预算 %s 元，实际支出 %s 元\n".formatted(
@@ -273,6 +314,8 @@ public class AiBudgetSuggestionService {
 
                 ## 历史数据
                 %s
+                %s
+                ## 近 6 个月预算与支出对比
                 %s
                 - 目标月截至今天已支出：%s 元
 

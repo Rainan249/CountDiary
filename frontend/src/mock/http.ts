@@ -1,6 +1,6 @@
 import type { Result } from '@/types'
 
-export type MockMethod = 'GET' | 'POST' | 'PUT' | 'DELETE'
+export type MockMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 export interface MockRequest {
   method: MockMethod

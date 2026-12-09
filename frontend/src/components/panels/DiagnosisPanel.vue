@@ -4,7 +4,6 @@ import { ElMessage } from 'element-plus'
 import { aiApi } from '@/api'
 import type { DiagnosisReport } from '@/types'
 import { useLedgerStore } from '@/stores/ledger'
-import { monthLabel } from '@/utils/date'
 import { renderMarkdown } from '@/utils/markdown'
 
 const props = defineProps<{ active?: boolean }>()
@@ -12,17 +11,26 @@ const store = useLedgerStore()
 const report = ref<DiagnosisReport | null>(null)
 const loading = ref(false)
 const generating = ref(false)
+let requestSeq = 0
 
 const html = computed(() => (report.value ? renderMarkdown(report.value.content) : ''))
 
 async function loadLatest(): Promise<void> {
+  const seq = ++requestSeq
+  const targetMonth = store.month
   loading.value = true
+  generating.value = false
   try {
-    report.value = await aiApi.latestDiagnosis(store.month)
+    const data = await aiApi.latestDiagnosis(targetMonth)
+    if (seq !== requestSeq || targetMonth !== store.month) return
+    report.value = data
   } catch {
+    if (seq !== requestSeq || targetMonth !== store.month) return
     report.value = null
   } finally {
-    loading.value = false
+    if (seq === requestSeq && targetMonth === store.month) {
+      loading.value = false
+    }
   }
 }
 
@@ -37,19 +45,29 @@ watch(
 watch(
   () => store.month,
   () => {
+    requestSeq += 1
+    report.value = null
+    loading.value = false
+    generating.value = false
     if (props.active) void loadLatest()
   },
 )
 
 async function generate(force = true): Promise<void> {
+  const seq = ++requestSeq
+  const targetMonth = store.month
   generating.value = true
   try {
-    report.value = await aiApi.diagnose({ month: store.month, forceRefresh: force })
+    const data = await aiApi.diagnose({ month: targetMonth, forceRefresh: force })
+    if (seq !== requestSeq || targetMonth !== store.month) return
+    report.value = data
     ElMessage.success('诊断报告已生成')
   } catch {
     // 错误提示由全局响应拦截器统一弹出
   } finally {
-    generating.value = false
+    if (seq === requestSeq && targetMonth === store.month) {
+      generating.value = false
+    }
   }
 }
 </script>

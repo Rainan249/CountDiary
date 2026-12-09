@@ -13,10 +13,11 @@ RUN apk add --no-cache tzdata \
 WORKDIR /app
 
 # SQLite 数据目录：必须用绝对路径 DB_PATH，避免相对 ./student_ledger.db 随 WORKDIR 落到镜像层里
+# 生产部署务必通过环境变量覆盖 JWT_SECRET（至少 32 字节随机密钥）
 ENV TZ=Asia/Shanghai \
     LANG=C.UTF-8 \
     DB_PATH=/data/student_ledger.db \
-    JWT_SECRET=change-me-in-production
+    JWT_SECRET=change-this-secret-key-in-production-32bytes
 
 RUN mkdir -p /data
 

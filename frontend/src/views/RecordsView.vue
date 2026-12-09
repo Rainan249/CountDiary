@@ -43,13 +43,16 @@ const recordContext = computed(() => {
 })
 
 const budgetAlert = computed(() => {
+  const mode = store.recordPeriod.mode
+  if (mode !== 'month' && mode !== 'custom-month') return null
   const budget = store.budget
   if (!budget?.hasBudget) return null
+  const periodName = monthLabel(store.month)
   const rate = budget.usageRate
   if (rate > 100) {
     return {
       tone: 'danger',
-      label: '本月生活费已超支',
+      label: `${periodName}生活费已超支`,
       detail: `已用 ${rate.toFixed(1)}%，超出预算 ¥${formatMoney(Math.abs(budget.remainingAmount))}`,
       rate,
     }
@@ -57,7 +60,7 @@ const budgetAlert = computed(() => {
   if (rate >= 80) {
     return {
       tone: 'warning',
-      label: '本月生活费进入预警区',
+      label: `${periodName}生活费进入预警区`,
       detail: `剩余 ¥${formatMoney(budget.remainingAmount)}，日均可用 ¥${formatMoney(budget.dailyAvailable)}`,
       rate,
     }
@@ -168,19 +171,43 @@ watch(
   { immediate: true },
 )
 
+function withActiveFilters(base: Record<string, string>): Record<string, string> {
+  const query: Record<string, string> = { ...base }
+  if (store.filters.categoryId !== undefined) {
+    query.categoryId = String(store.filters.categoryId)
+  }
+  const keyword = store.filters.keyword.trim()
+  if (keyword) {
+    query.keyword = keyword
+  }
+  return query
+}
+
+function currentPeriodQuery(): Record<string, string> {
+  if (store.filters.date) return { date: store.filters.date }
+  if (store.filters.range) return { range: store.filters.range }
+  const monthParam = queryValue(route.query.month)
+  if (monthParam && MONTH_PATTERN.test(monthParam)) return { month: monthParam }
+  return {}
+}
+
+function isSameQuery(next: Record<string, string>): boolean {
+  const keys = ['month', 'date', 'range', 'categoryId', 'keyword'] as const
+  return keys.every((key) => (queryValue(route.query[key]) ?? '') === (next[key] ?? ''))
+}
+
 function setRange(mode: RecordRange): void {
-  void router.replace({ name: 'records', query: { range: mode } }).catch(() => undefined)
+  void router
+    .replace({ name: 'records', query: withActiveFilters({ range: mode }) })
+    .catch(() => undefined)
 }
 
 function onDateFilterChange(value: string | number | Date | null): void {
   const date = typeof value === 'string' ? value : ''
-  if (!date) {
-    void router
-      .replace({ name: 'records', query: { month: store.month } })
-      .catch(() => undefined)
-    return
-  }
-  void router.replace({ name: 'records', query: { date } }).catch(() => undefined)
+  const base: Record<string, string> = date ? { date } : { month: store.month }
+  void router
+    .replace({ name: 'records', query: withActiveFilters(base) })
+    .catch(() => undefined)
 }
 
 /** Element Plus 表格插槽擦除了行类型，数据源固定为 store.records */
@@ -217,6 +244,9 @@ async function remove(record: RecordItem): Promise<void> {
   try {
     await recordApi.remove(record.id)
     ElMessage.success('已删除')
+    if (store.records.length === 1 && store.page > 1) {
+      store.page -= 1
+    }
     await store.refreshAll()
   } catch {
     // 错误提示由全局响应拦截器统一弹出
@@ -236,7 +266,16 @@ async function exportExcel(): Promise<void> {
 }
 
 function applyFilters(): void {
-  void store.searchRecords().catch(() => undefined)
+  const nextQuery = withActiveFilters(currentPeriodQuery())
+  if (isSameQuery(nextQuery)) {
+    void store.searchRecords().catch(() => undefined)
+    return
+  }
+  const clearedAll = Object.keys(nextQuery).length === 0
+  void router.replace({ name: 'records', query: nextQuery }).catch(() => undefined)
+  if (clearedAll) {
+    void store.searchRecords().catch(() => undefined)
+  }
 }
 
 function resetFilters(): void {

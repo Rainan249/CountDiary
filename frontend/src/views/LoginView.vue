@@ -4,6 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { login, register } from '@/api'
+import { useAiChatStore } from '@/stores/aiChat'
+import { resetClientSession } from '@/utils/session'
 import { setRole, setToken } from '@/utils/token'
 import type { UserRole } from '@/types'
 
@@ -41,8 +43,31 @@ const registerRules: FormRules = {
   ],
   nickname: [
     { required: true, message: '请输入昵称', trigger: 'blur' },
-    { max: 32, message: '昵称最多 32 个字符', trigger: 'blur' },
+    {
+      validator: (_rule, value: unknown, callback) => {
+        if (typeof value !== 'string' || !value.trim()) {
+          callback(new Error('昵称不能仅为空格'))
+          return
+        }
+        if (value.trim().length > 32) {
+          callback(new Error('昵称最多 32 个字符'))
+          return
+        }
+        callback()
+      },
+      trigger: 'blur',
+    },
   ],
+}
+
+function resolveSafeRedirect(role: UserRole): string | null {
+  const raw = route.query.redirect
+  if (typeof raw !== 'string') return null
+  const target = raw.trim()
+  if (!/^\/(?!\/)/.test(target)) return null
+  if (target.startsWith('/login')) return null
+  if (role !== 1 && target.startsWith('/admin')) return null
+  return target
 }
 
 function redirectAfterLogin(role: UserRole): void {
@@ -50,8 +75,12 @@ function redirectAfterLogin(role: UserRole): void {
     void router.push({ name: 'admin' })
     return
   }
-  const target = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
-  void router.push(target)
+  const target = resolveSafeRedirect(role)
+  if (target) {
+    void router.push(target)
+    return
+  }
+  void router.push({ name: 'dashboard' })
 }
 
 async function submitLogin(): Promise<void> {
@@ -60,8 +89,10 @@ async function submitLogin(): Promise<void> {
   loading.value = true
   try {
     const result = await login({ username: loginForm.username.trim(), password: loginForm.password })
+    resetClientSession()
     setToken(result.token)
     setRole(result.role ?? 0)
+    useAiChatStore().bindUser(result.userId)
     ElMessage.success(`欢迎回来，${result.nickname}`)
     redirectAfterLogin(result.role)
   } catch {
@@ -85,8 +116,10 @@ async function submitRegister(): Promise<void> {
       username: registerForm.username.trim(),
       password: registerForm.password,
     })
+    resetClientSession()
     setToken(result.token)
     setRole(result.role ?? 0)
+    useAiChatStore().bindUser(result.userId)
     ElMessage.success('注册成功，已为你登录')
     redirectAfterLogin(result.role)
   } catch {

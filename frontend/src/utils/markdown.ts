@@ -23,9 +23,19 @@ function splitRow(line: string): string[] {
     .map((cell) => cell.trim())
 }
 
+function isTableSeparator(line: string): boolean {
+  return line.includes('|') && /^\s*\|?[\s:|-]+\|?\s*$/.test(line)
+}
+
+function isTableStart(lines: string[], idx: number): boolean {
+  const current = lines[idx] ?? ''
+  const next = lines[idx + 1] ?? ''
+  return current.includes('|') && isTableSeparator(next)
+}
+
 /**
  * 轻量 Markdown 渲染：先整体转义再加标签，避免把模型输出当 HTML 执行。
- * 支持标题、列表、引用、表格、加粗与行内代码，覆盖诊断报告所需语法。
+ * 支持标题、代码块、列表、引用、表格、加粗与行内代码，覆盖诊断报告所需语法。
  */
 export function renderMarkdown(markdown: string): string {
   const lines = markdown.replace(/\r\n/g, '\n').split('\n')
@@ -56,10 +66,27 @@ export function renderMarkdown(markdown: string): string {
       continue
     }
 
-    const heading = /^(#{1,4})\s+(.*)$/.exec(line)
+    if (/^\s*```/.test(line)) {
+      closeList()
+      const codeLines: string[] = []
+      index += 1
+      while (index < lines.length) {
+        const current = escapeHtml(lines[index] ?? '')
+        if (/^\s*```\s*$/.test(current)) {
+          index += 1
+          break
+        }
+        codeLines.push(current)
+        index += 1
+      }
+      blocks.push(`<pre><code>${codeLines.join('\n')}</code></pre>`)
+      continue
+    }
+
+    const heading = /^(#{1,6})\s+(.*)$/.exec(line)
     if (heading) {
       closeList()
-      const level = Math.min(4, (heading[1] ?? '#').length)
+      const level = Math.min(6, (heading[1] ?? '#').length)
       blocks.push(`<h${level}>${inline(heading[2] ?? '')}</h${level}>`)
       index += 1
       continue
@@ -78,15 +105,14 @@ export function renderMarkdown(markdown: string): string {
       continue
     }
 
-    const nextLine = escapeHtml(lines[index + 1] ?? '')
-    if (line.includes('|') && nextLine.includes('|') && /^\s*\|?[\s:|-]+\|?\s*$/.test(nextLine)) {
+    if (isTableStart(lines, index)) {
       closeList()
       const headers = splitRow(line)
       index += 2
       const rows: string[][] = []
       while (index < lines.length) {
         const current = escapeHtml(lines[index] ?? '')
-        if (!current.includes('|')) break
+        if (/^\s*$/.test(current) || !current.includes('|')) break
         rows.push(splitRow(current))
         index += 1
       }
@@ -119,11 +145,12 @@ export function renderMarkdown(markdown: string): string {
       const current = escapeHtml(lines[index] ?? '')
       if (
         /^\s*$/.test(current) ||
-        /^(#{1,4})\s+/.test(current) ||
+        /^\s*```/.test(current) ||
+        /^(#{1,6})\s+/.test(current) ||
         /^\s*[-*]\s+/.test(current) ||
         /^\s*\d+\.\s+/.test(current) ||
         /^&gt;\s?/.test(current) ||
-        current.includes('|')
+        isTableStart(lines, index)
       ) {
         break
       }

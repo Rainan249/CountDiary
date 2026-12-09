@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import type { RecordItem, RecordPayload } from '@/types'
@@ -92,13 +92,19 @@ async function submit(): Promise<void> {
 }
 
 watch(visible, (open) => {
-  if (open) initForm()
+  if (open) {
+    initForm()
+    void nextTick(() => formRef.value?.clearValidate())
+  }
 })
 
 watch(
   () => props.record,
   () => {
-    if (visible.value) initForm()
+    if (visible.value) {
+      initForm()
+      void nextTick(() => formRef.value?.clearValidate())
+    }
   },
 )
 </script>

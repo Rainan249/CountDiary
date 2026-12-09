@@ -45,7 +45,7 @@ const goalForm = reactive<{
   name: string
   targetAmount?: number
   icon: string
-  color: string
+  color: string | null
   status: VaultGoalStatus
 }>({
   name: '',
@@ -95,14 +95,21 @@ watch(
   () => form.type,
   (type) => {
     form.sourceTag = type === 1 ? '兼职奖学金' : '心愿支取'
+    if (type === 1 && selectedGoal.value?.status === 2) {
+      form.goalId = activeGoals.value[0]?.id
+    }
   },
 )
 
 watch(goals, () => syncGoalSelection())
 
 function syncGoalSelection(): void {
-  if (!form.goalId || !goals.value.some((goal) => goal.id === form.goalId)) {
-    form.goalId = activeGoals.value[0]?.id ?? goals.value[0]?.id
+  const current = goals.value.find((goal) => goal.id === form.goalId)
+  if (!current || (form.type === 1 && current.status === 2)) {
+    form.goalId =
+      form.type === 1
+        ? activeGoals.value[0]?.id
+        : (activeGoals.value[0]?.id ?? goals.value[0]?.id)
   }
   if (!transferGoalId.value || !activeGoals.value.some((goal) => goal.id === transferGoalId.value)) {
     transferGoalId.value = activeGoals.value[0]?.id
@@ -181,7 +188,7 @@ async function submitGoal(): Promise<void> {
         name,
         targetAmount: goalForm.targetAmount,
         icon: goalForm.icon.trim(),
-        color: goalForm.color,
+        color: goalForm.color?.trim() ?? '',
         status: goalForm.status,
       })
       ElMessage.success('目标已更新')
@@ -190,7 +197,7 @@ async function submitGoal(): Promise<void> {
         name,
         targetAmount: goalForm.targetAmount,
         icon: goalForm.icon.trim() || undefined,
-        color: goalForm.color || undefined,
+        color: goalForm.color?.trim() || undefined,
       })
       ElMessage.success('目标已创建')
     }
@@ -241,15 +248,23 @@ function quickRecord(goal: VaultGoal, type: VaultRecordType): void {
 }
 
 async function submitRecord(): Promise<void> {
-  if (!form.goalId) {
+  if (!form.goalId || !selectedGoal.value) {
     ElMessage.warning('请选择存入/取出的目标')
+    return
+  }
+  if (form.type === 1 && selectedGoal.value.status === 2) {
+    ElMessage.warning('该目标已归档，不能继续存入')
     return
   }
   if (form.amount === undefined || form.amount <= 0) {
     ElMessage.warning('请输入大于 0 的金额')
     return
   }
-  if (form.type === 2 && selectedGoal.value && form.amount > selectedGoal.value.balance) {
+  if (!form.recordDate) {
+    ElMessage.warning('请选择日期')
+    return
+  }
+  if (form.type === 2 && form.amount > selectedGoal.value.balance) {
     ElMessage.warning(`「${selectedGoal.value.name}」最多可取出 ${formatMoney(selectedGoal.value.balance)} 元`)
     return
   }
@@ -489,7 +504,8 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
             当前目标可取出 <MoneyText :value="selectedGoal.balance" />，不超过该目标余额
           </template>
           <template v-else>
-            存入「{{ selectedGoal.name }}」后，该目标已攒 <MoneyText :value="selectedGoal.balance" />
+            存入「{{ selectedGoal.name }}」后，该目标已攒
+            <MoneyText :value="Number((selectedGoal.balance + Number(form.amount || 0)).toFixed(2))" />
           </template>
         </p>
       </section>

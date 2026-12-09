@@ -25,6 +25,7 @@ const loadingOverview = ref(false)
 const loadingUsers = ref(false)
 const refreshing = ref(false)
 const statusBusyId = ref<number | null>(null)
+let usersSeq = 0
 
 const filters = reactive({
   keyword: '',
@@ -125,7 +126,15 @@ const formRules: FormRules = {
   ],
   nickname: [
     { required: true, message: '请输入昵称', trigger: 'blur' },
-    { max: 32, message: '昵称最多 32 个字符', trigger: 'blur' },
+    {
+      validator: (_rule, value, callback) => {
+        const trimmed = String(value ?? '').trim()
+        if (!trimmed) callback(new Error('昵称不能为空白字符'))
+        else if (trimmed.length > 32) callback(new Error('昵称最多 32 个字符'))
+        else callback()
+      },
+      trigger: 'blur',
+    },
   ],
   role: [{ required: true, message: '请选择角色', trigger: 'change' }],
   password: [
@@ -162,6 +171,7 @@ async function loadOverview(): Promise<void> {
 }
 
 async function loadUsers(): Promise<void> {
+  const seq = ++usersSeq
   loadingUsers.value = true
   try {
     const status = filters.status === 'ALL' ? undefined : (Number(filters.status) as 0 | 1)
@@ -175,12 +185,15 @@ async function loadUsers(): Promise<void> {
       sortBy: filters.sortBy,
       sortOrder: filters.sortOrder,
     })
+    if (seq !== usersSeq) return
     users.value = result.list
     total.value = result.total
   } catch {
     // 错误提示由全局响应拦截器统一弹出
   } finally {
-    loadingUsers.value = false
+    if (seq === usersSeq) {
+      loadingUsers.value = false
+    }
   }
 }
 
@@ -261,7 +274,7 @@ async function submitForm(): Promise<void> {
         username: form.username.trim(),
         nickname: form.nickname.trim(),
         role: form.role,
-        password: form.password.trim(),
+        password: form.password,
       })
       ElMessage.success('用户已创建')
     }
@@ -346,6 +359,9 @@ async function deleteUser(row: unknown): Promise<void> {
   try {
     await adminApi.deleteUser(user.id)
     ElMessage.success('用户及其数据已删除')
+    if (users.value.length === 1 && page.value > 1) {
+      page.value -= 1
+    }
     await Promise.all([loadOverview(), loadUsers()])
   } catch {
     // 错误提示由全局响应拦截器统一弹出
@@ -814,7 +830,7 @@ onBeforeUnmount(() => {
     <el-dialog
       v-model="dialogOpen"
       :title="editingUser ? '编辑用户' : '新增用户'"
-      width="520px"
+      width="min(520px, 94vw)"
       class="admin-dialog"
       :close-on-click-modal="false"
     >

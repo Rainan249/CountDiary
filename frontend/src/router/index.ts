@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { getMe } from '@/api'
 import { getRole, getToken, setRole } from '@/utils/token'
+import { resetClientSession } from '@/utils/session'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -102,6 +103,7 @@ router.beforeEach(async (to) => {
       setRole(me.role)
       if (me.role === 1) return true
     } catch {
+      resetClientSession()
       return { name: 'login', query: { redirect: to.fullPath } }
     }
     return { name: 'dashboard' }

@@ -6,6 +6,9 @@ import { useLedgerStore } from '@/stores/ledger'
 import { chartPalette } from '@/utils/palette'
 
 const store = useLedgerStore()
+const isEmpty = computed(
+  () => store.trend.length === 0 || store.trend.every((item) => item.amount === 0),
+)
 
 const option = computed<EChartsOption>(() => {
   const data = store.trend
@@ -74,5 +77,5 @@ const option = computed<EChartsOption>(() => {
 </script>
 
 <template>
-  <BaseChart :option="option" :empty="store.trend.length === 0" height="100%" />
+  <BaseChart :option="option" :empty="isEmpty" height="100%" />
 </template>

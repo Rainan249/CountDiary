@@ -13,6 +13,8 @@ const amount = ref(1500)
 const saving = ref(false)
 const aiLoading = ref(false)
 const suggestion = ref<BudgetSuggestion | null>(null)
+let budgetSeq = 0
+let suggestionSeq = 0
 
 watch(
   () => props.active,
@@ -25,36 +27,50 @@ watch(
 watch(
   () => store.month,
   () => {
+    suggestionSeq += 1
+    suggestion.value = null
+    aiLoading.value = false
     if (props.active) void syncAmount()
   },
 )
 
 /** 回填已保存额度：直接从预算接口取当前月份，避免整页加载时 store 尚未就绪导致回落默认值 */
 async function syncAmount(): Promise<void> {
+  const seq = ++budgetSeq
+  const targetMonth = store.month
+  suggestionSeq += 1
   suggestion.value = null
+  aiLoading.value = false
   try {
     await store.loadBudget()
   } catch {
     // 错误提示由全局响应拦截器统一弹出
     return
   }
+  if (seq !== budgetSeq || targetMonth !== store.month) return
   amount.value = store.budget?.hasBudget ? store.budget.budgetAmount : 1500
 }
 
 async function recommend(): Promise<void> {
+  const seq = ++suggestionSeq
+  const targetMonth = store.month
   aiLoading.value = true
   suggestion.value = null
   try {
-    suggestion.value = await aiApi.suggestBudget({ targetMonth: store.month })
+    const result = await aiApi.suggestBudget({ targetMonth })
+    if (seq !== suggestionSeq || targetMonth !== store.month) return
+    suggestion.value = result
   } catch {
     // 错误提示由全局响应拦截器统一弹出
   } finally {
-    aiLoading.value = false
+    if (seq === suggestionSeq && targetMonth === store.month) {
+      aiLoading.value = false
+    }
   }
 }
 
 function applySuggestion(): void {
-  if (!suggestion.value) return
+  if (!suggestion.value || suggestion.value.targetMonth !== store.month) return
   amount.value = suggestion.value.totalSuggested
   ElMessage.success('已带入 AI 建议总额，可按需微调后保存')
 }

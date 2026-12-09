@@ -51,6 +51,7 @@ public class UserActivityService {
                 .eq(SysUser::getId, userId)
                 .set(SysUser::getLastActiveAt, now)
                 .set(SysUser::getActiveDays, activeDays)
-                .set(SysUser::getStreakDays, streakDays));
+                .set(SysUser::getStreakDays, streakDays)
+                .set(SysUser::getUpdatedAt, now));
     }
 }

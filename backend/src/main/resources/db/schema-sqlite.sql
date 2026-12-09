@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS sys_user (
     updated_at     TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uk_username ON sys_user (username);
+CREATE UNIQUE INDEX IF NOT EXISTS uk_username_lower ON sys_user (LOWER(username));
 
 CREATE TABLE IF NOT EXISTS biz_category (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,

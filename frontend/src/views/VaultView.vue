@@ -84,7 +84,7 @@ onMounted(() => {
 
           <div class="vault-goal-progress">
             <el-progress
-              :percentage="Math.min(100, goal.progressRate)"
+              :percentage="Math.max(0, Math.min(100, goal.progressRate))"
               :stroke-width="6"
               :show-text="false"
               :color="goal.color || 'var(--brand)'"

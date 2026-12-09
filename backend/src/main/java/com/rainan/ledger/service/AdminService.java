@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.rainan.ledger.common.BusinessException;
 import com.rainan.ledger.common.LedgerMath;
 import com.rainan.ledger.common.UserContext;
+import com.rainan.ledger.config.AiMemoryConfig;
 import com.rainan.ledger.dto.AdminUserCreateRequest;
 import com.rainan.ledger.dto.AdminUserQueryRequest;
 import com.rainan.ledger.dto.AdminUserUpdateRequest;
@@ -31,6 +32,7 @@ import com.rainan.ledger.vo.AdminOverviewVO;
 import com.rainan.ledger.vo.AdminUserVO;
 import com.rainan.ledger.vo.PageVO;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +41,7 @@ import org.springframework.util.StringUtils;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -85,10 +88,9 @@ public class AdminService {
     private final BizRecurringTemplateMapper templateMapper;
     private final BizAiReportMapper reportMapper;
     private final PasswordEncoder passwordEncoder;
+    private final AiMemoryConfig.BoundedChatMemoryRepository chatMemoryRepository;
 
     public AdminOverviewVO overview() {
-        long totalRecords = recordMapper.selectCount(null);
-
         List<SysUser> users = userMapper.selectList(Wrappers.<SysUser>lambdaQuery()
                 .eq(SysUser::getRole, ROLE_USER));
         long totalUsers = users.size();
@@ -103,8 +105,20 @@ public class AdminService {
                 .filter(user -> aiUserIds.contains(user.getId()))
                 .count();
 
+        Set<Long> regularUserIds = users.stream()
+                .map(SysUser::getId)
+                .collect(Collectors.toSet());
+        List<BizRecord> expenseRecords = regularUserIds.isEmpty()
+                ? List.of()
+                : recordMapper.selectList(Wrappers.<BizRecord>lambdaQuery()
+                                .eq(BizRecord::getType, 1))
+                        .stream()
+                        .filter(record -> regularUserIds.contains(record.getUserId()))
+                        .toList();
+        long totalRecords = expenseRecords.size();
+
         return new AdminOverviewVO(totalUsers, todayActiveUsers, totalRecords, aiAdoptedUsers,
-                categoryShares());
+                categoryShares(expenseRecords));
     }
 
     public PageVO<AdminUserVO> listUsers(AdminUserQueryRequest query) {
@@ -212,28 +226,35 @@ public class AdminService {
 
         SysUser user = new SysUser();
         user.setUsername(username);
-        user.setPassword(passwordEncoder.encode(request.getPassword().trim()));
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setNickname(request.getNickname().trim());
         user.setRole(normalizeRole(request.getRole()));
         user.setStatus(1);
         user.setActiveDays(0);
         user.setStreakDays(0);
+        user.setTokenVersion(0);
         user.setVaultGoal(new BigDecimal("1000.00"));
-        userMapper.insert(user);
+        try {
+            userMapper.insert(user);
+        } catch (DataIntegrityViolationException e) {
+            throw new BusinessException(400, "用户名已存在");
+        }
         vaultService.ensureDefaultGoal(user.getId());
         return user.getId();
     }
 
     @Transactional
     public void updateUser(Long id, AdminUserUpdateRequest request) {
-        SysUser user = requireUser(id);
+        requireUser(id);
         int role = normalizeRole(request.getRole());
         if (id.equals(UserContext.requireCurrentUserId()) && role != ROLE_ADMIN) {
             throw new BusinessException(400, "不能取消当前登录管理员的角色");
         }
-        user.setNickname(request.getNickname().trim());
-        user.setRole(role);
-        userMapper.updateById(user);
+        userMapper.update(null, Wrappers.<SysUser>lambdaUpdate()
+                .eq(SysUser::getId, id)
+                .set(SysUser::getNickname, request.getNickname().trim())
+                .set(SysUser::getRole, role)
+                .set(SysUser::getUpdatedAt, LocalDateTime.now()));
     }
 
     @Transactional
@@ -259,6 +280,7 @@ public class AdminService {
         aiConfigMapper.delete(Wrappers.<BizAiConfig>lambdaQuery().eq(BizAiConfig::getUserId, id));
         reportMapper.delete(Wrappers.<BizAiReport>lambdaQuery().eq(BizAiReport::getUserId, id));
         userMapper.deleteById(id);
+        chatMemoryRepository.evictByUserId(id);
     }
 
     public void updateStatus(Long id, Integer status) {
@@ -269,22 +291,26 @@ public class AdminService {
         if (id.equals(UserContext.requireCurrentUserId()) && status == 0) {
             throw new BusinessException(400, "不能禁用当前登录账号");
         }
-        userMapper.update(null, Wrappers.<SysUser>lambdaUpdate()
+        var update = Wrappers.<SysUser>lambdaUpdate()
                 .eq(SysUser::getId, id)
-                .set(SysUser::getStatus, status));
+                .set(SysUser::getStatus, status)
+                .set(SysUser::getUpdatedAt, LocalDateTime.now());
+        if (status == 0) {
+            update.setSql("token_version = COALESCE(token_version, 0) + 1");
+        }
+        userMapper.update(null, update);
     }
 
     public void resetPassword(Long id) {
         requireUser(id);
         userMapper.update(null, Wrappers.<SysUser>lambdaUpdate()
                 .eq(SysUser::getId, id)
-                .set(SysUser::getPassword, passwordEncoder.encode("123456")));
+                .set(SysUser::getPassword, passwordEncoder.encode("123456"))
+                .setSql("token_version = COALESCE(token_version, 0) + 1")
+                .set(SysUser::getUpdatedAt, LocalDateTime.now()));
     }
 
-    private List<AdminCategoryShareVO> categoryShares() {
-        List<BizRecord> records = recordMapper.selectList(Wrappers.<BizRecord>lambdaQuery()
-                .eq(BizRecord::getType, 1));
-
+    private List<AdminCategoryShareVO> categoryShares(List<BizRecord> records) {
         BigDecimal[] amounts = new BigDecimal[CATEGORY_GROUPS.size()];
         long[] counts = new long[CATEGORY_GROUPS.size()];
         for (int index = 0; index < amounts.length; index++) {

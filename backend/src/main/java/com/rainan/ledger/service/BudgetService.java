@@ -1,7 +1,6 @@
 package com.rainan.ledger.service;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.rainan.ledger.common.BusinessException;
 import com.rainan.ledger.common.LedgerMath;
 import com.rainan.ledger.common.UserContext;
 import com.rainan.ledger.dto.BudgetSaveRequest;
@@ -11,7 +10,9 @@ import com.rainan.ledger.mapper.BizBudgetMapper;
 import com.rainan.ledger.mapper.BizRecordMapper;
 import com.rainan.ledger.vo.BudgetVO;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -52,9 +53,10 @@ public class BudgetService {
         BigDecimal usageRate = LedgerMath.percent(usedAmount, budgetAmount);
         return new BudgetVO(true, targetMonth.toString(), budgetAmount, usedAmount,
                 remainingAmount, dailyAvailable(targetMonth, budgetAmount, remainingAmount),
-                usageRate, alertLevel(usageRate));
+                usageRate, alertLevel(usedAmount, budgetAmount, usageRate));
     }
 
+    @Transactional
     public void save(BudgetSaveRequest request) {
         YearMonth targetMonth = LedgerMath.parseMonth(request.getTargetMonth());
         Long userId = UserContext.requireCurrentUserId();
@@ -68,7 +70,18 @@ public class BudgetService {
             budget.setUserId(userId);
             budget.setTargetMonth(targetMonth.toString());
             budget.setAmount(amount);
-            budgetMapper.insert(budget);
+            try {
+                budgetMapper.insert(budget);
+            } catch (DataIntegrityViolationException e) {
+                BizBudget existing = budgetMapper.selectOne(Wrappers.<BizBudget>lambdaQuery()
+                        .eq(BizBudget::getUserId, userId)
+                        .eq(BizBudget::getTargetMonth, targetMonth.toString()));
+                if (existing == null) {
+                    throw e;
+                }
+                existing.setAmount(amount);
+                budgetMapper.updateById(existing);
+            }
         } else {
             budget.setAmount(amount);
             budgetMapper.updateById(budget);
@@ -102,7 +115,10 @@ public class BudgetService {
         return LedgerMath.zero();
     }
 
-    private String alertLevel(BigDecimal usageRate) {
+    private String alertLevel(BigDecimal usedAmount, BigDecimal budgetAmount, BigDecimal usageRate) {
+        if (budgetAmount.signum() > 0 && usedAmount.compareTo(budgetAmount) > 0) {
+            return "EXCEEDED";
+        }
         if (usageRate.compareTo(WARNING_RATE) < 0) {
             return "NORMAL";
         }

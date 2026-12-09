@@ -1,5 +1,6 @@
 package com.rainan.ledger.service;
 
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.rainan.ledger.common.BusinessException;
 import com.rainan.ledger.common.UserContext;
 import com.rainan.ledger.dto.UpdatePasswordRequest;
@@ -10,6 +11,8 @@ import com.rainan.ledger.vo.UserVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
@@ -31,16 +34,23 @@ public class UserService {
             throw new BusinessException(400, "新密码不能与原密码相同");
         }
 
-        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
-        int tokenVersion = user.getTokenVersion() == null ? 0 : user.getTokenVersion();
-        user.setTokenVersion(tokenVersion + 1);
-        userMapper.updateById(user);
+        userMapper.update(null, Wrappers.<SysUser>lambdaUpdate()
+                .eq(SysUser::getId, user.getId())
+                .set(SysUser::getPassword, passwordEncoder.encode(request.getNewPassword()))
+                .setSql("token_version = COALESCE(token_version, 0) + 1")
+                .set(SysUser::getUpdatedAt, LocalDateTime.now()));
     }
 
     public UserVO updateProfile(UpdateProfileRequest request) {
         SysUser user = requireCurrentUser();
-        user.setNickname(request.getNickname().trim());
-        userMapper.updateById(user);
+        String nickname = request.getNickname().trim();
+        LocalDateTime now = LocalDateTime.now();
+        userMapper.update(null, Wrappers.<SysUser>lambdaUpdate()
+                .eq(SysUser::getId, user.getId())
+                .set(SysUser::getNickname, nickname)
+                .set(SysUser::getUpdatedAt, now));
+        user.setNickname(nickname);
+        user.setUpdatedAt(now);
         return UserVO.from(user);
     }
 

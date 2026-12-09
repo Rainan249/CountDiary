@@ -53,8 +53,14 @@ export async function downloadRecordsExcel(params: RecordExportQuery = {}): Prom
   const anchor = document.createElement('a')
   anchor.href = url
   anchor.download = filename ?? 'CountDiary_export.xlsx'
-  anchor.click()
-  URL.revokeObjectURL(url)
+  anchor.style.display = 'none'
+  document.body.appendChild(anchor)
+  try {
+    anchor.click()
+  } finally {
+    anchor.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
 }
 
 export const recordApi = {

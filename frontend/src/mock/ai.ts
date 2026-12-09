@@ -40,6 +40,7 @@ interface PendingIntent {
   recordDate: string
   remark: string
   sourceTag?: VaultSourceTag
+  goalName?: string
 }
 
 interface ChatOutcome {
@@ -307,13 +308,51 @@ function createVaultDeposit(
   sourceTag: VaultSourceTag,
   recordDate: string,
   remark: string,
-): StoredVaultRecord {
+  goalName?: string,
+): { record?: StoredVaultRecord; error?: string } {
+  const db = getDb()
+  const goals = listGoals(userId)
+  const trimmedGoalName = goalName?.trim()
+
+  let targetGoalId: number | null = null
+  if (trimmedGoalName) {
+    const exact = goals.find((item) => item.name === trimmedGoalName)
+    if (exact) {
+      if (exact.status === 2) {
+        return { error: `目标「${exact.name}」已归档，无法继续存入，请换一个进行中的心愿目标。` }
+      }
+      targetGoalId = exact.id
+    }
+  }
+
+  if (targetGoalId === null) {
+    const activeGoal = goals.find((item) => item.status === 1)
+    if (activeGoal) {
+      targetGoalId = activeGoal.id
+    } else {
+      const now = formatDateTime(new Date())
+      const newGoalId = nextId('goal')
+      db.vaultGoals.push({
+        id: newGoalId,
+        userId,
+        name: '心愿目标',
+        targetAmount: 1000,
+        icon: null,
+        color: null,
+        sortOrder: goals.length,
+        status: 1,
+        createdAt: now,
+        updatedAt: now,
+      })
+      targetGoalId = newGoalId
+    }
+  }
+
   const id = nextId('vault')
-  const goal = listGoals(userId)[0]
   const record: StoredVaultRecord = {
     id,
     userId,
-    goalId: goal?.id ?? null,
+    goalId: targetGoalId,
     type: 1,
     sourceTag,
     amount,
@@ -322,9 +361,9 @@ function createVaultDeposit(
     remark,
     createdAt: formatDateTime(new Date()),
   }
-  getDb().vaultRecords.push(record)
+  db.vaultRecords.push(record)
   saveDb()
-  return record
+  return { record }
 }
 
 function replyForVaultDeposit(userId: number, record: StoredVaultRecord): string {
@@ -355,8 +394,22 @@ function createIntent(text: string): PendingIntent {
   }
 }
 
-function createVaultIntent(text: string): PendingIntent {
+function parseGoalName(userId: number, text: string): string | undefined {
+  const goals = [...listGoals(userId)].sort((a, b) => b.name.length - a.name.length)
+  for (const goal of goals) {
+    if (goal.name && text.includes(goal.name)) return goal.name
+  }
+  const match = /(?:存进|存入|存到|攒到|放进|放到)\s*[「“"]?([^「」“”"\s，,。.!！?？0-9]{1,20})[」”"]?/.exec(text)
+  const candidate = match?.[1]?.trim()
+  if (candidate && candidate !== '小金库' && candidate !== '金库') {
+    return candidate
+  }
+  return undefined
+}
+
+function createVaultIntent(userId: number, text: string): PendingIntent {
   const fallback = findCategory(10)!
+  const goalName = parseGoalName(userId, text)
   const remark = deriveRemark(text, fallback)
     .replace(/(?:存进|存入)小金库/g, '')
     .replace(/(?:存起来|攒起来)/g, '')
@@ -368,6 +421,7 @@ function createVaultIntent(text: string): PendingIntent {
     recordDate: parseRecordDate(text),
     remark: remark || '小金库存入',
     sourceTag: vaultSourceTag(text),
+    goalName,
   }
 }
 
@@ -381,8 +435,9 @@ function respond(userId: number, payload: ChatPayload): ChatOutcome {
     }
   }
 
+  const conversationKey = `${userId}:${payload.conversationId}`
   let amount = parseAmount(text)
-  const pending = conversations.get(payload.conversationId)
+  const pending = conversations.get(conversationKey)
   if (amount === null && pending) {
     const bare = /(\d+(?:\.\d{1,2})?)/.exec(text)
     if (bare?.[1]) {
@@ -400,47 +455,55 @@ function respond(userId: number, payload: ChatPayload): ChatOutcome {
 
   if (amount === null) {
     if (pending?.kind === 'vault' || (pending === undefined && wantsVaultDeposit(text))) {
-      const intent = pending ?? createVaultIntent(text)
-      conversations.set(payload.conversationId, intent)
+      const intent = pending ?? createVaultIntent(userId, text)
+      conversations.set(conversationKey, intent)
       return { text: askForAmount(intent), recordCreated: false, vaultUpdated: false }
     }
     const intent = createIntent(text)
     if (intent.categoryId === 10 && !/花|买|吃|消费|支出/.test(text)) {
-      conversations.delete(payload.conversationId)
+      conversations.delete(conversationKey)
       return {
         text: '我是 CountDiary 的校园记账搭子：可以一句话记消费（如“中午二食堂麻辣烫18.5元”），可以说“兼职赚了200”存进小金库，也能查本月花了多少、生活费还剩多少、最近几笔账单。试试对我说一句话吧～',
         recordCreated: false,
         vaultUpdated: false,
       }
     }
-    conversations.set(payload.conversationId, intent)
+    conversations.set(conversationKey, intent)
     return { text: askForAmount(intent), recordCreated: false, vaultUpdated: false }
   }
 
   const vaultIntent = pending?.kind === 'vault'
     ? pending
     : pending === undefined && wantsVaultDeposit(text)
-      ? createVaultIntent(text)
+      ? createVaultIntent(userId, text)
       : undefined
   if (vaultIntent) {
-    conversations.delete(payload.conversationId)
-    const record = createVaultDeposit(
+    conversations.delete(conversationKey)
+    const depositResult = createVaultDeposit(
       userId,
       amount,
       vaultIntent.sourceTag ?? '其他存入',
       vaultIntent.recordDate,
       vaultIntent.remark,
+      vaultIntent.goalName ?? parseGoalName(userId, text),
     )
+    if (depositResult.error || !depositResult.record) {
+      return {
+        text: depositResult.error ?? '小金库存入失败，请稍后重试。',
+        recordCreated: false,
+        vaultUpdated: false,
+      }
+    }
     return {
-      text: replyForVaultDeposit(userId, record),
+      text: replyForVaultDeposit(userId, depositResult.record),
       recordCreated: false,
       vaultUpdated: true,
-      vaultRecordId: record.id,
+      vaultRecordId: depositResult.record.id,
     }
   }
 
   const intent = pending ?? createIntent(text)
-  conversations.delete(payload.conversationId)
+  conversations.delete(conversationKey)
   const created = createAiRecord(userId, intent, amount)
   return {
     text: replyForCreatedRecord(userId, created.record, created.category.name),
@@ -501,8 +564,13 @@ export async function streamChat(
   signal?: AbortSignal,
 ): Promise<void> {
   const userId = parseMockToken(getToken())
-  if (userId === null) {
+  const user = userId === null ? undefined : getDb().users.find((item) => item.id === userId)
+  if (userId === null || !user) {
     handlers.onError?.(new Error('登录状态已失效，请重新登录'))
+    return
+  }
+  if (user.status === 0) {
+    handlers.onError?.(new Error('该账号已被管理员禁用'))
     return
   }
   if (signal?.aborted) return
