@@ -64,6 +64,9 @@ function isValidHttpUrl(value: string): boolean {
 
 function modelsFor(baseUrl: string): string[] {
   const host = baseUrl.toLowerCase()
+  if (host.includes('magpie.icgy.me')) {
+    return ['gpt-4o-mini', 'deepseek-chat', 'claude-3.5-sonnet']
+  }
   if (host.includes('deepseek')) {
     return ['deepseek-chat', 'deepseek-reasoner']
   }

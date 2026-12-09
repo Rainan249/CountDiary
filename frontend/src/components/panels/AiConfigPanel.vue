@@ -26,11 +26,22 @@ const configForm = ref<AiConfigForm>({
   modelName: '',
 })
 
-const presets = [
+interface AiPreset {
+  label: string
+  baseUrl: string
+  apiKey?: string
+}
+
+const presets: AiPreset[] = [
+  { label: '默认', baseUrl: 'https://magpie.icgy.me/v1', apiKey: 'cgy123...' },
   { label: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1' },
   { label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1' },
   { label: 'OpenAI', baseUrl: 'https://api.openai.com/v1' },
 ]
+
+const PRESET_KEYS = new Set(
+  presets.map((item) => item.apiKey).filter((key): key is string => Boolean(key)),
+)
 
 const rules: FormRules = {
   baseUrl: [
@@ -116,6 +127,22 @@ async function loadConfig(): Promise<void> {
   }
 }
 
+function applyPreset(preset: AiPreset): void {
+  configForm.value.baseUrl = preset.baseUrl
+  if (preset.apiKey) {
+    configForm.value.apiKey = preset.apiKey
+    configForm.value.modelName = ''
+    modelOptions.value = []
+    hasApiKey.value = false
+    void nextTick(() => formRef.value?.clearValidate())
+    void fetchModels()
+    return
+  }
+  if (PRESET_KEYS.has(configForm.value.apiKey.trim())) {
+    configForm.value.apiKey = ''
+  }
+}
+
 async function fetchModels(): Promise<void> {
   const baseUrl = configForm.value.baseUrl.trim()
   const apiKey = configForm.value.apiKey.trim()
@@ -182,7 +209,7 @@ watch(
         type="button"
         class="preset-pill"
         :class="{ 'is-active': configForm.baseUrl === preset.baseUrl }"
-        @click="configForm.baseUrl = preset.baseUrl"
+        @click="applyPreset(preset)"
       >
         {{ preset.label }}
       </button>
