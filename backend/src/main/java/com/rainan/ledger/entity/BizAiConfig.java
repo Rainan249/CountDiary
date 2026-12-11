@@ -19,6 +19,11 @@ public class BizAiConfig {
     private Long userId;
 
     /**
+     * 是否主动选用全站默认配置：1-选用，0-个人配置
+     */
+    private Integer useDefault;
+
+    /**
      * OpenAI 兼容接口地址
      */
     private String baseUrl;

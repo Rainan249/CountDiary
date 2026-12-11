@@ -7,6 +7,7 @@ import com.rainan.ledger.service.AiConfigService;
 import com.rainan.ledger.vo.AiConfigVO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -31,6 +32,18 @@ public class AiConfigController {
     @PutMapping("/config")
     public Result<Void> saveConfig(@Valid @RequestBody AiConfigSaveRequest request) {
         aiConfigService.save(request);
+        return Result.success();
+    }
+
+    @PostMapping("/config/use-default")
+    public Result<Void> useDefaultConfig() {
+        aiConfigService.useDefaultConfig();
+        return Result.success();
+    }
+
+    @DeleteMapping("/config")
+    public Result<Void> deleteConfig() {
+        aiConfigService.deleteUserConfig();
         return Result.success();
     }
 

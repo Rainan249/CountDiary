@@ -60,6 +60,12 @@ export interface AiConfig {
   apiKey: string
   hasApiKey: boolean
   modelName: string
+  /** 是否正回退使用管理员统一配置的默认 AI */
+  usingDefault?: boolean
+  /** 管理员是否已开启全站默认 AI */
+  defaultAvailable?: boolean
+  /** 全站默认 AI 模型名 */
+  defaultModelName?: string
 }
 
 /** 保存 AI 模型配置入参 */

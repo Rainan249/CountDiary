@@ -63,3 +63,18 @@ export interface AdminUserUpdatePayload {
   nickname: string
   role: UserRole
 }
+
+export interface AdminDefaultAiConfig {
+  enabled: boolean
+  baseUrl: string
+  apiKey: string
+  hasApiKey: boolean
+  modelName: string
+}
+
+export interface AdminDefaultAiConfigSavePayload {
+  enabled: boolean
+  baseUrl: string
+  apiKey: string
+  modelName: string
+}

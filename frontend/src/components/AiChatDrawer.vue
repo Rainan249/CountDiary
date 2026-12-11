@@ -2,7 +2,7 @@
 import AiChatPanel from '@/components/panels/AiChatPanel.vue'
 
 const visible = defineModel<boolean>({ default: false })
-const props = defineProps<{ modelName?: string; configured?: boolean }>()
+const props = defineProps<{ modelName?: string; configured?: boolean; usingDefault?: boolean }>()
 const emit = defineEmits<{ 'open-config': [] }>()
 </script>
 
@@ -11,6 +11,7 @@ const emit = defineEmits<{ 'open-config': [] }>()
     <AiChatPanel
       :model-name="props.modelName"
       :configured="props.configured"
+      :using-default="props.usingDefault"
       @open-config="emit('open-config')"
     />
   </el-drawer>

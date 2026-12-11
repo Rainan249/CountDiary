@@ -208,6 +208,14 @@ export function saveAiConfig(payload: AiConfigSaveDTO): Promise<null> {
   return request<null>({ url: '/ai/config', method: 'put', data: payload })
 }
 
+export function useDefaultAiConfig(): Promise<null> {
+  return request<null>({ url: '/ai/config/use-default', method: 'post' })
+}
+
+export function deleteAiConfig(): Promise<null> {
+  return request<null>({ url: '/ai/config', method: 'delete' })
+}
+
 export function fetchAvailableModels(payload: FetchModelsDTO): Promise<string[]> {
   return request<string[]>({ url: '/ai/models', method: 'post', data: payload })
 }
@@ -219,6 +227,8 @@ export const aiApi = {
   suggestBudget,
   getAiConfig,
   saveAiConfig,
+  useDefaultAiConfig,
+  deleteAiConfig,
   fetchAvailableModels,
   createConversationId,
 }

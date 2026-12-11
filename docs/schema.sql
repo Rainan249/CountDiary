@@ -148,10 +148,11 @@ CREATE TABLE `biz_ai_report` (
                                  CONSTRAINT `fk_report_user` FOREIGN KEY (`user_id`) REFERENCES `sys_user` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI月度消费诊断报告表';
 
--- 7. 用户自定义 AI 模型配置表（BYOK）
+-- 7. 用户自定义 AI 模型配置表（BYOK / 主动选用系统默认）
 CREATE TABLE `biz_ai_config` (
                                  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
                                  `user_id` BIGINT UNSIGNED NOT NULL COMMENT '所属用户ID',
+                                 `use_default` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否主动选用全站默认配置：1-选用，0-个人配置',
                                  `base_url` VARCHAR(255) NOT NULL DEFAULT 'https://api.deepseek.com/v1' COMMENT 'OpenAI兼容接口地址',
                                  `api_key` VARCHAR(255) NOT NULL DEFAULT '' COMMENT 'API密钥',
                                  `model_name` VARCHAR(100) NOT NULL DEFAULT 'deepseek-chat' COMMENT '选定的模型标识',
@@ -161,6 +162,17 @@ CREATE TABLE `biz_ai_config` (
                                  UNIQUE KEY `uk_user_id` (`user_id`),
                                  CONSTRAINT `fk_ai_config_user` FOREIGN KEY (`user_id`) REFERENCES `sys_user` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户AI模型配置表';
+
+-- 8. 全站默认 AI 模型配置表（管理员统一维护，加密存储密钥）
+CREATE TABLE `sys_ai_default_config` (
+                                         `id` BIGINT UNSIGNED NOT NULL COMMENT '固定主键 1',
+                                         `enabled` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否启用全站默认：1-启用，0-停用',
+                                         `base_url` VARCHAR(255) NOT NULL DEFAULT '' COMMENT 'OpenAI兼容接口地址',
+                                         `api_key` VARCHAR(255) NOT NULL DEFAULT '' COMMENT 'AES-GCM加密后的API密钥',
+                                         `model_name` VARCHAR(100) NOT NULL DEFAULT '' COMMENT '默认模型标识',
+                                         `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+                                         PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='全站默认AI模型配置表';
 
 -- 初始化 13 项内置全覆盖分类
 INSERT INTO `biz_category` (`id`, `name`, `type`, `icon`, `color`, `sort_order`) VALUES

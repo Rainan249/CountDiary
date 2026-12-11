@@ -121,13 +121,23 @@ CREATE TABLE IF NOT EXISTS biz_ai_report (
 CREATE INDEX IF NOT EXISTS idx_report_user_month ON biz_ai_report (user_id, target_month);
 
 CREATE TABLE IF NOT EXISTS biz_ai_config (
-    id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id    INTEGER NOT NULL,
-    base_url   TEXT    NOT NULL DEFAULT 'https://api.deepseek.com/v1',
-    api_key    TEXT    NOT NULL DEFAULT '',
-    model_name TEXT    NOT NULL DEFAULT 'deepseek-chat',
-    created_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
-    updated_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL,
+    use_default INTEGER NOT NULL DEFAULT 0,
+    base_url    TEXT    NOT NULL DEFAULT 'https://api.deepseek.com/v1',
+    api_key     TEXT    NOT NULL DEFAULT '',
+    model_name  TEXT    NOT NULL DEFAULT 'deepseek-chat',
+    created_at  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    updated_at  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
     CONSTRAINT fk_ai_config_user FOREIGN KEY (user_id) REFERENCES sys_user (id) ON DELETE CASCADE
 );
 CREATE UNIQUE INDEX IF NOT EXISTS uk_ai_config_user ON biz_ai_config (user_id);
+
+CREATE TABLE IF NOT EXISTS sys_ai_default_config (
+    id         INTEGER PRIMARY KEY,
+    enabled    INTEGER NOT NULL DEFAULT 0,
+    base_url   TEXT    NOT NULL DEFAULT '',
+    api_key    TEXT    NOT NULL DEFAULT '',
+    model_name TEXT    NOT NULL DEFAULT '',
+    updated_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+);

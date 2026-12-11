@@ -155,7 +155,7 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
       <div class="hero-welcome">
         <p class="hero-eyebrow">
           <span class="eyebrow-dot" aria-hidden="true"></span>
-          WEALTH &amp; LEDGER · {{ eyebrowPeriod }}
+          DAILY LEDGER · {{ eyebrowPeriod }}
         </p>
         <h1>{{ greeting }}</h1>
         <div class="hero-summary">

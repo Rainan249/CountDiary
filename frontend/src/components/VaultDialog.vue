@@ -341,7 +341,6 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
     v-model="visible"
     title="我的小金库"
     width="min(940px, 96vw)"
-    top="5vh"
     class="vault-dialog"
   >
     <div class="vault-body">

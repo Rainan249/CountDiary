@@ -345,10 +345,12 @@ public class AdminService {
 
     private Set<Long> aiConfiguredUserIds() {
         return aiConfigMapper.selectList(Wrappers.<BizAiConfig>lambdaQuery()
-                        .isNotNull(BizAiConfig::getApiKey)
-                        .ne(BizAiConfig::getApiKey, ""))
+                        .and(w -> w.eq(BizAiConfig::getUseDefault, 1)
+                                .or(x -> x.isNotNull(BizAiConfig::getApiKey)
+                                        .ne(BizAiConfig::getApiKey, ""))))
                 .stream()
-                .filter(config -> StringUtils.hasText(config.getApiKey()))
+                .filter(config -> Integer.valueOf(1).equals(config.getUseDefault())
+                        || StringUtils.hasText(config.getApiKey()))
                 .map(BizAiConfig::getUserId)
                 .collect(Collectors.toCollection(HashSet::new));
     }

@@ -421,12 +421,14 @@ function openAiConfig(): void {
               aria-label="返回 CountDiary 首页"
               @click="goHome"
             >
-              <img class="topbar-brand-logo" src="/favicon.svg" alt="" width="26" height="26" />
+              <img class="topbar-brand-logo" src="/favicon.svg?v=2" alt="" width="26" height="26" />
               <span class="topbar-brand-text">CountDiary</span>
             </button>
-            <span class="topbar-separator" aria-hidden="true">/</span>
             <span class="topbar-context">{{ sectionTitle }}</span>
-            <div v-if="showMonthSwitcher" class="month-switcher" role="group" aria-label="月份切换">
+          </div>
+
+          <div v-if="showMonthSwitcher" class="topbar-center">
+            <div class="month-switcher" role="group" aria-label="月份切换">
               <el-tooltip content="上一个月" placement="bottom" :show-after="200">
                 <button
                   type="button"
@@ -476,21 +478,55 @@ function openAiConfig(): void {
                 </button>
               </el-tooltip>
             </div>
+          </div>
+
+          <div class="topbar-right">
             <el-button
               v-if="showMonthSwitcher"
               class="ghost-action today-action"
               :class="{ 'is-highlighted': !isCurrentMonth }"
               @click="goToday"
             >
-              返回今天
+              今天
             </el-button>
-            <el-button v-if="!isAdminConsole" class="ghost-action refresh-action" :loading="refreshing" @click="refresh">刷新</el-button>
-            <el-button v-if="!isAdminConsole" class="ghost-action diagnosis-action" @click="openDiagnosis">
+            <el-button
+              v-if="!isAdminConsole"
+              class="ghost-action refresh-action"
+              aria-label="刷新"
+              :loading="refreshing"
+              @click="refresh"
+            >
+              <svg
+                v-if="!refreshing"
+                class="refresh-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.9"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <path d="M21 3v6h-6" />
+              </svg>
+              <span class="refresh-label">刷新</span>
+            </el-button>
+            <el-button v-if="!isAdminConsole" class="diagnosis-action" @click="openDiagnosis">
+              <svg
+                class="diagnosis-sparkle"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 3.5 13.6 9l5.4 1.6-5.4 1.6L12 17.6l-1.6-5.4L5 10.6 10.4 9 12 3.5Z" />
+              </svg>
               月度诊断
             </el-button>
-          </div>
-
-          <div class="topbar-right">
             <el-tooltip
               v-if="!isAdmin && !isAdminConsole && streakDays > 0"
               :content="`已连续记账 ${streakDays} 天，点击查看成就`"
@@ -663,6 +699,7 @@ function openAiConfig(): void {
       v-model="aiOpen"
       :model-name="aiConfig?.modelName"
       :configured="aiConfigured"
+      :using-default="Boolean(aiConfig?.usingDefault)"
       @open-config="openAiConfig"
     />
   </div>

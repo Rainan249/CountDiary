@@ -6,8 +6,8 @@ import { pad2 } from '@/utils/date'
 import { renderMarkdown } from '@/utils/markdown'
 
 const props = withDefaults(
-  defineProps<{ modelName?: string; configured?: boolean }>(),
-  { configured: false },
+  defineProps<{ modelName?: string; configured?: boolean; usingDefault?: boolean }>(),
+  { configured: false, usingDefault: false },
 )
 const emit = defineEmits<{ 'open-config': [] }>()
 const chat = useAiChatStore()
@@ -75,6 +75,7 @@ watch(
           <div class="ai-head-title">
             <h3>CountDiary</h3>
             <button
+              v-if="!props.usingDefault"
               type="button"
               class="ai-model-badge"
               :title="

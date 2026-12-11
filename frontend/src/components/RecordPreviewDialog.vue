@@ -89,7 +89,6 @@ watch(visible, (open) => {
     v-model="visible"
     :title="title"
     width="min(560px, 94vw)"
-    top="10vh"
     class="record-preview-dialog"
   >
     <div v-loading="loading" class="preview-body">

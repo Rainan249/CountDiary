@@ -30,6 +30,7 @@ function openConfig(): void {
       <AiChatPanel
         :model-name="aiConfig?.modelName"
         :configured="aiConfigured"
+        :using-default="Boolean(aiConfig?.usingDefault)"
         @open-config="openConfig"
       />
     </div>

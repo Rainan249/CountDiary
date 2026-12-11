@@ -12,6 +12,7 @@ import type {
   UserRole,
 } from '@/types'
 import CategoryGlyph from '@/components/CategoryGlyph.vue'
+import AdminDefaultAiDialog from '@/components/AdminDefaultAiDialog.vue'
 import { adminPrefs, loadAdminPrefs } from '@/utils/adminPrefs'
 
 loadAdminPrefs()
@@ -25,6 +26,9 @@ const loadingOverview = ref(false)
 const loadingUsers = ref(false)
 const refreshing = ref(false)
 const statusBusyId = ref<number | null>(null)
+const defaultAiOpen = ref(false)
+const defaultAiEnabled = ref(false)
+const defaultAiModel = ref('')
 let usersSeq = 0
 
 const filters = reactive({
@@ -197,10 +201,20 @@ async function loadUsers(): Promise<void> {
   }
 }
 
+async function loadDefaultAiStatus(): Promise<void> {
+  try {
+    const config = await adminApi.getDefaultAiConfig()
+    defaultAiEnabled.value = config.enabled && config.hasApiKey
+    defaultAiModel.value = config.modelName
+  } catch {
+    // 顶部状态仅作辅助展示
+  }
+}
+
 async function refreshAll(): Promise<void> {
   refreshing.value = true
   try {
-    await Promise.all([loadOverview(), loadUsers()])
+    await Promise.all([loadOverview(), loadUsers(), loadDefaultAiStatus()])
   } finally {
     refreshing.value = false
   }
@@ -416,23 +430,40 @@ onBeforeUnmount(() => {
         </p>
         <h1>运营管理中台</h1>
       </div>
-      <div class="privacy-seal">
-        <span class="privacy-seal-icon" aria-hidden="true">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M12 3.2 19 6v5.4c0 4.3-2.8 7.6-7 9.4-4.2-1.8-7-5.1-7-9.4V6l7-2.8Z" />
-            <path d="m9.2 12 1.9 1.9 3.7-3.8" />
-          </svg>
-        </span>
-        <span class="privacy-seal-copy">
-          <strong>数据脱敏</strong>
-        </span>
+      <div class="admin-hero-actions">
+        <button
+          type="button"
+          class="admin-ai-trigger"
+          :class="{ 'is-enabled': defaultAiEnabled }"
+          @click="defaultAiOpen = true"
+        >
+          <span class="admin-ai-dot" aria-hidden="true"></span>
+          <span>
+            {{
+              defaultAiEnabled
+                ? `默认 AI · ${defaultAiModel || '已启用'}`
+                : '配置默认 AI'
+            }}
+          </span>
+        </button>
+        <div class="privacy-seal">
+          <span class="privacy-seal-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M12 3.2 19 6v5.4c0 4.3-2.8 7.6-7 9.4-4.2-1.8-7-5.1-7-9.4V6l7-2.8Z" />
+              <path d="m9.2 12 1.9 1.9 3.7-3.8" />
+            </svg>
+          </span>
+          <span class="privacy-seal-copy">
+            <strong>数据脱敏</strong>
+          </span>
+        </div>
       </div>
     </header>
 
@@ -867,6 +898,8 @@ onBeforeUnmount(() => {
         </button>
       </template>
     </el-dialog>
+
+    <AdminDefaultAiDialog v-model="defaultAiOpen" @saved="loadDefaultAiStatus" />
   </div>
 </template>
 
@@ -909,6 +942,54 @@ onBeforeUnmount(() => {
   letter-spacing: -0.035em;
   line-height: 1.1;
   color: var(--ink);
+}
+
+.admin-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-ai-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.admin-ai-trigger:hover {
+  border-color: var(--brand-line);
+  color: var(--brand-dark);
+  background: var(--brand-soft);
+}
+
+.admin-ai-trigger.is-enabled {
+  border-color: var(--brand-line);
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+}
+
+.admin-ai-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted-soft);
+}
+
+.admin-ai-trigger.is-enabled .admin-ai-dot {
+  background: var(--brand);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
 }
 
 .privacy-seal {

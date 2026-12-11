@@ -2,11 +2,15 @@ package com.rainan.ledger.controller;
 
 import com.rainan.ledger.common.RequireAdmin;
 import com.rainan.ledger.common.Result;
+import com.rainan.ledger.dto.AdminDefaultAiConfigSaveRequest;
 import com.rainan.ledger.dto.AdminUserCreateRequest;
 import com.rainan.ledger.dto.AdminUserQueryRequest;
 import com.rainan.ledger.dto.AdminUserStatusRequest;
 import com.rainan.ledger.dto.AdminUserUpdateRequest;
+import com.rainan.ledger.dto.ModelListRequest;
 import com.rainan.ledger.service.AdminService;
+import com.rainan.ledger.service.AiConfigService;
+import com.rainan.ledger.vo.AdminDefaultAiConfigVO;
 import com.rainan.ledger.vo.AdminOverviewVO;
 import com.rainan.ledger.vo.AdminUserVO;
 import com.rainan.ledger.vo.IdVO;
@@ -23,6 +27,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/admin")
 @RequireAdmin
@@ -30,6 +36,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminController {
 
     private final AdminService adminService;
+    private final AiConfigService aiConfigService;
 
     @GetMapping("/overview")
     public Result<AdminOverviewVO> overview() {
@@ -68,5 +75,21 @@ public class AdminController {
     public Result<Void> resetPassword(@PathVariable Long id) {
         adminService.resetPassword(id);
         return Result.success();
+    }
+
+    @GetMapping("/ai-default")
+    public Result<AdminDefaultAiConfigVO> getDefaultAiConfig() {
+        return Result.success(aiConfigService.getAdminDefaultConfig());
+    }
+
+    @PutMapping("/ai-default")
+    public Result<Void> saveDefaultAiConfig(@Valid @RequestBody AdminDefaultAiConfigSaveRequest request) {
+        aiConfigService.saveAdminDefaultConfig(request);
+        return Result.success();
+    }
+
+    @PostMapping("/ai-default/models")
+    public Result<List<String>> fetchDefaultAiModels(@Valid @RequestBody ModelListRequest request) {
+        return Result.success(aiConfigService.fetchAdminDefaultModels(request));
     }
 }

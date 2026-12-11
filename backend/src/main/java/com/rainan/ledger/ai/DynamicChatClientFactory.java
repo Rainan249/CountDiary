@@ -3,9 +3,7 @@ package com.rainan.ledger.ai;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.rainan.ledger.common.AiUrlUtils;
 import com.rainan.ledger.common.BusinessException;
-import com.rainan.ledger.entity.BizAiConfig;
 import com.rainan.ledger.entity.BizCategory;
-import com.rainan.ledger.mapper.BizAiConfigMapper;
 import com.rainan.ledger.mapper.BizCategoryMapper;
 import com.rainan.ledger.service.AiConfigService;
 import lombok.extern.slf4j.Slf4j;
@@ -13,9 +11,7 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.openai.api.OpenAiApi;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -25,48 +21,29 @@ import java.util.stream.Collectors;
 @Component
 public class DynamicChatClientFactory {
 
-    private final BizAiConfigMapper configMapper;
     private final BizCategoryMapper categoryMapper;
     private final AiConfigService aiConfigService;
-    private final boolean allowPrivateUrl;
 
     public DynamicChatClientFactory(
-            BizAiConfigMapper configMapper,
             BizCategoryMapper categoryMapper,
-            AiConfigService aiConfigService,
-            @Value("${ledger.ai.allow-private-url:false}") boolean allowPrivateUrl) {
-        this.configMapper = configMapper;
+            AiConfigService aiConfigService) {
         this.categoryMapper = categoryMapper;
         this.aiConfigService = aiConfigService;
-        this.allowPrivateUrl = allowPrivateUrl;
     }
 
     /**
-     * 每次对话按当前用户的 BYOK 配置动态构建 ChatClient。
+     * 每次对话按当前用户生效配置（个人配置优先，未配置时回退全站默认）动态构建 ChatClient。
      */
     public ChatClient create(Long userId) {
-        BizAiConfig config = configMapper.selectOne(Wrappers.<BizAiConfig>lambdaQuery()
-                .eq(BizAiConfig::getUserId, userId));
-        if (config == null || !StringUtils.hasText(config.getApiKey())) {
-            throw new BusinessException(400, "请先在设置中配置 AI 模型与 API Key");
-        }
-
-        String apiKey = aiConfigService.decryptApiKey(config.getApiKey());
-        if (!StringUtils.hasText(apiKey)) {
-            throw new BusinessException(400, "请先在设置中配置 AI 模型与 API Key");
-        }
-        AiUrlUtils.validateExternalUrl(config.getBaseUrl(), allowPrivateUrl);
-
-        String modelName = StringUtils.hasText(config.getModelName())
-                ? config.getModelName() : "deepseek-chat";
+        AiConfigService.EffectiveAiConfig config = aiConfigService.resolveEffectiveConfig(userId);
         try {
             OpenAiApi openAiApi = OpenAiApi.builder()
-                    .baseUrl(AiUrlUtils.forChat(config.getBaseUrl()))
-                    .apiKey(apiKey)
+                    .baseUrl(AiUrlUtils.forChat(config.baseUrl()))
+                    .apiKey(config.plainApiKey())
                     .build();
             OpenAiChatModel chatModel = OpenAiChatModel.builder()
                     .openAiApi(openAiApi)
-                    .defaultOptions(OpenAiChatOptions.builder().model(modelName).temperature(0.7).build())
+                    .defaultOptions(OpenAiChatOptions.builder().model(config.modelName()).temperature(0.7).build())
                     .build();
             return ChatClient.builder(chatModel)
                     .defaultSystem(buildSystemPrompt())

@@ -15,7 +15,16 @@ import * as templates from './templates'
 import * as vault from './vault'
 import { diagnose, latestDiagnosis, streamChat } from './ai'
 import { suggestBudget } from './budget-suggestion'
-import { fetchModels, getAiConfig, saveAiConfig } from './ai-config'
+import {
+  deleteAiConfig,
+  fetchAdminDefaultModels,
+  fetchModels,
+  getAdminDefaultAiConfig,
+  getAiConfig,
+  saveAdminDefaultAiConfig,
+  saveAiConfig,
+  useDefaultAiConfig,
+} from './ai-config'
 
 interface MockRoute {
   method: MockMethod
@@ -63,6 +72,8 @@ const routes: MockRoute[] = [
   { method: 'POST', pattern: /^\/ai\/budget-suggestion$/, handler: suggestBudget },
   { method: 'GET', pattern: /^\/ai\/config$/, handler: getAiConfig },
   { method: 'PUT', pattern: /^\/ai\/config$/, handler: saveAiConfig },
+  { method: 'POST', pattern: /^\/ai\/config\/use-default$/, handler: useDefaultAiConfig },
+  { method: 'DELETE', pattern: /^\/ai\/config$/, handler: deleteAiConfig },
   { method: 'POST', pattern: /^\/ai\/models$/, handler: fetchModels },
   { method: 'GET', pattern: /^\/admin\/overview$/, handler: account.adminOverview },
   { method: 'GET', pattern: /^\/admin\/users$/, handler: account.adminListUsers },
@@ -71,6 +82,9 @@ const routes: MockRoute[] = [
   { method: 'DELETE', pattern: /^\/admin\/users\/\d+$/, handler: account.adminDeleteUser },
   { method: 'PATCH', pattern: /^\/admin\/users\/\d+\/status$/, handler: account.adminUpdateStatus },
   { method: 'POST', pattern: /^\/admin\/users\/\d+\/reset-password$/, handler: account.adminResetPassword },
+  { method: 'GET', pattern: /^\/admin\/ai-default$/, handler: getAdminDefaultAiConfig },
+  { method: 'PUT', pattern: /^\/admin\/ai-default$/, handler: saveAdminDefaultAiConfig },
+  { method: 'POST', pattern: /^\/admin\/ai-default\/models$/, handler: fetchAdminDefaultModels },
 ]
 
 /** 从 axios 配置还原 mock 请求；baseURL + url 已经过 axios 合并 */

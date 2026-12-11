@@ -1,8 +1,14 @@
 <script setup lang="ts">
-import { nextTick, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import { computed, nextTick, ref, watch } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
-import { fetchAvailableModels, getAiConfig, saveAiConfig } from '@/api'
+import {
+  deleteAiConfig,
+  fetchAvailableModels,
+  getAiConfig,
+  saveAiConfig,
+  useDefaultAiConfig,
+} from '@/api'
 
 const props = defineProps<{ active?: boolean }>()
 const emit = defineEmits<{ close: []; saved: [] }>()
@@ -10,8 +16,12 @@ const emit = defineEmits<{ close: []; saved: [] }>()
 const formRef = ref<FormInstance>()
 const loading = ref(false)
 const saving = ref(false)
+const clearing = ref(false)
+const applyingDefault = ref(false)
 const fetchingModels = ref(false)
 const hasApiKey = ref(false)
+const usingDefault = ref(false)
+const defaultAvailable = ref(false)
 const modelOptions = ref<string[]>([])
 
 interface AiConfigForm {
@@ -26,22 +36,13 @@ const configForm = ref<AiConfigForm>({
   modelName: '',
 })
 
-interface AiPreset {
-  label: string
-  baseUrl: string
-  apiKey?: string
-}
-
-const presets: AiPreset[] = [
-  { label: '默认', baseUrl: 'https://magpie.icgy.me/v1', apiKey: 'cgy123...' },
+const presets = [
   { label: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1' },
   { label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1' },
   { label: 'OpenAI', baseUrl: 'https://api.openai.com/v1' },
 ]
 
-const PRESET_KEYS = new Set(
-  presets.map((item) => item.apiKey).filter((key): key is string => Boolean(key)),
-)
+const hasAnyActiveConfig = computed(() => hasApiKey.value || usingDefault.value)
 
 const rules: FormRules = {
   baseUrl: [
@@ -111,35 +112,31 @@ async function loadConfig(): Promise<void> {
   configForm.value.apiKey = ''
   configForm.value.modelName = ''
   hasApiKey.value = false
+  usingDefault.value = false
+  defaultAvailable.value = false
   modelOptions.value = []
   loading.value = true
   try {
     const config = await getAiConfig()
-    configForm.value.baseUrl = config.baseUrl
-    configForm.value.apiKey = config.apiKey
-    configForm.value.modelName = config.modelName
-    hasApiKey.value = config.hasApiKey
-    modelOptions.value = config.modelName ? [config.modelName] : []
+    usingDefault.value = Boolean(config.usingDefault)
+    defaultAvailable.value = Boolean(config.defaultAvailable)
+    if (usingDefault.value) {
+      hasApiKey.value = false
+      configForm.value.baseUrl = ''
+      configForm.value.apiKey = ''
+      configForm.value.modelName = ''
+      modelOptions.value = []
+    } else {
+      configForm.value.baseUrl = config.baseUrl
+      configForm.value.apiKey = config.apiKey
+      configForm.value.modelName = config.modelName
+      hasApiKey.value = config.hasApiKey
+      modelOptions.value = config.modelName ? [config.modelName] : []
+    }
   } catch {
     // 错误提示由全局响应拦截器统一弹出
   } finally {
     loading.value = false
-  }
-}
-
-function applyPreset(preset: AiPreset): void {
-  configForm.value.baseUrl = preset.baseUrl
-  if (preset.apiKey) {
-    configForm.value.apiKey = preset.apiKey
-    configForm.value.modelName = ''
-    modelOptions.value = []
-    hasApiKey.value = false
-    void nextTick(() => formRef.value?.clearValidate())
-    void fetchModels()
-    return
-  }
-  if (PRESET_KEYS.has(configForm.value.apiKey.trim())) {
-    configForm.value.apiKey = ''
   }
 }
 
@@ -163,6 +160,47 @@ async function fetchModels(): Promise<void> {
     // 错误提示由全局响应拦截器统一弹出
   } finally {
     fetchingModels.value = false
+  }
+}
+
+async function selectDefault(): Promise<void> {
+  applyingDefault.value = true
+  try {
+    await useDefaultAiConfig()
+    await loadConfig()
+    void nextTick(() => formRef.value?.clearValidate())
+    ElMessage.success('已选用系统默认 AI')
+    emit('saved')
+  } catch {
+    // 错误提示由全局响应拦截器统一弹出
+  } finally {
+    applyingDefault.value = false
+  }
+}
+
+async function clearConfig(): Promise<void> {
+  try {
+    await ElMessageBox.confirm(
+      '清除后将停用当前 AI 配置（包括个人密钥或已选用的默认配置），确认清除？',
+      '清除 AI 配置',
+      { confirmButtonText: '确认清除', cancelButtonText: '取消', type: 'warning' },
+    )
+  } catch (error) {
+    if (error === 'cancel' || error === 'close') return
+    return
+  }
+
+  clearing.value = true
+  try {
+    await deleteAiConfig()
+    await loadConfig()
+    void nextTick(() => formRef.value?.clearValidate())
+    ElMessage.success('已清除 AI 配置')
+    emit('saved')
+  } catch {
+    // 错误提示由全局响应拦截器统一弹出
+  } finally {
+    clearing.value = false
   }
 }
 
@@ -201,6 +239,47 @@ watch(
 
 <template>
   <div v-loading="loading" class="config-body">
+    <div v-if="usingDefault" class="default-banner is-active">
+      <div class="default-banner-copy">
+        <strong>已选用系统默认 AI</strong>
+        <p>由管理员统一提供，可直接进行 AI 记账与诊断；你也可以清除配置或改用个人密钥。</p>
+      </div>
+      <span class="default-active-tag">当前生效</span>
+    </div>
+
+    <div v-else class="default-banner">
+      <div class="default-banner-copy">
+        <strong>
+          {{
+            defaultAvailable
+              ? hasApiKey
+                ? '当前使用个人自定义配置'
+                : '管理员已提供系统默认 AI'
+              : '系统默认 AI 暂未启用'
+          }}
+        </strong>
+        <p>
+          {{
+            defaultAvailable
+              ? hasApiKey
+                ? '可随时切换选用管理员提供的默认 AI。'
+                : '当前未启用 AI，可一键选用系统默认配置，或在下方填写个人配置。'
+              : '管理员尚未在管理中台配置或启用全站默认 AI；请等待管理员配置，或在下方填写个人密钥。'
+          }}
+        </p>
+      </div>
+      <el-button
+        type="primary"
+        plain
+        size="small"
+        :disabled="!defaultAvailable"
+        :loading="applyingDefault"
+        @click="selectDefault"
+      >
+        选用默认配置
+      </el-button>
+    </div>
+
     <div class="preset-row">
       <span class="preset-label">快捷预设</span>
       <button
@@ -209,7 +288,7 @@ watch(
         type="button"
         class="preset-pill"
         :class="{ 'is-active': configForm.baseUrl === preset.baseUrl }"
-        @click="applyPreset(preset)"
+        @click="configForm.baseUrl = preset.baseUrl"
       >
         {{ preset.label }}
       </button>
@@ -230,7 +309,7 @@ watch(
           type="password"
           show-password
           :maxlength="255"
-          :placeholder="hasApiKey ? '已保存密钥，保持脱敏值即可沿用' : '请输入 API Key'"
+          :placeholder="hasApiKey ? '已保存密钥，保持脱敏值即可沿用' : '请输入个人 API Key'"
         />
       </el-form-item>
       <p v-if="hasApiKey" class="config-hint">
@@ -257,9 +336,23 @@ watch(
       </div>
     </el-form>
 
-    <div class="panel-actions">
-      <el-button @click="emit('close')">取消</el-button>
-      <el-button type="primary" :loading="saving" @click="submit">保存配置</el-button>
+    <div class="panel-actions config-actions">
+      <el-button
+        text
+        type="danger"
+        :disabled="!hasAnyActiveConfig"
+        :loading="clearing"
+        class="clear-btn"
+        @click="clearConfig"
+      >
+        清除配置
+      </el-button>
+      <div class="config-actions-right">
+        <el-button @click="emit('close')">取消</el-button>
+        <el-button type="primary" :loading="saving" @click="submit">
+          {{ usingDefault ? '保存并改用个人配置' : '保存配置' }}
+        </el-button>
+      </div>
     </div>
   </div>
 </template>
@@ -267,6 +360,50 @@ watch(
 <style scoped>
 .config-body {
   min-height: 220px;
+}
+
+.default-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-soft);
+}
+
+.default-banner.is-active {
+  border-color: var(--brand-line);
+  background: var(--brand-soft);
+}
+
+.default-banner-copy strong {
+  display: block;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.default-banner.is-active .default-banner-copy strong {
+  color: var(--brand-dark);
+}
+
+.default-banner-copy p {
+  margin-top: 3px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.default-active-tag {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .preset-row {
@@ -327,5 +464,16 @@ watch(
 .model-fetch {
   margin-bottom: 18px;
   flex-shrink: 0;
+}
+
+.config-actions {
+  justify-content: space-between;
+}
+
+.config-actions-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 </style>

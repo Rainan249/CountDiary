@@ -53,6 +53,8 @@ export {
   suggestBudget,
   getAiConfig,
   saveAiConfig,
+  useDefaultAiConfig,
+  deleteAiConfig,
   fetchAvailableModels,
   createConversationId,
 } from './ai'

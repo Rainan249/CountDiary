@@ -1,9 +1,12 @@
 import type {
+  AdminDefaultAiConfig,
+  AdminDefaultAiConfigSavePayload,
   AdminOverview,
   AdminUser,
   AdminUserCreatePayload,
   AdminUserQuery,
   AdminUserUpdatePayload,
+  FetchModelsDTO,
   IdResult,
   PageResult,
 } from '@/types'
@@ -37,6 +40,18 @@ function resetPassword(id: number): Promise<null> {
   return request<null>({ url: `/admin/users/${id}/reset-password`, method: 'post' })
 }
 
+function getDefaultAiConfig(): Promise<AdminDefaultAiConfig> {
+  return request<AdminDefaultAiConfig>({ url: '/admin/ai-default', method: 'get' })
+}
+
+function saveDefaultAiConfig(payload: AdminDefaultAiConfigSavePayload): Promise<null> {
+  return request<null>({ url: '/admin/ai-default', method: 'put', data: payload })
+}
+
+function fetchDefaultAiModels(payload: FetchModelsDTO): Promise<string[]> {
+  return request<string[]>({ url: '/admin/ai-default/models', method: 'post', data: payload })
+}
+
 export const adminApi = {
   getOverview,
   listUsers,
@@ -45,6 +60,9 @@ export const adminApi = {
   deleteUser,
   updateStatus,
   resetPassword,
+  getDefaultAiConfig,
+  saveDefaultAiConfig,
+  fetchDefaultAiModels,
 }
 
 export { getOverview as getAdminOverview, listUsers as listAdminUsers }

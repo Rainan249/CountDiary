@@ -5,12 +5,17 @@ import com.rainan.ledger.common.BusinessException;
 import com.rainan.ledger.common.LedgerMath;
 import com.rainan.ledger.common.UserContext;
 import com.rainan.ledger.config.AiMemoryConfig;
+import com.rainan.ledger.dto.AdminDefaultAiConfigSaveRequest;
 import com.rainan.ledger.dto.AiConfigSaveRequest;
 import com.rainan.ledger.dto.RecordQueryRequest;
 import com.rainan.ledger.entity.BizAiConfig;
+import com.rainan.ledger.entity.SysAiDefaultConfig;
 import com.rainan.ledger.entity.SysUser;
 import com.rainan.ledger.mapper.BizAiConfigMapper;
+import com.rainan.ledger.mapper.SysAiDefaultConfigMapper;
 import com.rainan.ledger.support.ServiceTestSupport;
+import com.rainan.ledger.vo.AdminDefaultAiConfigVO;
+import com.rainan.ledger.vo.AiConfigVO;
 import com.rainan.ledger.vo.BudgetVO;
 import com.rainan.ledger.vo.RecordExportRow;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -38,6 +43,8 @@ class SecurityAndRegressionTest extends ServiceTestSupport {
     private AiConfigService aiConfigService;
     @Autowired
     private BizAiConfigMapper aiConfigMapper;
+    @Autowired
+    private SysAiDefaultConfigMapper aiDefaultConfigMapper;
 
     @Test
     @DisplayName("删除小金库存入记录若会导致负余额则拒绝")
@@ -124,6 +131,85 @@ class SecurityAndRegressionTest extends ServiceTestSupport {
         assertNotNull(saved);
         assertTrue(saved.getApiKey().startsWith("enc:v1:"));
         assertEquals("sk-new-secret-abcdef1234", aiConfigService.decryptApiKey(saved.getApiKey()));
+    }
+
+    @Test
+    @DisplayName("管理员默认 AI 需用户主动选用，支持个人覆盖与一键清除且不泄露敏感信息")
+    void adminDefaultAiConfigFallbackAndIsolation() {
+        Long userId = newUser();
+
+        AdminDefaultAiConfigSaveRequest saveReq = new AdminDefaultAiConfigSaveRequest();
+        saveReq.setEnabled(true);
+        saveReq.setBaseUrl("https://1.1.1.1/v1");
+        saveReq.setApiKey("cgy1234567890");
+        saveReq.setModelName("gpt-4o-mini");
+        aiConfigService.saveAdminDefaultConfig(saveReq);
+
+        SysAiDefaultConfig raw = aiDefaultConfigMapper.selectById(SysAiDefaultConfig.SINGLETON_ID);
+        assertNotNull(raw);
+        assertTrue(raw.getApiKey().startsWith("enc:v1:"));
+
+        AdminDefaultAiConfigVO adminView = aiConfigService.getAdminDefaultConfig();
+        assertTrue(adminView.getEnabled());
+        assertTrue(adminView.getHasApiKey());
+        assertEquals("https://1.1.1.1/v1", adminView.getBaseUrl());
+        assertEquals("cgy****7890", adminView.getApiKey());
+        assertEquals("gpt-4o-mini", adminView.getModelName());
+
+        // 管理员开启默认 AI 后，未主动选用的普通用户仍处于未配置状态（不自动生效）
+        UserContext.setCurrentUser(userId, 0);
+        AiConfigVO initialView = aiConfigService.getConfig();
+        assertFalse(initialView.getHasApiKey());
+        assertFalse(initialView.getUsingDefault());
+        assertTrue(initialView.getDefaultAvailable());
+        assertEquals("", initialView.getDefaultModelName());
+        expectError(400, () -> aiConfigService.resolveEffectiveConfig(userId));
+
+        // 用户主动选用默认配置：生效但不下发管理员 baseUrl、apiKey 与真实模型型号
+        aiConfigService.useDefaultConfig();
+        AiConfigVO optedInView = aiConfigService.getConfig();
+        assertTrue(optedInView.getHasApiKey());
+        assertTrue(optedInView.getUsingDefault());
+        assertEquals("", optedInView.getBaseUrl());
+        assertEquals("", optedInView.getApiKey());
+        assertEquals(AiConfigService.SYSTEM_DEFAULT_MODEL_LABEL, optedInView.getModelName());
+
+        AiConfigService.EffectiveAiConfig effective = aiConfigService.resolveEffectiveConfig(userId);
+        assertEquals("https://1.1.1.1/v1", effective.baseUrl());
+        assertEquals("cgy1234567890", effective.plainApiKey());
+        assertEquals("gpt-4o-mini", effective.modelName());
+
+        // 用户保存个人配置后优先使用个人配置
+        AiConfigSaveRequest custom = new AiConfigSaveRequest();
+        custom.setBaseUrl("https://1.1.1.1/v1");
+        custom.setApiKey("sk-personal-9999");
+        custom.setModelName("custom-model");
+        aiConfigService.save(custom);
+
+        AiConfigVO customView = aiConfigService.getConfig();
+        assertFalse(customView.getUsingDefault());
+        assertEquals("custom-model", aiConfigService.resolveEffectiveConfig(userId).modelName());
+
+        // 用户点击清除配置后回到未配置状态（既不用个人也不用默认）
+        aiConfigService.deleteUserConfig();
+        AiConfigVO clearedView = aiConfigService.getConfig();
+        assertFalse(clearedView.getHasApiKey());
+        assertFalse(clearedView.getUsingDefault());
+        assertTrue(clearedView.getDefaultAvailable());
+        expectError(400, () -> aiConfigService.resolveEffectiveConfig(userId));
+
+        // 管理员关闭全站默认后，已选用的用户也不能继续调用
+        aiConfigService.useDefaultConfig();
+        AdminDefaultAiConfigSaveRequest disableReq = new AdminDefaultAiConfigSaveRequest();
+        disableReq.setEnabled(false);
+        disableReq.setBaseUrl("https://1.1.1.1/v1");
+        disableReq.setApiKey("cgy****7890");
+        disableReq.setModelName("gpt-4o-mini");
+        aiConfigService.saveAdminDefaultConfig(disableReq);
+
+        assertFalse(aiConfigService.getConfig().getHasApiKey());
+        assertFalse(aiConfigService.getConfig().getDefaultAvailable());
+        expectError(400, () -> aiConfigService.resolveEffectiveConfig(userId));
     }
 
     @Test

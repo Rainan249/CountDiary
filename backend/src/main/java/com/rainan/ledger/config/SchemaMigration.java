@@ -55,12 +55,23 @@ public class SchemaMigration implements ApplicationRunner {
             }
             addColumnIfMissing(statement, "biz_vault_record", "goal_id",
                     "ALTER TABLE biz_vault_record ADD COLUMN goal_id INTEGER DEFAULT NULL");
+            addColumnIfMissing(statement, "biz_ai_config", "use_default",
+                    "ALTER TABLE biz_ai_config ADD COLUMN use_default INTEGER NOT NULL DEFAULT 0");
             try {
                 statement.execute(
                         "CREATE INDEX IF NOT EXISTS idx_vault_user_goal ON biz_vault_record (user_id, goal_id)");
             } catch (SQLException indexError) {
                 log.warn("Failed to ensure index biz_vault_record(user_id, goal_id)", indexError);
             }
+            statement.execute(
+                    "CREATE TABLE IF NOT EXISTS sys_ai_default_config ("
+                            + "id INTEGER PRIMARY KEY, "
+                            + "enabled INTEGER NOT NULL DEFAULT 0, "
+                            + "base_url TEXT NOT NULL DEFAULT '', "
+                            + "api_key TEXT NOT NULL DEFAULT '', "
+                            + "model_name TEXT NOT NULL DEFAULT '', "
+                            + "updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))"
+                            + ")");
         }
     }
 

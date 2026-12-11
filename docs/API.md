@@ -566,14 +566,20 @@
 ### 7.4 获取当前用户 AI 模型配置
 - **接口**: `GET /ai/config`
 - **鉴权**: 是
-- **业务逻辑**: 若用户尚未保存过配置，返回系统默认值；已配置时 `apiKey` 建议做脱敏返回（如 `sk-****89ab`），若前端未修改脱敏串直接保存，后端保持原 Key 不变。
+- **业务逻辑**:
+  - 若当前用户保存了个人 API Key（`use_default = 0`），返回脱敏密钥（如 `sk-****89ab`）与个人配置，`usingDefault = false`。
+  - 若当前用户主动选用了全站默认配置（`use_default = 1`），且管理员开启了全站默认 AI（`sys_ai_default_config.enabled = 1`），则返回 `hasApiKey = true`、`usingDefault = true`、`modelName = "系统默认"`；**`baseUrl`、`apiKey` 返回空串，且不向普通用户暴露真实模型型号**。
+  - 若用户未配置（或已清除配置），即使管理员开启了全站默认 AI，也不会自动生效：`hasApiKey = false`、`usingDefault = false`，仅通过 `defaultAvailable` 标识管理员是否已提供默认配置。
 - **Response `data`**:
 ```json
 {
-  "baseUrl": "[https://api.deepseek.com/v1](https://api.deepseek.com/v1)",
+  "baseUrl": "https://api.deepseek.com/v1",
   "apiKey": "sk-****89ab",
   "hasApiKey": true,
-  "modelName": "deepseek-chat"
+  "modelName": "deepseek-chat",
+  "usingDefault": false,
+  "defaultAvailable": true,
+  "defaultModelName": "gpt-4o-mini"
 }
 ```
 
@@ -583,11 +589,23 @@
 - **Request Body**:
 ```json
 {
-  "baseUrl": "[https://api.deepseek.com/v1](https://api.deepseek.com/v1)", // 必填，OpenAI兼容接口地址
+  "baseUrl": "https://api.deepseek.com/v1", // 必填，OpenAI兼容接口地址
   "apiKey": "sk-xxxxxxxxxxxxxxxxxxxxxxxx",  // 必填（若包含 '****' 则表示未改动原密钥）
   "modelName": "deepseek-chat"              // 必填，选定的模型名称
 }
 ```
+- **Response `data`**: `null`
+
+### 7.5.1 选用全站默认 AI 配置
+- **接口**: `POST /ai/config/use-default`
+- **鉴权**: 是
+- **业务逻辑**: 校验管理员已启用且配置好全站默认 AI（否则返回 `400`），将当前用户的 `biz_ai_config` 切换为 `use_default = 1`。
+- **Response `data`**: `null`
+
+### 7.5.2 清除当前用户 AI 配置
+- **接口**: `DELETE /ai/config`
+- **鉴权**: 是
+- **业务逻辑**: 删除当前用户在 `biz_ai_config` 中的配置（无论此前是个人配置还是选用全站默认，清除后均回到未配置状态）。
 - **Response `data`**: `null`
 
 ### 7.6 从云端自动拉取可用模型列表
@@ -989,3 +1007,41 @@
 
 ### 10.8 默认管理员账号
 - 后端启动时若不存在 `admin` 账号，自动创建 `admin / 123456` 并赋予管理员角色（`role = 1`）；已存在同名账号时仅补齐管理员角色，不覆盖已修改的密码。
+
+### 10.9 获取全站默认 AI 模型配置
+- **接口**: `GET /admin/ai-default`
+- **鉴权**: 是（ADMIN）
+- **业务逻辑**: 返回管理员维护的全站默认 AI 配置，`apiKey` 脱敏返回；未配置时 `enabled = false`、`hasApiKey = false`。
+- **Response `data`**:
+```json
+{
+  "enabled": true,
+  "baseUrl": "https://magpie.icgy.me/v1",
+  "apiKey": "cgy****3...",
+  "hasApiKey": true,
+  "modelName": "gpt-4o-mini"
+}
+```
+
+### 10.10 保存全站默认 AI 模型配置
+- **接口**: `PUT /admin/ai-default`
+- **鉴权**: 是（ADMIN）
+- **Request Body**:
+```json
+{
+  "enabled": true,
+  "baseUrl": "https://magpie.icgy.me/v1",
+  "apiKey": "cgy123...",
+  "modelName": "gpt-4o-mini"
+}
+```
+- **业务规则**:
+  - `enabled = true` 时校验 `baseUrl`、`apiKey`、`modelName` 必填，并执行 `AiUrlUtils` SSRF 校验；`apiKey` 包含 `****` 且同源时沿用已保存密钥，加密落库（`enc:v1:...`）。
+  - `enabled = false` 时停用全站默认兜底（保留或更新已填字段）。
+- **Response `data`**: `null`
+
+### 10.11 拉取全站默认 AI 可用模型列表
+- **接口**: `POST /admin/ai-default/models`
+- **鉴权**: 是（ADMIN）
+- **Request Body**: `{ "baseUrl": "...", "apiKey": "..." }`（`apiKey` 包含 `****` 且同源时复用已保存的系统默认密钥）
+- **Response `data`**: 模型 ID 升序字符串数组。

@@ -18,6 +18,8 @@ export type {
   AdminUserQuery,
   AdminUserCreatePayload,
   AdminUserUpdatePayload,
+  AdminDefaultAiConfig,
+  AdminDefaultAiConfigSavePayload,
 } from './admin'
 export type { Category, CategoryQuery } from './category'
 export type { AchievementBadge, UserAchievements } from './achievement'

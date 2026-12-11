@@ -16,11 +16,13 @@ import {
 } from '@/utils/adminPrefs'
 import type { AdminPageSize, AdminPrefs, AdminRefreshSeconds } from '@/utils/adminPrefs'
 import AccountDialog from '@/components/AccountDialog.vue'
+import AdminDefaultAiDialog from '@/components/AdminDefaultAiDialog.vue'
 
 const visible = defineModel<boolean>({ default: false })
 const store = useLedgerStore()
 const router = useRouter()
 const accountOpen = ref(false)
+const defaultAiOpen = ref(false)
 const savingProfile = ref(false)
 const profileRef = ref<FormInstance>()
 
@@ -171,6 +173,19 @@ async function logout(): Promise<void> {
 
     <section class="as-section">
       <header class="as-section-head">
+        <h3>全站默认 AI</h3>
+      </header>
+      <div class="as-row">
+        <div class="as-row-copy">
+          <strong>统一默认 AI 模型</strong>
+          <p>配置对未设个人密钥的学生生效的默认节点、密钥与模型</p>
+        </div>
+        <el-button @click="defaultAiOpen = true">配置默认 AI</el-button>
+      </div>
+    </section>
+
+    <section class="as-section">
+      <header class="as-section-head">
         <h3>管理偏好</h3>
       </header>
       <div class="as-pref-grid">
@@ -227,6 +242,7 @@ async function logout(): Promise<void> {
   </el-dialog>
 
   <AccountDialog v-model="accountOpen" />
+  <AdminDefaultAiDialog v-model="defaultAiOpen" />
 </template>
 
 <style scoped>

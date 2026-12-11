@@ -135,16 +135,10 @@ async function submitRegister(): Promise<void> {
     <section class="login-intro">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.9"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <rect x="4.5" y="3.5" width="15" height="17" rx="3.2" />
-            <path d="M8.5 8h7M8.5 12h7M8.5 16h4.5" />
+          <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+            <path d="M120.8 638.3h202.1c27.9 0 50.5 22.6 50.5 50.5s-22.6 50.5-50.5 50.5H120.8c-27.9 0-50.5-22.6-50.5-50.5s22.6-50.5 50.5-50.5zM120.8 461.5h202.1c27.9 0 50.5 22.6 50.5 50.5s-22.6 50.5-50.5 50.5H120.8c-27.9 0-50.5-22.6-50.5-50.5-0.1-27.9 22.6-50.5 50.5-50.5zM120.8 284.7h202.1c27.9 0 50.5 22.6 50.5 50.5s-22.6 50.5-50.5 50.5H120.8c-27.9 0-50.5-22.6-50.5-50.5-0.1-27.9 22.6-50.5 50.5-50.5z" fill="#4585F5" />
+            <path d="M651.3 133.1h75.8V891h-75.8V133.1z" fill="#29CCB6" />
+            <path d="M853.1 133.1V891h-581V133.1h581m0-101.1h-581c-55.8 0-101 45.2-101 101v758c0 55.8 45.2 101 101 101h581c55.8 0 101-45.2 101-101V133.1c0.1-55.8-45.2-101.1-101-101.1z" fill="#4585F5" />
           </svg>
         </div>
         <div class="brand-text">
