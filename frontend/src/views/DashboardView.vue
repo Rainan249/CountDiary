@@ -176,7 +176,9 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
           <span class="ai-entry-divider" aria-hidden="true"></span>
           <button type="button" class="ai-entry-trigger" @click="store.openAiDrawer()">
             <span class="ai-entry-placeholder">“跟 AI 说一句，如：午饭 18 元...”</span>
-            <span class="ai-entry-arrow" aria-hidden="true">
+            <span class="ai-entry-right">
+              <kbd class="ai-entry-kbd">⌘K</kbd>
+              <span class="ai-entry-arrow" aria-hidden="true">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -187,6 +189,7 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
               >
                 <path d="M5 12h13M13 6.5 18.5 12 13 17.5" />
               </svg>
+              </span>
             </span>
           </button>
         </div>
@@ -602,6 +605,29 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   color: var(--muted);
 }
 
+.ai-entry-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.ai-entry-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+}
+
 .ai-entry-arrow {
   width: 26px;
   height: 26px;
@@ -611,8 +637,8 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   justify-content: center;
   border: 0;
   border-radius: 50%;
-  background: var(--obsidian);
-  color: #ffffff;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
   transition: transform 0.16s ease, background 0.16s ease;
 }
 

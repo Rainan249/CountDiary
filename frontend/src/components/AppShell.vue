@@ -8,6 +8,7 @@ import { useLedgerStore } from '@/stores/ledger'
 import { getRole, setRole } from '@/utils/token'
 import { resetClientSession } from '@/utils/session'
 import { currentMonth, shiftMonth } from '@/utils/date'
+import { isDark, toggleTheme } from '@/utils/theme'
 import AiChatDrawer from '@/components/AiChatDrawer.vue'
 import RecordFormDialog from '@/components/RecordFormDialog.vue'
 import AdminSettingsDialog from '@/components/AdminSettingsDialog.vue'
@@ -68,15 +69,29 @@ async function bootstrapShell(): Promise<void> {
   void loadAiConfig()
 }
 
+function handleGlobalKeydown(event: KeyboardEvent): void {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+    if (isAdmin.value || isAdminConsole.value) return
+    event.preventDefault()
+    aiOpen.value = !aiOpen.value
+    return
+  }
+  if (event.key === 'Escape' && aiOpen.value) {
+    aiOpen.value = false
+  }
+}
+
 onMounted(() => {
   void bootstrapShell()
   compactQuery = window.matchMedia('(max-width: 720px)')
   syncCompact()
   compactQuery.addEventListener('change', syncCompact)
+  window.addEventListener('keydown', handleGlobalKeydown)
 })
 
 onBeforeUnmount(() => {
   compactQuery?.removeEventListener('change', syncCompact)
+  window.removeEventListener('keydown', handleGlobalKeydown)
 })
 
 const monthModel = computed({
@@ -554,6 +569,44 @@ function openAiConfig(): void {
                 <span>连续 {{ streakDays }} 天</span>
               </button>
             </el-tooltip>
+            <el-tooltip
+              :content="isDark ? '切换至浅色模式' : '切换至深色模式'"
+              placement="bottom"
+              :show-after="200"
+            >
+              <button
+                type="button"
+                class="theme-toggle-btn"
+                :aria-label="isDark ? '切换至浅色模式' : '切换至深色模式'"
+                @click="toggleTheme()"
+              >
+                <svg
+                  v-if="isDark"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2m-7.07-15.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
+                </svg>
+                <svg
+                  v-else
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" />
+                </svg>
+              </button>
+            </el-tooltip>
             <el-dropdown @command="onUserCommand">
               <span class="user-chip">
                 <span class="user-avatar">{{ nickname.slice(0, 1) }}</span>
@@ -727,9 +780,39 @@ function openAiConfig(): void {
 .streak-chip:hover,
 .streak-chip:focus-visible {
   border-color: var(--brand);
-  background: #dbeafe;
+  background: var(--brand-soft);
   transform: translateY(-1px);
   outline: none;
+}
+
+.theme-toggle-btn {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.theme-toggle-btn:hover,
+.theme-toggle-btn:focus-visible {
+  border-color: var(--brand-line);
+  background: var(--surface-soft);
+  color: var(--ink);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.theme-toggle-btn svg {
+  width: 16px;
+  height: 16px;
 }
 
 .streak-chip svg {

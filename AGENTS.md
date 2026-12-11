@@ -1,7 +1,7 @@
 # Project: CountDiary (学生日常记账与 AI 复盘系统)
 
 ## 1. Workspace Structure
-- `docs/schema.sql`: MySQL 8.0 数据库建表与初始化分类脚本（唯一数据模型标准）。
+- `docs/schema.sql`: 数据库建表与初始化分类脚本（唯一数据模型标准，MySQL 8.0 兼容；默认运行的 SQLite 脚本位于 `backend/src/main/resources/db/schema-sqlite.sql` 与 `data-sqlite.sql`）。
 - `docs/API.md`: 前后端 RESTful 接口与 Spring AI Tool 契约（唯一接口标准）。
 - `backend/`: Spring Boot 3 后端工程（端口 `8080`，基础路径 `/api/v1`）。必须在仓库根目录启动，默认数据库为 `./student_ledger.db`；从其他目录启动时用 `DB_PATH` 指定路径（如 `-DDB_PATH=C:/path/to/student_ledger.db`），严禁在不同目录生成空库。
 - `frontend/`: Vue 3 前端工程（端口 `5173`，通过 Vite Proxy 转发 `/api` 至 `8080`）。
@@ -13,7 +13,7 @@
 4. **Vertical Slice Delivery（垂直切片推进）**：按业务模块逐个交付（数据库 -> 后端 Service/Controller -> 前端页面联调），避免一次性生成大量未验证文件。
 
 ## 3. Backend Conventions (`backend/`)
-- **Tech Stack**: Java 17+, Spring Boot 3.x, MyBatis-Plus, MySQL 8, Spring AI, JWT, EasyExcel.
+- **Tech Stack**: Java 17+, Spring Boot 3.x, MyBatis-Plus, SQLite（默认运行库）/ MySQL 8, Spring AI, JWT, EasyExcel.
 - **Package Layout**: `com.rainan.ledger.{config, common, interceptor, entity, dto, vo, mapper, service, controller, ai}`.
 - **Response Wrapper**: 所有非流式接口统一返回 `Result<T>`（`code: 200`, `message`, `data`），异常由 `@RestControllerAdvice` 全局捕获。
 - **Spring AI**:

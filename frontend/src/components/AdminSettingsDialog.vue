@@ -265,8 +265,8 @@ async function logout(): Promise<void> {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
-  background: var(--obsidian);
+  color: var(--btn-primary-ink);
+  background: var(--btn-primary-bg);
   font-family: var(--font-display);
   font-size: 18px;
   font-weight: 600;
@@ -406,15 +406,15 @@ async function logout(): Promise<void> {
 .as-order :deep(.el-radio-button__inner) {
   width: 100%;
   border-color: var(--line);
-  background: #ffffff;
+  background: var(--surface);
   color: var(--ink-soft);
   box-shadow: none;
 }
 
 .as-order :deep(.el-radio-button__original-radio:checked + .el-radio-button__inner) {
-  border-color: var(--obsidian);
-  background: var(--obsidian);
-  color: #ffffff;
+  border-color: var(--btn-primary-bg);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
   box-shadow: none;
 }
 

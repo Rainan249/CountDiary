@@ -1,3 +1,7 @@
+-- 说明：本文件为 CountDiary 唯一数据模型标准（MySQL 8.0 兼容版）。
+-- 当前项目默认使用 SQLite 零配置运行（对应脚本见 backend/src/main/resources/db/schema-sqlite.sql 与 data-sqlite.sql），
+-- 如需切换至 MySQL 8.0，请导入本脚本并修改 backend/src/main/resources/application.yml 中的数据源配置。
+
 CREATE DATABASE IF NOT EXISTS `student_ledger` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE `student_ledger`;
 
@@ -116,7 +120,7 @@ CREATE TABLE `biz_budget` (
                               CONSTRAINT `fk_budget_user` FOREIGN KEY (`user_id`) REFERENCES `sys_user` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='月度总预算表';
 
--- 5. 周期性固定支出模板表
+-- 6. 周期性固定支出模板表
 CREATE TABLE `biz_recurring_template` (
                                           `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
                                           `user_id` BIGINT UNSIGNED NOT NULL COMMENT '所属用户ID',
@@ -136,7 +140,7 @@ CREATE TABLE `biz_recurring_template` (
                                           CONSTRAINT `fk_template_category` FOREIGN KEY (`category_id`) REFERENCES `biz_category` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='周期性固定支出模板表';
 
--- 6. AI 月度消费诊断报告存档表
+-- 7. AI 月度消费诊断报告存档表
 CREATE TABLE `biz_ai_report` (
                                  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
                                  `user_id` BIGINT UNSIGNED NOT NULL COMMENT '所属用户ID',
@@ -148,7 +152,7 @@ CREATE TABLE `biz_ai_report` (
                                  CONSTRAINT `fk_report_user` FOREIGN KEY (`user_id`) REFERENCES `sys_user` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='AI月度消费诊断报告表';
 
--- 7. 用户自定义 AI 模型配置表（BYOK / 主动选用系统默认）
+-- 8. 用户自定义 AI 模型配置表（BYOK / 主动选用系统默认）
 CREATE TABLE `biz_ai_config` (
                                  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
                                  `user_id` BIGINT UNSIGNED NOT NULL COMMENT '所属用户ID',
@@ -163,7 +167,7 @@ CREATE TABLE `biz_ai_config` (
                                  CONSTRAINT `fk_ai_config_user` FOREIGN KEY (`user_id`) REFERENCES `sys_user` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户AI模型配置表';
 
--- 8. 全站默认 AI 模型配置表（管理员统一维护，加密存储密钥）
+-- 9. 全站默认 AI 模型配置表（管理员统一维护，加密存储密钥）
 CREATE TABLE `sys_ai_default_config` (
                                          `id` BIGINT UNSIGNED NOT NULL COMMENT '固定主键 1',
                                          `enabled` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否启用全站默认：1-启用，0-停用',

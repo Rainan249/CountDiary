@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { formatMoney } from '@/utils/format'
 
 const props = withDefaults(
@@ -15,8 +15,54 @@ const props = withDefaults(
   },
 )
 
-const resolvedSign = computed(() => props.sign ?? (Number(props.value) < 0 ? '-' : ''))
-const amountText = computed(() => formatMoney(Math.abs(Number(props.value ?? 0))))
+const numericTarget = computed(() => {
+  const n = Number(props.value ?? 0)
+  return Number.isFinite(n) ? n : 0
+})
+
+const displayValue = ref(numericTarget.value)
+let rafId: number | null = null
+
+function stopTween(): void {
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId)
+    rafId = null
+  }
+}
+
+watch(numericTarget, (next, prev) => {
+  stopTween()
+  const from = typeof prev === 'number' && Number.isFinite(prev) ? displayValue.value : next
+  if (
+    Math.abs(next - from) < 0.005 ||
+    (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  ) {
+    displayValue.value = next
+    return
+  }
+
+  const duration = 380
+  const startTime = performance.now()
+
+  const tick = (now: number) => {
+    const progress = Math.min((now - startTime) / duration, 1)
+    const eased = 1 - Math.pow(1 - progress, 3)
+    displayValue.value = from + (next - from) * eased
+    if (progress < 1) {
+      rafId = requestAnimationFrame(tick)
+    } else {
+      displayValue.value = next
+      rafId = null
+    }
+  }
+
+  rafId = requestAnimationFrame(tick)
+})
+
+onBeforeUnmount(stopTween)
+
+const resolvedSign = computed(() => props.sign ?? (numericTarget.value < 0 ? '-' : ''))
+const amountText = computed(() => formatMoney(Math.abs(displayValue.value)))
 </script>
 
 <template>

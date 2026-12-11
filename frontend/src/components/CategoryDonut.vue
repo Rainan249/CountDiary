@@ -38,7 +38,7 @@ const slices = computed<DonutSlice[]>(() => {
   ]
 })
 const totalExpense = computed(() => store.overview?.totalExpense ?? 0)
-const seriesColors = chartPalette.donut
+const seriesColors = computed(() => chartPalette.donut)
 const emit = defineEmits<{ select: [categoryId: number] }>()
 
 function escapeHtml(value: string): string {
@@ -53,7 +53,7 @@ function escapeHtml(value: string): string {
 }
 
 function seriesColor(index: number): string {
-  return seriesColors[index % seriesColors.length] ?? chartPalette.brand
+  return seriesColors.value[index % seriesColors.value.length] ?? chartPalette.brand
 }
 
 function selectCategory(categoryId: number): void {
@@ -82,7 +82,7 @@ const option = computed<EChartsOption>(() => ({
       const ratio = slice ? slice.expenseRatio : Number(item.percent ?? 0)
       const ratioText = Number.isFinite(ratio) ? Number(ratio.toFixed(2)) : 0
       return (
-        `<div style="color:#71717a;font-size:11px;">${escapeHtml(String(item.name ?? ''))}</div>` +
+        `<div style="color:${chartPalette.muted};font-size:11px;">${escapeHtml(String(item.name ?? ''))}</div>` +
         `<div style="margin-top:3px;font-weight:600;">` +
         `<span style="opacity:.42;font-size:11px;margin-right:2px;">¥</span>` +
         `${formatMoney(Number(item.value ?? 0))}` +

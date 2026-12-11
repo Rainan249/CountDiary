@@ -9,7 +9,8 @@
 *.log
 
 # 本地演示数据库（仅保留在本地，不入库）
-
+*.db
+student_ledger.db
 
 # SQLite 运行时副产物
 *.db-wal

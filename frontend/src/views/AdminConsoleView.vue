@@ -1009,8 +1009,8 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
-  background: var(--obsidian);
+  color: var(--btn-primary-ink);
+  background: var(--btn-primary-bg);
 }
 
 .privacy-seal-icon svg {
@@ -1314,15 +1314,15 @@ onBeforeUnmount(() => {
   gap: 7px;
   flex-shrink: 0;
   padding: 9px 16px;
-  border: 1px solid var(--obsidian);
+  border: 1px solid var(--btn-primary-bg);
   border-radius: 8px;
-  color: #ffffff;
+  color: var(--btn-primary-ink);
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
   letter-spacing: 0.01em;
   cursor: pointer;
-  background: var(--obsidian);
+  background: var(--btn-primary-bg);
   transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
 }
 
@@ -1332,7 +1332,7 @@ onBeforeUnmount(() => {
 }
 
 .admin-primary:hover {
-  background: #27272a;
+  background: var(--btn-primary-hover);
   transform: translateY(-1px);
   box-shadow: 0 6px 14px -6px rgba(9, 9, 11, 0.32);
 }
@@ -1399,8 +1399,8 @@ onBeforeUnmount(() => {
 }
 
 .pill.is-active {
-  background: var(--obsidian);
-  color: #ffffff;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
 }
 
 .admin-sort-group {
@@ -1419,7 +1419,7 @@ onBeforeUnmount(() => {
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: #ffffff;
+  background: var(--surface);
   color: var(--muted);
   display: inline-flex;
   align-items: center;
@@ -1450,7 +1450,7 @@ onBeforeUnmount(() => {
   padding: 7px 12px;
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: #ffffff;
+  background: var(--surface);
   color: var(--ink-soft);
   font-family: inherit;
   font-size: 12px;
@@ -1492,18 +1492,18 @@ onBeforeUnmount(() => {
 .admin-table {
   width: 100%;
   min-width: 1120px;
-  --el-table-header-bg-color: #ffffff;
-  --el-table-bg-color: #ffffff;
-  --el-table-tr-bg-color: #ffffff;
+  --el-table-header-bg-color: var(--surface);
+  --el-table-bg-color: var(--surface);
+  --el-table-tr-bg-color: var(--surface);
   --el-table-border-color: var(--line-soft);
-  --el-table-row-hover-bg-color: #fafafa;
+  --el-table-row-hover-bg-color: var(--surface-soft);
   --el-table-header-text-color: var(--muted);
   --el-table-text-color: var(--ink-soft);
 }
 
 .admin-table :deep(.el-table__header th.el-table__cell) {
   padding: 10px 0;
-  background: #ffffff;
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
   color: var(--muted);
   font-size: 11px;
@@ -1779,15 +1779,15 @@ onBeforeUnmount(() => {
 
 .role-choice :deep(.el-radio-button__inner) {
   border-color: var(--line);
-  background: #ffffff;
+  background: var(--surface);
   color: var(--ink-soft);
   box-shadow: none;
 }
 
 .role-choice :deep(.el-radio-button__original-radio:checked + .el-radio-button__inner) {
-  border-color: var(--obsidian);
-  background: var(--obsidian);
-  color: #ffffff;
+  border-color: var(--btn-primary-bg);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
   box-shadow: none;
 }
 
