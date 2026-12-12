@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
@@ -21,6 +21,12 @@ const passwordFocused = ref(false)
 const passwordVisible = ref(false)
 const mascotMood = ref<MascotMood>('idle')
 let moodTimer: number | null = null
+
+onBeforeUnmount(() => {
+  if (moodTimer !== null) {
+    window.clearTimeout(moodTimer)
+  }
+})
 
 const mascotMode = computed<MascotMode>(() => {
   if (passwordVisible.value) return 'peeking'
@@ -210,55 +216,106 @@ async function submitRegister(): Promise<void> {
 <template>
   <div class="login-page">
     <section class="login-intro">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
-            <path d="M120.8 638.3h202.1c27.9 0 50.5 22.6 50.5 50.5s-22.6 50.5-50.5 50.5H120.8c-27.9 0-50.5-22.6-50.5-50.5s22.6-50.5 50.5-50.5zM120.8 461.5h202.1c27.9 0 50.5 22.6 50.5 50.5s-22.6 50.5-50.5 50.5H120.8c-27.9 0-50.5-22.6-50.5-50.5-0.1-27.9 22.6-50.5 50.5-50.5zM120.8 284.7h202.1c27.9 0 50.5 22.6 50.5 50.5s-22.6 50.5-50.5 50.5H120.8c-27.9 0-50.5-22.6-50.5-50.5-0.1-27.9 22.6-50.5 50.5-50.5z" fill="#4585F5" />
-            <path d="M651.3 133.1h75.8V891h-75.8V133.1z" fill="#29CCB6" />
-            <path d="M853.1 133.1V891h-581V133.1h581m0-101.1h-581c-55.8 0-101 45.2-101 101v758c0 55.8 45.2 101 101 101h581c55.8 0 101-45.2 101-101V133.1c0.1-55.8-45.2-101.1-101-101.1z" fill="#4585F5" />
-          </svg>
+      <div class="login-intro-content">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+              <rect x="10" y="8" width="29" height="34" rx="7" fill="#DFD7C8" />
+              <path
+                d="M 17 37 V 44.5 L 20.5 42 L 24 44.5 V 37 Z"
+                fill="#F59E0B"
+                stroke="#1E1E1E"
+                stroke-width="2"
+                stroke-linejoin="round"
+              />
+              <rect
+                x="7.5"
+                y="5.5"
+                width="29"
+                height="34"
+                rx="7"
+                fill="#FFFDF9"
+                stroke="#1E1E1E"
+                stroke-width="2.2"
+              />
+              <path
+                d="M 14.5 5.5 H 14 C 10.41 5.5 7.5 8.41 7.5 12 V 33 C 7.5 36.59 10.41 39.5 14 39.5 H 14.5 V 5.5 Z"
+                fill="#FDE68A"
+                stroke="#1E1E1E"
+                stroke-width="2.2"
+                stroke-linejoin="round"
+              />
+              <circle
+                cx="25.5"
+                cy="22.5"
+                r="7.8"
+                fill="#F59E0B"
+                stroke="#1E1E1E"
+                stroke-width="2"
+              />
+              <path
+                d="M 25.5 17.5 L 26.8 21.2 L 30.5 22.5 L 26.8 23.8 L 25.5 27.5 L 24.2 23.8 L 20.5 22.5 L 24.2 21.2 Z"
+                fill="#FFFDF9"
+              />
+              <path
+                d="M 40 5 L 41.2 8.3 L 44.5 9.5 L 41.2 10.7 L 40 14 L 38.8 10.7 L 35.5 9.5 L 38.8 8.3 Z"
+                fill="#FDE68A"
+                stroke="#1E1E1E"
+                stroke-width="1.6"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1>CountDiary</h1>
+            <p>学生日常记账与复盘</p>
+          </div>
         </div>
-        <div class="brand-text">
-          <h1>CountDiary</h1>
-          <p>学生日常记账与复盘</p>
-        </div>
-      </div>
 
-      <span class="login-badge">AI 记账 · 月度复盘</span>
-      <h2>
-        把校园生活<br />
-        记成一笔<span class="login-highlight">明白账</span>
-      </h2>
-      <p class="login-lead">
-        食堂、奶茶、校园网、室友聚餐——每一笔都自动进入月度复盘，预算快超支时提前提醒你。
-      </p>
+        <span class="login-badge">AI 记账 · 月度复盘</span>
+        <h2>
+          把校园生活<br />
+          记成一笔<span class="login-highlight">明白账</span>
+        </h2>
+        <p class="login-lead">
+          从早八咖啡到夜宵拼单，随手说一句就能记账，月底生活费去向一目了然。
+        </p>
 
-      <div class="login-showcase" aria-hidden="true">
-        <!-- 卡片 A：AI 一句话记账演示 -->
-        <article class="showcase-card showcase-card-a">
-          <div class="showcase-bubble">“中午食堂吃顿好的花了 18.5 元”</div>
-          <div class="showcase-parsed">
-            <div class="showcase-tags">
-              <span class="showcase-tag showcase-tag-amber">餐饮美食</span>
-              <span class="showcase-tag showcase-tag-neutral">已计入本月预算</span>
+        <div class="login-journal-card" aria-hidden="true">
+          <!-- 顶栏 -->
+          <div class="journal-card-head">
+            <span class="journal-head-title">✨ AI 记账实时解析</span>
+            <span class="journal-head-time">今日 · 12:15</span>
+          </div>
+
+          <!-- 中部记账演示 -->
+          <div class="journal-card-body">
+            <div class="journal-user-row">
+              <span class="journal-user-bubble">中午食堂吃顿好的花了 18.5 元</span>
             </div>
-            <span class="showcase-amount">-¥18.50</span>
+            <div class="journal-parsed-row">
+              <div class="journal-parsed-left">
+                <span class="journal-cat-pill">🍜 餐饮美食</span>
+                <span class="journal-budget-tag">已计入预算</span>
+              </div>
+              <span class="journal-amount">-¥18.50</span>
+            </div>
           </div>
-        </article>
 
-        <!-- 卡片 B：预算预警与打卡 -->
-        <article class="showcase-card showcase-card-b">
-          <div class="showcase-progress-head">
-            <span class="showcase-progress-label">本月餐饮预算剩余 <strong>68%</strong></span>
-            <span class="showcase-streak">🔥 连续零消费打卡 3 天</span>
+          <!-- 底部预算与打卡概览 -->
+          <div class="journal-card-foot">
+            <div class="journal-budget-col">
+              <div class="journal-budget-label">
+                本月餐饮预算剩余 <strong>68%</strong>
+              </div>
+              <div class="journal-progress-track">
+                <div class="journal-progress-fill" style="width: 68%" />
+              </div>
+            </div>
+            <div class="journal-streak-badge">🔥 连续零消费打卡 3 天</div>
           </div>
-          <div class="showcase-progress-track">
-            <div class="showcase-progress-fill" style="width: 68%" />
-          </div>
-        </article>
+        </div>
       </div>
-
-      <p class="login-footnote">CountDiary · 专为校园生活打造的智能账本</p>
     </section>
 
     <section class="login-form-side">
