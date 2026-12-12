@@ -148,20 +148,38 @@ html[data-theme='dark'] .el-popper.is-dark .el-popper__arrow::before {
 
 html,
 body,
+#app,
+.app-layout,
+.app-main {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+html,
+body,
 #app {
   min-height: 100%;
   margin: 0;
 }
 
-html,
-body {
+/* 全局禁用并隐藏所有横向滑动条 */
+* {
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
 
-html::-webkit-scrollbar,
-body::-webkit-scrollbar {
+*::-webkit-scrollbar {
   display: none;
+  width: 0;
+  height: 0;
+}
+
+.el-scrollbar__bar.is-horizontal {
+  display: none !important;
+}
+
+.el-table__body-wrapper {
+  overflow-x: hidden !important;
 }
 
 /* 防止 Element Plus 弹窗锁滚动时在隐藏滚动条的页面上追加 padding-right/width 导致背景左右抖动 */
@@ -1895,12 +1913,11 @@ input:-webkit-autofill:focus {
 
 .records-table-scroll {
   width: 100%;
-  overflow-x: auto;
+  overflow-x: hidden;
 }
 
 .records-table {
   width: 100%;
-  min-width: 720px;
   --el-table-header-bg-color: var(--surface);
   --el-table-bg-color: var(--surface);
   --el-table-tr-bg-color: var(--surface);
@@ -2738,7 +2755,8 @@ input:-webkit-autofill:focus {
 
 .category-detail-list {
   flex: 1;
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
   padding: 0 22px 18px;
 }
 
@@ -2747,7 +2765,6 @@ input:-webkit-autofill:focus {
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) 56px 72px 72px;
   gap: 8px;
   align-items: center;
-  min-width: 430px;
 }
 
 .category-detail-labels {

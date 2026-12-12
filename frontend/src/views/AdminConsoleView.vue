@@ -1569,12 +1569,11 @@ onBeforeUnmount(() => {
 
 .table-scroll {
   width: 100%;
-  overflow-x: auto;
+  overflow-x: hidden;
 }
 
 .admin-table {
   width: 100%;
-  min-width: 1120px;
   --el-table-header-bg-color: var(--surface);
   --el-table-bg-color: var(--surface);
   --el-table-tr-bg-color: var(--surface);
