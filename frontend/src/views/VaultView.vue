@@ -127,23 +127,40 @@ onMounted(() => {
               </span>
               <span class="vault-goal-title">{{ goal.name }}</span>
             </div>
-            <el-tag v-if="goal.status === 2" type="info" size="small">已归档</el-tag>
+            <span v-if="goal.progressRate >= 100" class="vault-achieved-stamp">✓ 心愿已达成</span>
+            <el-tag v-else-if="goal.status === 2" type="info" size="small">已归档</el-tag>
           </div>
 
-          <div class="vault-goal-meta">
-            <span>目标 ¥{{ formatMoney(goal.targetAmount) }}</span>
-            <span>已攒 ¥{{ formatMoney(goal.balance) }}</span>
-            <span>还差 ¥{{ formatMoney(goal.remaining) }}</span>
-          </div>
+          <div class="vault-goal-body">
+            <div class="vault-goal-info">
+              <div class="vault-goal-meta">
+                <span>目标 ¥{{ formatMoney(goal.targetAmount) }}</span>
+                <span>已攒 ¥{{ formatMoney(goal.balance) }}</span>
+                <span>还差 ¥{{ formatMoney(goal.remaining) }}</span>
+              </div>
 
-          <div class="vault-goal-progress">
-            <el-progress
-              :percentage="Math.max(0, Math.min(100, goal.progressRate))"
-              :stroke-width="6"
-              :show-text="false"
-              :color="goal.color || 'var(--brand)'"
-            />
-            <span class="vault-goal-rate">{{ goal.progressRate.toFixed(2) }}%</span>
+              <div class="vault-goal-progress">
+                <el-progress
+                  :percentage="Math.max(0, Math.min(100, goal.progressRate))"
+                  :stroke-width="6"
+                  :show-text="false"
+                  :color="goal.progressRate >= 100 ? '#059669' : goal.color || 'var(--brand)'"
+                />
+                <span class="vault-goal-rate">{{ goal.progressRate.toFixed(2) }}%</span>
+              </div>
+            </div>
+
+            <!-- 存钱罐水位容器 -->
+            <div class="vault-jar" aria-hidden="true">
+              <div
+                class="vault-jar-water"
+                :style="{
+                  height: `${Math.max(6, Math.min(100, goal.progressRate))}%`,
+                  background: goal.progressRate >= 100 ? '#10b981' : goal.color || 'var(--brand)',
+                }"
+              />
+              <span class="vault-jar-pct">{{ Math.round(Math.min(100, goal.progressRate)) }}%</span>
+            </div>
           </div>
         </article>
 
@@ -380,6 +397,77 @@ onMounted(() => {
 .vault-goal.is-selected {
   border-color: var(--brand);
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.vault-achieved-stamp {
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1.5px dashed #059669;
+  background: #ecfdf5;
+  color: #059669;
+  font-size: 11px;
+  font-weight: 700;
+  transform: rotate(-3deg);
+  white-space: nowrap;
+}
+
+.vault-goal-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.vault-goal-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vault-jar {
+  position: relative;
+  width: 44px;
+  height: 56px;
+  flex-shrink: 0;
+  border-radius: 10px 10px 14px 14px;
+  border: 1.5px solid var(--line);
+  background: var(--surface-soft);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.vault-jar::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 9px;
+  right: 9px;
+  height: 4px;
+  border-radius: 0 0 4px 4px;
+  background: var(--line);
+  z-index: 2;
+}
+
+.vault-jar-water {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  opacity: 0.24;
+  transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vault-jar-pct {
+  position: relative;
+  z-index: 1;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
 }
 
 .vault-goal-add {

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { aiApi, analyticsApi, vaultApi } from '@/api'
-import type { MonthlyInsights, RecordItem } from '@/types'
+import { aiApi, analyticsApi, recordApi, templateApi, vaultApi } from '@/api'
+import type { MonthlyInsights, RecordItem, RecurringTemplate } from '@/types'
 import { useLedgerStore } from '@/stores/ledger'
 import { formatMoney, ALERT_LABELS } from '@/utils/format'
-import { monthLabel, monthRange } from '@/utils/date'
+import { currentMonth, monthLabel, monthRange } from '@/utils/date'
 import { greetingForHour } from '@/utils/greeting'
 import TrendChart from '@/components/TrendChart.vue'
 import CategoryDonut from '@/components/CategoryDonut.vue'
@@ -37,6 +37,8 @@ const insights = ref<MonthlyInsights | null>(null)
 const quickText = ref('')
 const quickLoading = ref(false)
 const lastQuickRecord = ref<RecordItem | null>(null)
+const dueTemplates = ref<RecurringTemplate[]>([])
+const triggeringTemplateId = ref<number | null>(null)
 
 const QUICK_EXAMPLES = [
   '中午二食堂麻辣烫花了 18.5 元',
@@ -98,10 +100,70 @@ async function submitQuickRecord(): Promise<void> {
   }
 }
 
+async function loadDueTemplates(): Promise<void> {
+  if (store.month !== currentMonth()) {
+    dueTemplates.value = []
+    return
+  }
+  try {
+    const list = await templateApi.list()
+    const todayDate = new Date().getDate()
+    dueTemplates.value = list
+      .filter((t) => t.lastGeneratedMonth !== store.month && t.billingDay <= todayDate + 3)
+      .sort((a, b) => a.billingDay - b.billingDay)
+  } catch {
+    dueTemplates.value = []
+  }
+}
+
+function dueBadgeText(billingDay: number): { label: string; tone: 'overdue' | 'today' | 'soon' } {
+  const diff = billingDay - new Date().getDate()
+  if (diff < 0) return { label: `已过扣款日 ${Math.abs(diff)} 天`, tone: 'overdue' }
+  if (diff === 0) return { label: '今日到期', tone: 'today' }
+  return { label: `${diff} 天后到期`, tone: 'soon' }
+}
+
+async function confirmDueTemplate(tpl: RecurringTemplate): Promise<void> {
+  if (triggeringTemplateId.value !== null) return
+  triggeringTemplateId.value = tpl.id
+  try {
+    const res = await templateApi.trigger(tpl.id)
+    dueTemplates.value = dueTemplates.value.filter((item) => item.id !== tpl.id)
+    const todayIso = new Date().toISOString().slice(0, 10)
+    let matched: RecordItem | undefined
+    try {
+      const page = await recordApi.list({ page: 1, size: 5 })
+      matched = page.list.find((r) => r.id === res.recordId) ?? page.list[0]
+    } catch {
+      matched = undefined
+    }
+    lastQuickRecord.value = matched ?? {
+      id: res.recordId,
+      categoryId: tpl.categoryId,
+      categoryName: tpl.categoryName,
+      categoryIcon: '',
+      categoryColor: tpl.categoryColor,
+      type: 1,
+      amount: tpl.amount,
+      recordDate: todayIso,
+      remark: tpl.remark ?? tpl.title,
+      source: 1,
+      createdAt: new Date().toISOString(),
+    }
+    ElMessage.success(`已入账：${tpl.title} -¥${formatMoney(tpl.amount)}`)
+    await Promise.all([store.refreshAll(), loadInsights()])
+  } catch {
+    // 错误提示由全局响应拦截器统一弹出
+  } finally {
+    triggeringTemplateId.value = null
+  }
+}
+
 watch(
   () => [store.month, store.overview?.expenseCount, store.overview?.totalExpense],
   () => {
     void loadInsights()
+    void loadDueTemplates()
   },
   { immediate: true },
 )
@@ -247,6 +309,41 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
         </div>
       </div>
     </header>
+
+    <!-- 到期固定支出便利贴提醒 -->
+    <section v-if="dueTemplates.length" class="due-sticky-row" aria-label="固定支出提醒">
+      <article
+        v-for="(tpl, idx) in dueTemplates"
+        :key="tpl.id"
+        class="due-sticky-card"
+        :class="`is-${dueBadgeText(tpl.billingDay).tone}`"
+        :style="{ '--tilt': `${idx % 2 === 0 ? -0.6 : 0.6}deg` }"
+      >
+        <div class="due-head">
+          <span class="due-pin">📌 固定支出提醒</span>
+          <span class="due-badge" :class="`is-${dueBadgeText(tpl.billingDay).tone}`">
+            {{ dueBadgeText(tpl.billingDay).label }}
+          </span>
+        </div>
+        <div class="due-body">
+          <strong class="due-title">{{ tpl.title }}</strong>
+          <span class="due-sub">
+            {{ tpl.categoryName }} · 每月 {{ tpl.billingDay }} 日
+          </span>
+        </div>
+        <div class="due-foot">
+          <span class="due-amount">-¥{{ formatMoney(tpl.amount) }}</span>
+          <button
+            type="button"
+            class="due-btn"
+            :disabled="triggeringTemplateId === tpl.id"
+            @click="confirmDueTemplate(tpl)"
+          >
+            {{ triggeringTemplateId === tpl.id ? '入账中...' : '确认入账' }}
+          </button>
+        </div>
+      </article>
+    </section>
 
     <!-- 一句话极速记账条 -->
     <section class="card quick-record-bar">
@@ -1097,5 +1194,128 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   .qrb-badge {
     display: none;
   }
+}
+
+.due-sticky-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.due-sticky-card {
+  position: relative;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fffdf4 0%, #fef9e7 100%);
+  border: 1px solid #f2e2b6;
+  box-shadow: 0 3px 10px rgba(180, 140, 40, 0.08);
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.due-sticky-card:hover {
+  transform: rotate(0deg) translateY(-2px);
+  box-shadow: 0 6px 16px rgba(180, 140, 40, 0.14);
+}
+
+.due-sticky-card.is-overdue {
+  background: linear-gradient(180deg, #fff9f8 0%, #fef0ee 100%);
+  border-color: #f6c9c2;
+}
+
+.due-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.due-pin {
+  font-size: 11px;
+  font-weight: 600;
+  color: #8c6210;
+}
+
+.due-sticky-card.is-overdue .due-pin {
+  color: #b43c2f;
+}
+
+.due-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fdecc8;
+  color: #8c5a08;
+}
+
+.due-badge.is-today {
+  background: #f59e0b;
+  color: #ffffff;
+}
+
+.due-badge.is-overdue {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.due-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.due-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.due-sub {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.due-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(180, 140, 40, 0.25);
+}
+
+.due-amount {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.due-btn {
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: 1px solid #18181b;
+  background: #18181b;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.due-btn:hover:not(:disabled) {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+.due-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 </style>
