@@ -178,6 +178,18 @@ CREATE TABLE `sys_ai_default_config` (
                                          PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='全站默认AI模型配置表';
 
+-- 10. 管理员定向用户通知表
+CREATE TABLE `sys_user_notice` (
+                                   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+                                   `user_id` BIGINT UNSIGNED NOT NULL COMMENT '接收用户ID',
+                                   `content` VARCHAR(500) NOT NULL COMMENT '通知正文',
+                                   `is_read` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否已读：0-未读，1-已读',
+                                   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '发送时间',
+                                   PRIMARY KEY (`id`),
+                                   KEY `idx_user_notice_unread` (`user_id`, `is_read`),
+                                   CONSTRAINT `fk_user_notice_user` FOREIGN KEY (`user_id`) REFERENCES `sys_user` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='管理员定向用户通知表';
+
 -- 初始化 13 项内置全覆盖分类
 INSERT INTO `biz_category` (`id`, `name`, `type`, `icon`, `color`, `sort_order`) VALUES
                                                                                      (1,  '餐饮美食', 1, 'Utensils',      '#FF6B6B', 1),

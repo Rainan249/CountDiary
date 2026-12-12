@@ -141,3 +141,13 @@ CREATE TABLE IF NOT EXISTS sys_ai_default_config (
     model_name TEXT    NOT NULL DEFAULT '',
     updated_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
+
+CREATE TABLE IF NOT EXISTS sys_user_notice (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER NOT NULL,
+    content    TEXT    NOT NULL,
+    is_read    INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    CONSTRAINT fk_user_notice_user FOREIGN KEY (user_id) REFERENCES sys_user (id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_user_notice_unread ON sys_user_notice (user_id, is_read);

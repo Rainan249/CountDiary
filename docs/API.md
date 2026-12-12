@@ -1047,3 +1047,19 @@
 - **鉴权**: 是（ADMIN）
 - **Request Body**: `{ "baseUrl": "...", "apiKey": "..." }`（`apiKey` 包含 `****` 且同源时复用已保存的系统默认密钥）
 - **Response `data`**: 模型 ID 升序字符串数组。
+
+### 10.12 管理员定向发送用户通知
+- **接口**: `POST /admin/users/{id}/notice`
+- **鉴权**: 是（ADMIN）
+- **Request Body**: `{ "content": "请尽快修改默认密码" }`（1-500 字符）
+- **Response `data`**: `null`
+
+### 10.13 获取当前用户未读管理员通知
+- **接口**: `GET /user/notices/unread`
+- **鉴权**: 是
+- **Response `data`**: `[{ "id": 1, "content": "...", "createdAt": "2026-12-12 22:00:00" }]`
+
+### 10.14 确认已读当前用户全部未读通知
+- **接口**: `POST /user/notices/ack`
+- **鉴权**: 是
+- **Response `data`**: `null`

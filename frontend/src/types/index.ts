@@ -8,6 +8,7 @@ export type {
   UserRole,
   UpdateProfilePayload,
   ChangePasswordPayload,
+  UserNotice,
 } from './auth'
 export type {
   AdminBudgetStatus,

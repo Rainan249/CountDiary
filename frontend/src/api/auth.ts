@@ -7,6 +7,7 @@ import type {
   UpdateProfilePayload,
   UserAchievements,
   UserInfo,
+  UserNotice,
 } from '@/types'
 import { request } from './request'
 
@@ -39,6 +40,14 @@ export function logout(): Promise<null> {
   return request<null>({ url: '/auth/logout', method: 'post' })
 }
 
+export function getUnreadNotices(): Promise<UserNotice[]> {
+  return request<UserNotice[]>({ url: '/user/notices/unread', method: 'get' })
+}
+
+export function ackNotices(): Promise<null> {
+  return request<null>({ url: '/user/notices/ack', method: 'post' })
+}
+
 export const authApi = {
   register,
   login,
@@ -47,5 +56,7 @@ export const authApi = {
   getAchievements,
   changePassword,
   updateProfile,
+  getUnreadNotices,
+  ackNotices,
 }
 

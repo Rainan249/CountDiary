@@ -40,6 +40,10 @@ function resetPassword(id: number): Promise<null> {
   return request<null>({ url: `/admin/users/${id}/reset-password`, method: 'post' })
 }
 
+function sendUserNotice(id: number, content: string): Promise<null> {
+  return request<null>({ url: `/admin/users/${id}/notice`, method: 'post', data: { content } })
+}
+
 function getDefaultAiConfig(): Promise<AdminDefaultAiConfig> {
   return request<AdminDefaultAiConfig>({ url: '/admin/ai-default', method: 'get' })
 }
@@ -60,6 +64,7 @@ export const adminApi = {
   deleteUser,
   updateStatus,
   resetPassword,
+  sendUserNotice,
   getDefaultAiConfig,
   saveDefaultAiConfig,
   fetchDefaultAiModels,

@@ -4,12 +4,15 @@ import com.rainan.ledger.common.Result;
 import com.rainan.ledger.dto.UpdatePasswordRequest;
 import com.rainan.ledger.dto.UpdateProfileRequest;
 import com.rainan.ledger.service.AchievementService;
+import com.rainan.ledger.service.UserNoticeService;
 import com.rainan.ledger.service.UserService;
 import com.rainan.ledger.vo.UserAchievementVO;
+import com.rainan.ledger.vo.UserNoticeVO;
 import com.rainan.ledger.vo.UserVO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,6 +25,7 @@ public class UserController {
 
     private final UserService userService;
     private final AchievementService achievementService;
+    private final UserNoticeService userNoticeService;
 
     @GetMapping("/me")
     public Result<UserVO> me() {
@@ -42,5 +46,16 @@ public class UserController {
     @PutMapping("/profile")
     public Result<UserVO> updateProfile(@Valid @RequestBody UpdateProfileRequest request) {
         return Result.success(userService.updateProfile(request));
+    }
+
+    @GetMapping("/notices/unread")
+    public Result<java.util.List<UserNoticeVO>> unreadNotices() {
+        return Result.success(userNoticeService.listUnreadNotices());
+    }
+
+    @PostMapping("/notices/ack")
+    public Result<Void> ackNotices() {
+        userNoticeService.ackUnreadNotices();
+        return Result.success();
     }
 }

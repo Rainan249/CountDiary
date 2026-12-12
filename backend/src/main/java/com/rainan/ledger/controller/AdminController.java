@@ -4,12 +4,14 @@ import com.rainan.ledger.common.RequireAdmin;
 import com.rainan.ledger.common.Result;
 import com.rainan.ledger.dto.AdminDefaultAiConfigSaveRequest;
 import com.rainan.ledger.dto.AdminUserCreateRequest;
+import com.rainan.ledger.dto.AdminUserNoticeRequest;
 import com.rainan.ledger.dto.AdminUserQueryRequest;
 import com.rainan.ledger.dto.AdminUserStatusRequest;
 import com.rainan.ledger.dto.AdminUserUpdateRequest;
 import com.rainan.ledger.dto.ModelListRequest;
 import com.rainan.ledger.service.AdminService;
 import com.rainan.ledger.service.AiConfigService;
+import com.rainan.ledger.service.UserNoticeService;
 import com.rainan.ledger.vo.AdminDefaultAiConfigVO;
 import com.rainan.ledger.vo.AdminOverviewVO;
 import com.rainan.ledger.vo.AdminUserVO;
@@ -37,6 +39,7 @@ public class AdminController {
 
     private final AdminService adminService;
     private final AiConfigService aiConfigService;
+    private final UserNoticeService userNoticeService;
 
     @GetMapping("/overview")
     public Result<AdminOverviewVO> overview() {
@@ -74,6 +77,12 @@ public class AdminController {
     @PostMapping("/users/{id}/reset-password")
     public Result<Void> resetPassword(@PathVariable Long id) {
         adminService.resetPassword(id);
+        return Result.success();
+    }
+
+    @PostMapping("/users/{id}/notice")
+    public Result<Void> sendNotice(@PathVariable Long id, @Valid @RequestBody AdminUserNoticeRequest request) {
+        userNoticeService.sendNotice(id, request.getContent());
         return Result.success();
     }
 

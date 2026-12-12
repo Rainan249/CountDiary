@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import type { AiConfig } from '@/types'
+import type { AiConfig, UserNotice } from '@/types'
 import { authApi, getAiConfig, logout as logoutApi } from '@/api'
 import { useLedgerStore } from '@/stores/ledger'
 import { getRole, setRole } from '@/utils/token'
@@ -31,6 +31,30 @@ const settingsOpen = ref(false)
 const adminSettingsOpen = ref(false)
 const refreshing = ref(false)
 const isCompact = ref(false)
+const unreadNotices = ref<UserNotice[]>([])
+const noticePopupOpen = ref(false)
+
+async function loadUnreadNotices(): Promise<void> {
+  try {
+    const list = await authApi.getUnreadNotices()
+    if (list.length > 0) {
+      unreadNotices.value = list
+      noticePopupOpen.value = true
+    }
+  } catch {
+    // 忽略通知拉取失败，避免阻塞主界面加载
+  }
+}
+
+async function confirmNotices(): Promise<void> {
+  noticePopupOpen.value = false
+  try {
+    await authApi.ackNotices()
+    unreadNotices.value = []
+  } catch {
+    // 忽略确认异常
+  }
+}
 
 let compactQuery: MediaQueryList | null = null
 
@@ -51,6 +75,7 @@ watch(aiOpen, (open) => {
 })
 
 async function bootstrapShell(): Promise<void> {
+  void loadUnreadNotices()
   if (getRole() === 1 || route.name === 'admin') {
     try {
       const user = await authApi.getMe()
@@ -755,6 +780,34 @@ function openAiConfig(): void {
       :using-default="Boolean(aiConfig?.usingDefault)"
       @open-config="openAiConfig"
     />
+
+    <el-dialog
+      v-model="noticePopupOpen"
+      width="min(410px, 92vw)"
+      :show-close="false"
+      :close-on-click-modal="false"
+      :close-on-press-escape="false"
+      align-center
+      class="user-notice-dialog"
+    >
+      <div class="und-body">
+        <div class="und-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+          </svg>
+        </div>
+        <h3 class="und-title">管理员通知</h3>
+        <div class="und-list">
+          <p v-for="notice in unreadNotices" :key="notice.id" class="und-item">
+            {{ notice.content }}
+          </p>
+        </div>
+        <button type="button" class="und-btn" @click="confirmNotices">
+          我知道了
+        </button>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -850,5 +903,92 @@ function openAiConfig(): void {
   .streak-chip {
     display: none;
   }
+}
+
+:deep(.user-notice-dialog) {
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.12);
+  overflow: hidden;
+}
+
+:deep(.user-notice-dialog .el-dialog__header) {
+  display: none;
+}
+
+:deep(.user-notice-dialog .el-dialog__body) {
+  padding: 26px 24px 22px;
+}
+
+.und-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.und-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.und-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.und-title {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.und-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.und-item {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #334155;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.und-btn {
+  width: 100%;
+  height: 40px;
+  border-radius: 10px;
+  background: #18181b;
+  border: 1px solid #18181b;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  transition: background-color 0.16s ease;
+}
+
+.und-btn:hover {
+  background: #27272a;
 }
 </style>

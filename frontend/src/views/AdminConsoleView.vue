@@ -410,6 +410,40 @@ watch(
 
 watch(() => adminPrefs.autoRefreshSeconds, applyAutoRefresh)
 
+const noticeDialogOpen = ref(false)
+const noticeTargetUserId = ref<number | null>(null)
+const noticeContent = ref('')
+const noticeSending = ref(false)
+const noticeInputRef = ref<{ focus?: () => void }>()
+
+function openNoticeDialog(row: AdminUser): void {
+  noticeTargetUserId.value = row.id
+  noticeContent.value = ''
+  noticeDialogOpen.value = true
+  void nextTick(() => {
+    noticeInputRef.value?.focus?.()
+  })
+}
+
+async function submitNotice(): Promise<void> {
+  if (!noticeTargetUserId.value) return
+  const text = noticeContent.value.trim()
+  if (!text) {
+    ElMessage.warning('请输入通知内容')
+    return
+  }
+  noticeSending.value = true
+  try {
+    await adminApi.sendUserNotice(noticeTargetUserId.value, text)
+    ElMessage.success('通知已发送，用户下次登录将收到弹窗提醒')
+    noticeDialogOpen.value = false
+  } catch {
+    // 错误提示由全局响应拦截器统一弹出
+  } finally {
+    noticeSending.value = false
+  }
+}
+
 onMounted(() => {
   applyAutoRefresh()
   void refreshAll()
@@ -732,7 +766,7 @@ onBeforeUnmount(() => {
           :data="users"
           row-key="id"
           class="admin-table"
-          :row-class-name="({ row }: { row: AdminUser }) => (row.defaultPassword ? 'is-default-pwd-row' : '')"
+          :row-class-name="({ row }: { row: unknown }) => ((row as AdminUser).defaultPassword ? 'is-default-pwd-row' : '')"
           :header-cell-style="{ background: 'transparent' }"
         >
           <el-table-column label="用户信息" min-width="184">
@@ -741,7 +775,14 @@ onBeforeUnmount(() => {
                 <span class="user-avatar" :class="{ 'is-default-pwd': row.defaultPassword }">{{ initial(row.nickname) }}</span>
                 <span class="user-copy">
                   <span class="user-name" :class="{ 'is-default-pwd': row.defaultPassword }">
-                    {{ row.nickname }}
+                    <button
+                      type="button"
+                      class="user-name-btn"
+                      :class="{ 'is-default-pwd': row.defaultPassword }"
+                      @click="openNoticeDialog(row as AdminUser)"
+                    >
+                      {{ row.nickname }}
+                    </button>
                     <span class="role-badge" :class="{ 'is-admin': row.role === 1 }">
                       {{ row.role === 1 ? '管理员' : '学生' }}
                     </span>
@@ -904,6 +945,39 @@ onBeforeUnmount(() => {
     </el-dialog>
 
     <AdminDefaultAiDialog v-model="defaultAiOpen" @saved="loadDefaultAiStatus" />
+
+    <el-dialog
+      v-model="noticeDialogOpen"
+      width="min(380px, 92vw)"
+      :show-close="false"
+      align-center
+      class="minimal-notice-dialog"
+    >
+      <div class="mnd-body">
+        <el-input
+          ref="noticeInputRef"
+          v-model="noticeContent"
+          type="textarea"
+          :rows="4"
+          :maxlength="500"
+          resize="none"
+          placeholder="输入通知内容..."
+        />
+        <div class="mnd-actions">
+          <button type="button" class="mnd-btn mnd-btn-cancel" @click="noticeDialogOpen = false">
+            取消
+          </button>
+          <button
+            type="button"
+            class="mnd-btn mnd-btn-send"
+            :disabled="noticeSending"
+            @click="submitNotice"
+          >
+            {{ noticeSending ? '发送中...' : '发送' }}
+          </button>
+        </div>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -1615,6 +1689,91 @@ onBeforeUnmount(() => {
 .user-name.is-default-pwd,
 .user-account.is-default-pwd {
   color: #dc2626;
+}
+
+.user-name-btn {
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: color 0.15s ease;
+}
+
+.user-name-btn:hover {
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.user-name-btn.is-default-pwd:hover {
+  color: #b91c1c;
+}
+
+:deep(.minimal-notice-dialog) {
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.12);
+  overflow: hidden;
+}
+
+:deep(.minimal-notice-dialog .el-dialog__header) {
+  display: none;
+}
+
+:deep(.minimal-notice-dialog .el-dialog__body) {
+  padding: 18px;
+}
+
+.mnd-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mnd-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.mnd-btn {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.mnd-btn-cancel {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+}
+
+.mnd-btn-cancel:hover {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.mnd-btn-send {
+  background: #18181b;
+  border: 1px solid #18181b;
+  color: #ffffff;
+}
+
+.mnd-btn-send:hover:not(:disabled) {
+  background: #27272a;
+}
+
+.mnd-btn-send:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .admin-table :deep(.el-table__body tr.is-default-pwd-row > td.el-table__cell) {

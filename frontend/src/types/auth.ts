@@ -49,6 +49,12 @@ export interface UpdateProfilePayload {
   nickname: string
 }
 
+export interface UserNotice {
+  id: number
+  content: string
+  createdAt: string
+}
+
 /** 修改密码入参 */
 export interface ChangePasswordPayload {
   oldPassword: string
