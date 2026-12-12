@@ -33,6 +33,8 @@ const refreshing = ref(false)
 const isCompact = ref(false)
 const unreadNotices = ref<UserNotice[]>([])
 const noticePopupOpen = ref(false)
+const allNotices = ref<UserNotice[]>([])
+const loadingAllNotices = ref(false)
 
 async function loadUnreadNotices(): Promise<void> {
   try {
@@ -43,6 +45,27 @@ async function loadUnreadNotices(): Promise<void> {
     }
   } catch {
     // 忽略通知拉取失败，避免阻塞主界面加载
+  }
+}
+
+async function loadAllNotices(): Promise<void> {
+  loadingAllNotices.value = true
+  try {
+    allNotices.value = await authApi.getAllNotices()
+  } catch {
+    // 忽略加载异常
+  } finally {
+    loadingAllNotices.value = false
+  }
+}
+
+async function removeNotice(id: number): Promise<void> {
+  try {
+    await authApi.deleteNotice(id)
+    allNotices.value = allNotices.value.filter((item) => item.id !== id)
+    unreadNotices.value = unreadNotices.value.filter((item) => item.id !== id)
+  } catch {
+    // 错误提示由全局响应拦截器统一弹出
   }
 }
 
@@ -594,6 +617,65 @@ function openAiConfig(): void {
                 <span>连续 {{ streakDays }} 天</span>
               </button>
             </el-tooltip>
+            <el-popover
+              placement="bottom-end"
+              :width="330"
+              trigger="click"
+              :teleported="false"
+              popper-class="notice-history-popper"
+              @show="loadAllNotices"
+            >
+              <template #reference>
+                <button
+                  type="button"
+                  class="theme-toggle-btn notice-bell-btn"
+                  aria-label="历史通知"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                  </svg>
+                  <span v-if="unreadNotices.length > 0" class="notice-bell-dot" />
+                </button>
+              </template>
+
+              <div class="nh-panel">
+                <div class="nh-head">
+                  <strong>历史通知</strong>
+                  <span v-if="allNotices.length > 0" class="nh-count">{{ allNotices.length }} 条</span>
+                </div>
+                <div v-loading="loadingAllNotices" class="nh-body">
+                  <p v-if="!loadingAllNotices && allNotices.length === 0" class="nh-empty">
+                    暂无历史通知
+                  </p>
+                  <ul v-else class="nh-list">
+                    <li v-for="item in allNotices" :key="item.id" class="nh-item">
+                      <div class="nh-copy">
+                        <p class="nh-text">{{ item.content }}</p>
+                        <span class="nh-time">{{ item.createdAt }}</span>
+                      </div>
+                      <button
+                        type="button"
+                        class="nh-del"
+                        aria-label="删除通知"
+                        @click="removeNotice(item.id)"
+                      >
+                        ×
+                      </button>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </el-popover>
+
             <el-tooltip
               :content="isDark ? '切换至浅色模式' : '切换至深色模式'"
               placement="bottom"
@@ -990,5 +1072,121 @@ function openAiConfig(): void {
 
 .und-btn:hover {
   background: #27272a;
+}
+
+.notice-bell-btn {
+  position: relative;
+}
+
+.notice-bell-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #dc2626;
+}
+
+.nh-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nh-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.nh-head strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.nh-count {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.nh-body {
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.nh-empty {
+  margin: 0;
+  padding: 20px 0;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.nh-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nh-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line-soft);
+}
+
+.nh-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.nh-text {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.nh-time {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted-soft);
+}
+
+.nh-del {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #dc2626;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.nh-del:hover {
+  background: #fef2f2;
+  color: #b91c1c;
 }
 </style>

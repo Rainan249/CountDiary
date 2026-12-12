@@ -164,6 +164,12 @@ body::-webkit-scrollbar {
   display: none;
 }
 
+/* 防止 Element Plus 弹窗锁滚动时在隐藏滚动条的页面上追加 padding-right/width 导致背景左右抖动 */
+body.el-popup-parent--hidden {
+  width: 100% !important;
+  padding-right: 0 !important;
+}
+
 body {
   background: var(--canvas);
   color: var(--ink);

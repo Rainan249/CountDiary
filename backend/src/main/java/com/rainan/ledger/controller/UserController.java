@@ -11,7 +11,9 @@ import com.rainan.ledger.vo.UserNoticeVO;
 import com.rainan.ledger.vo.UserVO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -48,6 +50,11 @@ public class UserController {
         return Result.success(userService.updateProfile(request));
     }
 
+    @GetMapping("/notices")
+    public Result<java.util.List<UserNoticeVO>> allNotices() {
+        return Result.success(userNoticeService.listAllNotices());
+    }
+
     @GetMapping("/notices/unread")
     public Result<java.util.List<UserNoticeVO>> unreadNotices() {
         return Result.success(userNoticeService.listUnreadNotices());
@@ -56,6 +63,12 @@ public class UserController {
     @PostMapping("/notices/ack")
     public Result<Void> ackNotices() {
         userNoticeService.ackUnreadNotices();
+        return Result.success();
+    }
+
+    @DeleteMapping("/notices/{id}")
+    public Result<Void> deleteNotice(@PathVariable Long id) {
+        userNoticeService.deleteNotice(id);
         return Result.success();
     }
 }

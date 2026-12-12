@@ -52,6 +52,7 @@ export interface UpdateProfilePayload {
 export interface UserNotice {
   id: number
   content: string
+  isRead?: 0 | 1
   createdAt: string
 }
 

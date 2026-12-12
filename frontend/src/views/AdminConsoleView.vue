@@ -948,7 +948,7 @@ onBeforeUnmount(() => {
 
     <el-dialog
       v-model="noticeDialogOpen"
-      width="min(380px, 92vw)"
+      width="min(400px, 92vw)"
       :show-close="false"
       align-center
       class="minimal-notice-dialog"
@@ -962,19 +962,24 @@ onBeforeUnmount(() => {
           :maxlength="500"
           resize="none"
           placeholder="输入通知内容..."
+          @keydown.ctrl.enter="submitNotice"
+          @keydown.meta.enter="submitNotice"
         />
-        <div class="mnd-actions">
-          <button type="button" class="mnd-btn mnd-btn-cancel" @click="noticeDialogOpen = false">
-            取消
-          </button>
-          <button
-            type="button"
-            class="mnd-btn mnd-btn-send"
-            :disabled="noticeSending"
-            @click="submitNotice"
-          >
-            {{ noticeSending ? '发送中...' : '发送' }}
-          </button>
+        <div class="mnd-foot">
+          <span class="mnd-count">{{ noticeContent.length }} / 500</span>
+          <div class="mnd-actions">
+            <button type="button" class="mnd-btn mnd-btn-cancel" @click="noticeDialogOpen = false">
+              取消
+            </button>
+            <button
+              type="button"
+              class="mnd-btn mnd-btn-send"
+              :disabled="noticeSending"
+              @click="submitNotice"
+            >
+              {{ noticeSending ? '发送中...' : '发送' }}
+            </button>
+          </div>
         </div>
       </div>
     </el-dialog>
@@ -1713,8 +1718,9 @@ onBeforeUnmount(() => {
 }
 
 :deep(.minimal-notice-dialog) {
-  border-radius: 14px;
+  border-radius: 16px;
   border: 1px solid #e2e8f0;
+  background: #ffffff;
   box-shadow: 0 20px 44px rgba(15, 23, 42, 0.12);
   overflow: hidden;
 }
@@ -1724,13 +1730,52 @@ onBeforeUnmount(() => {
 }
 
 :deep(.minimal-notice-dialog .el-dialog__body) {
-  padding: 18px;
+  padding: 20px;
 }
 
 .mnd-body {
   display: flex;
   flex-direction: column;
+  gap: 14px;
+}
+
+.mnd-body :deep(.el-textarea__inner) {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background-color: #f8fafc;
+  box-shadow: 0 0 0 1px #e2e8f0 inset;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #0f172a;
+  transition: background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.mnd-body :deep(.el-textarea__inner::placeholder) {
+  color: #94a3b8;
+}
+
+.mnd-body :deep(.el-textarea__inner:hover) {
+  box-shadow: 0 0 0 1px #cbd5e1 inset;
+}
+
+.mnd-body :deep(.el-textarea__inner:focus) {
+  background-color: #ffffff;
+  box-shadow:
+    0 0 0 1px #2563eb inset,
+    0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.mnd-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px;
+}
+
+.mnd-count {
+  font-size: 12px;
+  color: #94a3b8;
+  font-variant-numeric: tabular-nums;
 }
 
 .mnd-actions {
@@ -1740,14 +1785,18 @@ onBeforeUnmount(() => {
 }
 
 .mnd-btn {
-  height: 34px;
+  height: 36px;
   padding: 0 16px;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   outline: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+
+.mnd-btn:active {
+  transform: scale(0.985);
 }
 
 .mnd-btn-cancel {
@@ -1758,6 +1807,7 @@ onBeforeUnmount(() => {
 
 .mnd-btn-cancel:hover {
   background: #f8fafc;
+  border-color: #cbd5e1;
   color: #0f172a;
 }
 
@@ -1769,6 +1819,7 @@ onBeforeUnmount(() => {
 
 .mnd-btn-send:hover:not(:disabled) {
   background: #27272a;
+  border-color: #27272a;
 }
 
 .mnd-btn-send:disabled {

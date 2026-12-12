@@ -48,7 +48,17 @@ public class UserNoticeService {
                 .eq(SysUserNotice::getIsRead, 0)
                 .orderByAsc(SysUserNotice::getId));
         return list.stream()
-                .map(n -> new UserNoticeVO(n.getId(), n.getContent(), n.getCreatedAt()))
+                .map(n -> new UserNoticeVO(n.getId(), n.getContent(), n.getIsRead(), n.getCreatedAt()))
+                .toList();
+    }
+
+    public List<UserNoticeVO> listAllNotices() {
+        Long userId = UserContext.requireCurrentUserId();
+        List<SysUserNotice> list = noticeMapper.selectList(Wrappers.<SysUserNotice>lambdaQuery()
+                .eq(SysUserNotice::getUserId, userId)
+                .orderByDesc(SysUserNotice::getId));
+        return list.stream()
+                .map(n -> new UserNoticeVO(n.getId(), n.getContent(), n.getIsRead(), n.getCreatedAt()))
                 .toList();
     }
 
@@ -59,5 +69,13 @@ public class UserNoticeService {
                 .eq(SysUserNotice::getUserId, userId)
                 .eq(SysUserNotice::getIsRead, 0)
                 .set(SysUserNotice::getIsRead, 1));
+    }
+
+    @Transactional
+    public void deleteNotice(Long noticeId) {
+        Long userId = UserContext.requireCurrentUserId();
+        noticeMapper.delete(Wrappers.<SysUserNotice>lambdaQuery()
+                .eq(SysUserNotice::getId, noticeId)
+                .eq(SysUserNotice::getUserId, userId));
     }
 }

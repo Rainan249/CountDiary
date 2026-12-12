@@ -11,5 +11,6 @@ public class UserNoticeVO {
 
     private Long id;
     private String content;
+    private Integer isRead;
     private LocalDateTime createdAt;
 }

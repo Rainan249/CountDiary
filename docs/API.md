@@ -1063,3 +1063,13 @@
 - **接口**: `POST /user/notices/ack`
 - **鉴权**: 是
 - **Response `data`**: `null`
+
+### 10.15 获取当前用户历史通知列表
+- **接口**: `GET /user/notices`
+- **鉴权**: 是
+- **Response `data`**: `[{ "id": 1, "content": "...", "isRead": 1, "createdAt": "2026-12-12 22:00:00" }]`
+
+### 10.16 删除当前用户的单条历史通知
+- **接口**: `DELETE /user/notices/{id}`
+- **鉴权**: 是
+- **Response `data`**: `null`

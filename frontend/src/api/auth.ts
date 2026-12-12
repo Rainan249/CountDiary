@@ -40,12 +40,20 @@ export function logout(): Promise<null> {
   return request<null>({ url: '/auth/logout', method: 'post' })
 }
 
+export function getAllNotices(): Promise<UserNotice[]> {
+  return request<UserNotice[]>({ url: '/user/notices', method: 'get' })
+}
+
 export function getUnreadNotices(): Promise<UserNotice[]> {
   return request<UserNotice[]>({ url: '/user/notices/unread', method: 'get' })
 }
 
 export function ackNotices(): Promise<null> {
   return request<null>({ url: '/user/notices/ack', method: 'post' })
+}
+
+export function deleteNotice(id: number): Promise<null> {
+  return request<null>({ url: `/user/notices/${id}`, method: 'delete' })
 }
 
 export const authApi = {
@@ -56,7 +64,9 @@ export const authApi = {
   getAchievements,
   changePassword,
   updateProfile,
+  getAllNotices,
   getUnreadNotices,
   ackNotices,
+  deleteNotice,
 }
 
