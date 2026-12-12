@@ -7,7 +7,7 @@ export type VaultDepositTag = '兼职奖学金' | '月末结余转入' | '红包
 /** 取出来源标签 */
 export type VaultWithdrawTag = '心愿支取'
 
-export type VaultSourceTag = VaultDepositTag | VaultWithdrawTag
+export type VaultSourceTag = VaultDepositTag | VaultWithdrawTag | (string & {})
 
 /** 目标状态：1-进行中，2-已归档 */
 export type VaultGoalStatus = 1 | 2

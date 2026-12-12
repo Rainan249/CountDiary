@@ -9,6 +9,7 @@ import VaultDialog from '@/components/VaultDialog.vue'
 
 const store = useLedgerStore()
 const manageOpen = ref(false)
+const vaultDialogRef = ref<InstanceType<typeof VaultDialog>>()
 const dialogGoalId = ref<number | undefined>(undefined)
 const dialogRecordType = ref<VaultRecordType>(1)
 const selectedGoalId = ref<number | null>(null)
@@ -62,6 +63,16 @@ function openManage(goalId?: number, type: VaultRecordType = 1): void {
 function focusGoalRecords(goalId: number): void {
   selectedGoalId.value = goalId
   recordsSection.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+function handleGoalCommand(command: string, goal: VaultGoal): void {
+  if (command === 'records') {
+    focusGoalRecords(goal.id)
+  } else if (command === 'edit') {
+    vaultDialogRef.value?.openEditGoal(goal)
+  } else if (command === 'delete') {
+    void removeGoal(goal)
+  }
 }
 
 async function removeGoal(goal: VaultGoal): Promise<void> {
@@ -128,6 +139,12 @@ onMounted(() => {
         </div>
         <p class="vault-kpi-value">¥{{ formatMoney(totalBalance) }}</p>
         <p class="vault-kpi-sub">共 {{ records.length }} 笔存取记录</p>
+        <span class="vault-kpi-watermark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5" />
+            <circle cx="16.5" cy="13" r="1" fill="currentColor" />
+          </svg>
+        </span>
       </article>
       <article class="card vault-kpi">
         <div class="vault-kpi-top">
@@ -135,6 +152,11 @@ onMounted(() => {
         </div>
         <p class="vault-kpi-value">¥{{ formatMoney(goalAmount) }}</p>
         <p class="vault-kpi-sub">还差 ¥{{ formatMoney(totalRemaining) }} 达成全部目标</p>
+        <span class="vault-kpi-watermark is-sand" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l2.2 5.4L20 10.6l-4.2 3.8 1.2 5.6L12 17l-5 3 1.2-5.6L4 10.6l5.8-2.2L12 3z" />
+          </svg>
+        </span>
       </article>
     </section>
 
@@ -179,15 +201,39 @@ onMounted(() => {
               </span>
               <span class="vault-goal-title">{{ goal.name }}</span>
             </div>
-            <span v-if="goal.progressRate >= 100" class="vault-achieved-stamp">✓ 心愿已达成</span>
-            <el-tag v-else-if="goal.status === 2" type="info" size="small">已归档</el-tag>
+            <div class="vault-goal-head-right" @click.stop>
+              <span v-if="goal.progressRate >= 100" class="vault-achieved-stamp">✓ 心愿已达成</span>
+              <el-tag v-else-if="goal.status === 2" type="info" size="small">已归档</el-tag>
+              <el-dropdown trigger="click" @command="(cmd: string) => handleGoalCommand(cmd, goal)">
+                <button type="button" class="vault-more-btn" aria-label="更多操作">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                    <circle cx="5" cy="12" r="1.8" />
+                    <circle cx="12" cy="12" r="1.8" />
+                    <circle cx="19" cy="12" r="1.8" />
+                  </svg>
+                </button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item command="records">查找流水</el-dropdown-item>
+                    <el-dropdown-item command="edit">编辑</el-dropdown-item>
+                    <el-dropdown-item command="delete" divided style="color: #dc2626; font-weight: 600">
+                      删除
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </div>
           </div>
 
           <div class="vault-goal-body">
             <div class="vault-goal-info">
+              <div class="vault-goal-balance-row">
+                <span class="vault-goal-balance-label">已攒</span>
+                <strong class="vault-goal-balance">¥{{ formatMoney(goal.balance) }}</strong>
+              </div>
               <div class="vault-goal-meta">
                 <span>目标 ¥{{ formatMoney(goal.targetAmount) }}</span>
-                <span>已攒 ¥{{ formatMoney(goal.balance) }}</span>
+                <span class="vgm-dot" aria-hidden="true">·</span>
                 <span>还差 ¥{{ formatMoney(goal.remaining) }}</span>
               </div>
 
@@ -215,31 +261,30 @@ onMounted(() => {
             </div>
           </div>
 
-          <div v-if="selectedGoalId === goal.id" class="vault-goal-actions" @click.stop>
-            <button
-              type="button"
-              class="vga-btn is-primary"
-              :disabled="goal.status === 2"
-              @click="openManage(goal.id, 1)"
-            >
-              + 存入
-            </button>
-            <button type="button" class="vga-btn" @click="openManage(goal.id, 2)">
-              - 取出
-            </button>
-            <button type="button" class="vga-btn" @click="focusGoalRecords(goal.id)">
-              查找流水
-            </button>
-            <button type="button" class="vga-btn is-danger" @click="removeGoal(goal)">
-              删除
-            </button>
+          <div class="vault-goal-foot">
+            <span class="vault-goal-foot-hint">
+              {{ goal.recordCount }} 笔存取 · 点击筛选流水
+            </span>
+            <div class="vault-goal-actions" @click.stop>
+              <button
+                type="button"
+                class="vga-btn is-primary"
+                :disabled="goal.status === 2"
+                @click="openManage(goal.id, 1)"
+              >
+                + 存入
+              </button>
+              <button type="button" class="vga-btn" @click="openManage(goal.id, 2)">
+                - 取出
+              </button>
+            </div>
           </div>
         </article>
 
-        <button type="button" class="vault-goal-add" @click="openManage()">
+        <button type="button" class="vault-goal-add" @click="vaultDialogRef?.openCreateGoal()">
           <span class="vault-goal-add-plus">+</span>
-          <strong>新建 / 管理心愿目标</strong>
-          <span>添加心愿目标或记一笔存取</span>
+          <strong>新建心愿目标</strong>
+          <span>添加一个新的攒钱心愿</span>
         </button>
       </div>
     </section>
@@ -340,6 +385,7 @@ onMounted(() => {
     </section>
 
     <VaultDialog
+      ref="vaultDialogRef"
       v-model="manageOpen"
       :initial-goal-id="dialogGoalId"
       :initial-type="dialogRecordType"
@@ -393,8 +439,31 @@ onMounted(() => {
 }
 
 .vault-kpi {
+  position: relative;
   padding: 18px 20px;
   min-width: 0;
+  overflow: hidden;
+}
+
+.vault-kpi-watermark {
+  position: absolute;
+  right: 18px;
+  bottom: 16px;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--brand-soft);
+  color: var(--brand);
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.vault-kpi-watermark.is-sand {
+  background: #fef3c7;
+  color: #d97706;
 }
 
 .vault-kpi.is-hero {
@@ -523,12 +592,13 @@ onMounted(() => {
 
 .vault-jar {
   position: relative;
-  width: 44px;
-  height: 56px;
+  width: 46px;
+  height: 60px;
   flex-shrink: 0;
-  border-radius: 10px 10px 14px 14px;
+  border-radius: 10px 10px 15px 15px;
   border: 1.5px solid var(--line);
-  background: var(--surface-soft);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9) 0%, var(--surface-soft) 100%);
+  box-shadow: inset 0 1px 4px rgba(15, 23, 42, 0.06);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -541,10 +611,23 @@ onMounted(() => {
   top: -1px;
   left: 9px;
   right: 9px;
-  height: 4px;
+  height: 5px;
   border-radius: 0 0 4px 4px;
   background: var(--line);
+  z-index: 3;
+}
+
+.vault-jar::after {
+  content: '';
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 6px;
+  width: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
   z-index: 2;
+  pointer-events: none;
 }
 
 .vault-jar-water {
@@ -552,7 +635,8 @@ onMounted(() => {
   left: 0;
   right: 0;
   bottom: 0;
-  opacity: 0.24;
+  opacity: 0.3;
+  border-top: 2px solid rgba(255, 255, 255, 0.75);
   transition: height 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -578,12 +662,14 @@ onMounted(() => {
   text-align: center;
   gap: 6px;
   cursor: pointer;
-  transition: border-color 0.16s ease, background-color 0.16s ease;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
 }
 
 .vault-goal-add:hover {
   border-color: var(--brand);
   background: var(--brand-soft);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.08);
 }
 
 .vault-goal-add-plus {
@@ -670,13 +756,39 @@ onMounted(() => {
   white-space: nowrap;
 }
 
+.vault-goal-balance-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.vault-goal-balance-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.vault-goal-balance {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
 .vault-goal-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 14px;
-  font-size: 12.5px;
+  align-items: center;
+  gap: 4px 6px;
+  font-size: 12px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+.vgm-dot {
+  opacity: 0.5;
 }
 
 .vault-goal-progress {
@@ -797,22 +909,99 @@ onMounted(() => {
   font-variant-numeric: tabular-nums;
 }
 
-.vault-goal-actions {
+.vault-goal-head-right {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 6px;
+  flex-shrink: 0;
+}
+
+.vault-more-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.vault-more-btn:hover {
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+
+.vault-goal-foot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 36px;
   padding-top: 10px;
   border-top: 1px dashed var(--line-soft);
 }
 
+.vault-goal-foot-hint {
+  font-size: 12px;
+  color: var(--muted);
+  transition: opacity 0.16s ease;
+}
+
+.vault-goal-actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 10px;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+
+.vault-goal:hover .vault-goal-foot-hint,
+.vault-goal:focus-within .vault-goal-foot-hint {
+  opacity: 0;
+}
+
+.vault-goal:hover .vault-more-btn,
+.vault-goal:focus-within .vault-more-btn,
+.vault-goal:hover .vault-goal-actions,
+.vault-goal:focus-within .vault-goal-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+@media (hover: none) {
+  .vault-goal-foot-hint {
+    opacity: 0;
+  }
+
+  .vault-more-btn,
+  .vault-goal-actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
 .vga-btn {
-  padding: 4px 10px;
-  border-radius: 7px;
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  border-radius: 8px;
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink-soft);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;

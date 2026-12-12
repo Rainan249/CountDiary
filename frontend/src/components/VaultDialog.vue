@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import type { TableColumnCtx } from 'element-plus'
 import type {
   VaultGoal,
   VaultGoalStatus,
@@ -12,7 +11,7 @@ import type {
 import { vaultApi } from '@/api'
 import { useLedgerStore } from '@/stores/ledger'
 import { formatMoney } from '@/utils/format'
-import { monthLabel, todayStr } from '@/utils/date'
+import { todayStr } from '@/utils/date'
 import MoneyText from './MoneyText.vue'
 
 const props = defineProps<{
@@ -22,11 +21,9 @@ const props = defineProps<{
 const visible = defineModel<boolean>({ default: false })
 const store = useLedgerStore()
 const submitting = ref(false)
-const transferring = ref(false)
 const goalSubmitting = ref(false)
 const goalDialogVisible = ref(false)
 const editingGoalId = ref<number | null>(null)
-const transferGoalId = ref<number>()
 const recordSection = ref<HTMLElement>()
 
 const form = reactive<{
@@ -64,17 +61,27 @@ const depositTags: VaultSourceTag[] = ['兼职奖学金', '红包回血', '其�
 const vault = computed(() => store.vault)
 const goals = computed(() => vault.value?.goals ?? [])
 const activeGoals = computed(() => goals.value.filter((goal) => goal.status === 1))
-const totalBalance = computed(() => vault.value?.totalBalance ?? 0)
-const goalAmount = computed(() => vault.value?.goalAmount ?? 0)
-const overallProgress = computed(() => vault.value?.progressRate ?? 0)
-const progressPct = computed(() => Math.min(100, Math.max(0, overallProgress.value)))
-const lastMonthSurplus = computed(() => vault.value?.lastMonthSurplus ?? 0)
 const recentRecords = computed(() => vault.value?.records ?? [])
 const sourceOptions = computed<VaultSourceTag[]>(() =>
   form.type === 1 ? depositTags : ['心愿支取'],
 )
+const isTypeLocked = computed(() => props.initialType !== undefined)
+const isGoalLocked = computed(() => props.initialGoalId !== undefined)
+const dialogTitle = computed(() => {
+  if (isTypeLocked.value) {
+    return form.type === 1 ? '存入小金库' : '取出小金库'
+  }
+  return '我的小金库'
+})
 const selectedGoal = computed(() => goals.value.find((goal) => goal.id === form.goalId))
-const remainingTotal = computed(() => Math.max(0, goalAmount.value - totalBalance.value))
+const selectedGoalProgress = computed(() =>
+  selectedGoal.value ? Math.min(100, Math.max(0, selectedGoal.value.progressRate)) : 0,
+)
+const goalRecords = computed(() =>
+  selectedGoal.value
+    ? recentRecords.value.filter((r) => r.goalId === selectedGoal.value!.id)
+    : recentRecords.value,
+)
 const editingGoal = computed(() =>
   editingGoalId.value === null
     ? null
@@ -118,36 +125,10 @@ function syncGoalSelection(): void {
         ? activeGoals.value[0]?.id
         : (activeGoals.value[0]?.id ?? goals.value[0]?.id)
   }
-  if (!transferGoalId.value || !activeGoals.value.some((goal) => goal.id === transferGoalId.value)) {
-    transferGoalId.value = activeGoals.value[0]?.id
-  }
-}
-
-function asGoal(row: unknown): VaultGoal {
-  return row as VaultGoal
 }
 
 function asRecord(row: unknown): VaultRecordItem {
   return row as VaultRecordItem
-}
-
-function summaryMethod({ columns }: { columns: TableColumnCtx<VaultGoal>[] }): string[] {
-  return columns.map((_, index) => {
-    switch (index) {
-      case 0:
-        return '合计'
-      case 1:
-        return `¥${formatMoney(goalAmount.value)}`
-      case 2:
-        return `¥${formatMoney(totalBalance.value)}`
-      case 3:
-        return `${overallProgress.value.toFixed(2)}%`
-      case 4:
-        return `¥${formatMoney(remainingTotal.value)}`
-      default:
-        return ''
-    }
-  })
 }
 
 function openCreateGoal(): void {
@@ -162,7 +143,9 @@ function openCreateGoal(): void {
   goalDialogVisible.value = true
 }
 
-function openEditGoal(goal: VaultGoal): void {
+function openEditGoal(target?: VaultGoal): void {
+  const goal = target ?? selectedGoal.value
+  if (!goal) return
   editingGoalId.value = goal.id
   Object.assign(goalForm, {
     name: goal.name,
@@ -173,6 +156,11 @@ function openEditGoal(goal: VaultGoal): void {
   })
   goalDialogVisible.value = true
 }
+
+defineExpose({
+  openCreateGoal,
+  openEditGoal,
+})
 
 async function submitGoal(): Promise<void> {
   const name = goalForm.name.trim()
@@ -216,42 +204,6 @@ async function submitGoal(): Promise<void> {
   } finally {
     goalSubmitting.value = false
   }
-}
-
-async function removeGoal(goal: VaultGoal): Promise<void> {
-  if (goal.recordCount > 0) {
-    ElMessage.warning(
-      `「${goal.name}」下已有 ${goal.recordCount} 笔流水，请先清空流水或改为归档`,
-    )
-    return
-  }
-  try {
-    await ElMessageBox.confirm(
-      `确认删除目标「${goal.name}」？该操作不可恢复。`,
-      '删除心愿目标',
-      { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' },
-    )
-  } catch {
-    return
-  }
-  try {
-    await vaultApi.deleteGoal(goal.id)
-    ElMessage.success('目标已删除')
-    await store.refreshDashboard()
-    syncGoalSelection()
-  } catch {
-    // 错误提示由全局响应拦截器统一弹出
-  }
-}
-
-function quickRecord(goal: VaultGoal, type: VaultRecordType): void {
-  if (type === 1 && goal.status === 2) {
-    ElMessage.warning('该目标已归档，不能继续存入')
-    return
-  }
-  form.goalId = goal.id
-  form.type = type
-  recordSection.value?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
 }
 
 async function submitRecord(): Promise<void> {
@@ -315,29 +267,6 @@ async function removeRecord(record: VaultRecordItem): Promise<void> {
   }
 }
 
-async function transferLastMonth(): Promise<void> {
-  const month = vault.value?.lastMonth
-  if (!month) return
-  if (!transferGoalId.value) {
-    ElMessage.warning('请选择要转入的目标')
-    return
-  }
-  const target = goals.value.find((goal) => goal.id === transferGoalId.value)
-  transferring.value = true
-  try {
-    const result = await vaultApi.transferSurplus({ month, goalId: transferGoalId.value })
-    ElMessage.success(
-      `已将 ${formatMoney(result.amount)} 元结余转入「${target?.name ?? '心愿目标'}」`,
-    )
-    await store.refreshDashboard()
-    syncGoalSelection()
-  } catch {
-    // 错误提示由全局响应拦截器统一弹出
-  } finally {
-    transferring.value = false
-  }
-}
-
 function sourceType(record: VaultRecordItem): 'success' | 'warning' {
   return record.type === 1 ? 'success' : 'warning'
 }
@@ -346,138 +275,64 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
 <template>
   <el-dialog
     v-model="visible"
-    title="我的小金库"
-    width="min(940px, 96vw)"
+    :title="dialogTitle"
+    :width="isGoalLocked ? 'min(740px, 96vw)' : 'min(860px, 96vw)'"
     class="vault-dialog"
   >
     <div class="vault-body">
       <section class="vault-hero">
-        <div class="vault-hero-main">
-          <p class="vault-label">小金库总余额 · 共 {{ goals.length }} 个目标</p>
-          <p class="vault-balance"><MoneyText :value="totalBalance" /></p>
+        <div v-if="selectedGoal" class="vault-hero-main">
+          <p class="vault-label">
+            当前目标 · {{ selectedGoal.name }}
+            <span v-if="selectedGoal.status === 2" class="goal-archived">已归档</span>
+            <span v-else>· {{ selectedGoal.recordCount }} 笔流水</span>
+          </p>
+          <p class="vault-balance"><MoneyText :value="selectedGoal.balance" /></p>
           <p class="vault-goal-text">
-            合计目标 <MoneyText :value="goalAmount" /> · 合计进度
-            {{ overallProgress.toFixed(2) }}%
+            目标金额 <MoneyText :value="selectedGoal.targetAmount" /> · 还差
+            <MoneyText :value="selectedGoal.remaining" /> · 进度
+            {{ selectedGoal.progressRate.toFixed(2) }}%
           </p>
           <el-progress
-            :percentage="progressPct"
+            :percentage="selectedGoalProgress"
             :stroke-width="7"
             :show-text="false"
-            color="#2563eb"
+            :color="selectedGoal.color || '#2563eb'"
             class="vault-progress"
           />
         </div>
-        <el-button type="primary" plain @click="openCreateGoal">+ 新建目标</el-button>
-      </section>
-
-      <div v-if="lastMonthSurplus > 0 && activeGoals.length > 0" class="vault-surplus">
-        <span>
-          {{ monthLabel(vault?.lastMonth ?? '') }}还有
-          <strong><MoneyText :value="lastMonthSurplus" /></strong>
-          生活费结余未转入
-        </span>
-        <div class="vault-surplus-actions">
-          <el-select v-model="transferGoalId" size="small" style="width: 150px">
-            <el-option
-              v-for="goal in activeGoals"
-              :key="goal.id"
-              :label="goal.name"
-              :value="goal.id"
-            />
-          </el-select>
-          <el-button size="small" type="primary" plain :loading="transferring" @click="transferLastMonth">
-            一键转入
-          </el-button>
+        <div v-else class="vault-hero-main">
+          <p class="vault-label">心愿目标</p>
+          <p class="vault-goal-text">还没有心愿目标，点击右侧新建一个吧</p>
         </div>
-      </div>
-
-      <section class="vault-goals">
-        <header class="vault-section-head">
-          <h4>目标总览</h4>
-          <span class="muted small">每个目标独立记账，取出仅扣减对应目标余额</span>
-        </header>
-        <el-table
-          :data="goals"
-          size="small"
-          class="goal-table"
-          show-summary
-          :summary-method="summaryMethod"
-          empty-text="还没有心愿目标，先新建一个吧"
-        >
-          <el-table-column label="目标名称" min-width="160">
-            <template #default="{ row }">
-              <div class="goal-name">
-                <span
-                  class="goal-icon"
-                  :style="{ color: row.color || undefined, background: row.color ? `${row.color}1f` : undefined }"
-                >
-                  <template v-if="row.icon">{{ row.icon }}</template>
-                  <svg
-                    v-else
-                    viewBox="0 0 24 24"
-                    width="15"
-                    height="15"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.9"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 3l2.2 5.4L20 10.6l-4.2 3.8 1.2 5.6L12 17l-5 3 1.2-5.6L4 10.6l5.8-2.2L12 3z" />
-                  </svg>
-                </span>
-                <div class="goal-name-main">
-                  <span class="goal-name-text">{{ row.name }}</span>
-                  <span v-if="row.status === 2" class="goal-archived">已归档</span>
-                  <span v-else class="muted small">{{ row.recordCount }} 笔流水</span>
-                </div>
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column label="目标金额" width="115" align="right">
-            <template #default="{ row }"><MoneyText :value="row.targetAmount" /></template>
-          </el-table-column>
-          <el-table-column label="已攒" width="115" align="right">
-            <template #default="{ row }"><MoneyText :value="row.balance" /></template>
-          </el-table-column>
-          <el-table-column label="进度" min-width="170">
-            <template #default="{ row }">
-              <div class="goal-progress">
-                <el-progress
-                  :percentage="Math.min(100, Math.max(0, row.progressRate))"
-                  :stroke-width="6"
-                  :show-text="false"
-                  :color="row.color || 'var(--vault)'"
-                />
-                <span class="goal-progress-text">{{ row.progressRate.toFixed(2) }}%</span>
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column label="剩余" width="115" align="right">
-            <template #default="{ row }"><MoneyText :value="row.remaining" /></template>
-          </el-table-column>
-          <el-table-column label="操作" width="220" align="center">
-            <template #default="{ row }">
-              <el-button link type="primary" size="small" @click="quickRecord(asGoal(row), 1)">存入</el-button>
-              <el-button link type="warning" size="small" @click="quickRecord(asGoal(row), 2)">取出</el-button>
-              <el-button link size="small" @click="openEditGoal(asGoal(row))">编辑</el-button>
-              <el-button link type="danger" size="small" @click="removeGoal(asGoal(row))">删除</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
+        <div v-if="!isGoalLocked" class="vault-hero-actions">
+          <el-button v-if="selectedGoal" plain @click="openEditGoal()">编辑目标</el-button>
+          <el-button type="primary" plain @click="openCreateGoal">+ 新建目标</el-button>
+        </div>
       </section>
 
       <section ref="recordSection" class="vault-form">
         <div class="vault-form-head">
-          <el-radio-group v-model="form.type" size="small">
+          <el-radio-group v-if="!isTypeLocked" v-model="form.type" size="small">
             <el-radio-button :value="1">存入</el-radio-button>
             <el-radio-button :value="2">取出</el-radio-button>
           </el-radio-group>
-          <span class="muted small">奖学金、兼职、红包、闲鱼回血都可以按目标存起来</span>
+          <span class="muted small">
+            {{
+              form.type === 1
+                ? '奖学金、兼职、红包、闲鱼回血都可以按目标存起来'
+                : '仅扣减当前目标余额，不影响其他心愿目标'
+            }}
+          </span>
         </div>
         <div class="vault-form-grid">
-          <el-select v-model="form.goalId" size="small" placeholder="选择目标" style="width: 150px">
+          <el-select
+            v-if="!isGoalLocked"
+            v-model="form.goalId"
+            size="small"
+            placeholder="选择目标"
+            style="width: 140px"
+          >
             <el-option
               v-for="goal in goals"
               :key="goal.id"
@@ -486,7 +341,23 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
               :disabled="form.type === 1 && goal.status === 2"
             />
           </el-select>
-          <el-select v-model="form.sourceTag" size="small" style="width: 130px">
+          <el-date-picker
+            v-model="form.recordDate"
+            type="date"
+            value-format="YYYY-MM-DD"
+            :clearable="false"
+            size="small"
+            style="width: 132px"
+          />
+          <el-select
+            v-model="form.sourceTag"
+            size="small"
+            filterable
+            allow-create
+            default-first-option
+            placeholder="选择或输入来源"
+            style="width: 136px"
+          >
             <el-option v-for="tag in sourceOptions" :key="tag" :label="tag" :value="tag" />
           </el-select>
           <el-input-number
@@ -494,19 +365,10 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
             :min="0.01"
             :max="99999999.99"
             :precision="2"
-            :step="50"
+            :controls="false"
             size="small"
-            controls-position="right"
             placeholder="金额"
-            style="width: 140px"
-          />
-          <el-date-picker
-            v-model="form.recordDate"
-            type="date"
-            value-format="YYYY-MM-DD"
-            :clearable="false"
-            size="small"
-            style="width: 140px"
+            style="width: 108px"
           />
           <el-input
             v-model="form.remark"
@@ -515,7 +377,13 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
             placeholder="备注（可选）"
             class="vault-remark-input"
           />
-          <el-button type="primary" size="small" :loading="submitting" @click="submitRecord">
+          <el-button
+            type="primary"
+            size="small"
+            class="vault-submit-btn"
+            :loading="submitting"
+            @click="submitRecord"
+          >
             {{ form.type === 1 ? '存入' : '取出' }}
           </el-button>
         </div>
@@ -530,12 +398,12 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
         </p>
       </section>
 
-      <section class="vault-history">
+      <section v-if="!isGoalLocked" class="vault-history">
         <header class="vault-section-head">
-          <h4>最近明细</h4>
-          <span class="muted small">跨目标共 {{ recentRecords.length }} 笔</span>
+          <h4>{{ selectedGoal ? `${selectedGoal.name} · 最近明细` : '最近明细' }}</h4>
+          <span class="muted small">共 {{ goalRecords.length }} 笔</span>
         </header>
-        <el-table :data="recentRecords" size="small" max-height="240" empty-text="还没有小金库记录">
+        <el-table :data="goalRecords" size="small" max-height="240" empty-text="还没有小金库记录">
           <el-table-column prop="recordDate" label="日期" width="105" />
           <el-table-column label="目标" min-width="110">
             <template #default="{ row }">
@@ -635,6 +503,13 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
 .vault-hero-main {
   flex: 1;
   min-width: 0;
+}
+
+.vault-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .vault-label {
@@ -812,7 +687,12 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
 
 .vault-remark-input {
   flex: 1;
-  min-width: 120px;
+  min-width: 110px;
+}
+
+.vault-submit-btn {
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 .vault-form-hint {
