@@ -484,7 +484,7 @@ function openAiConfig(): void {
               aria-label="返回 CountDiary 首页"
               @click="goHome"
             >
-              <img class="topbar-brand-logo" src="/favicon.svg?v=2" alt="" width="26" height="26" />
+              <img class="topbar-brand-logo" src="/favicon.svg?v=3" alt="" width="26" height="26" />
               <span class="topbar-brand-text">CountDiary</span>
             </button>
             <span class="topbar-context">{{ sectionTitle }}</span>

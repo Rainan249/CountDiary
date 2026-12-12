@@ -404,7 +404,21 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
                   class="goal-icon"
                   :style="{ color: row.color || undefined, background: row.color ? `${row.color}1f` : undefined }"
                 >
-                  {{ row.icon || '🎯' }}
+                  <template v-if="row.icon">{{ row.icon }}</template>
+                  <svg
+                    v-else
+                    viewBox="0 0 24 24"
+                    width="15"
+                    height="15"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 3l2.2 5.4L20 10.6l-4.2 3.8 1.2 5.6L12 17l-5 3 1.2-5.6L4 10.6l5.8-2.2L12 3z" />
+                  </svg>
                 </span>
                 <div class="goal-name-main">
                   <span class="goal-name-text">{{ row.name }}</span>
