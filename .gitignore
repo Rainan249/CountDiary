@@ -8,9 +8,9 @@
 # Logs
 *.log
 
-# 本地演示数据库（仅保留在本地，不入库）
+# 允许提交根目录演示库，仍忽略其他临时库与运行时副产物
 *.db
-student_ledger.db
+!student_ledger.db
 
 # SQLite 运行时副产物
 *.db-wal
