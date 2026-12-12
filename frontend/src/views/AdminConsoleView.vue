@@ -732,20 +732,24 @@ onBeforeUnmount(() => {
           :data="users"
           row-key="id"
           class="admin-table"
+          :row-class-name="({ row }: { row: AdminUser }) => (row.defaultPassword ? 'is-default-pwd-row' : '')"
           :header-cell-style="{ background: 'transparent' }"
         >
           <el-table-column label="用户信息" min-width="184">
             <template #default="{ row }">
               <div class="user-cell">
-                <span class="user-avatar">{{ initial(row.nickname) }}</span>
+                <span class="user-avatar" :class="{ 'is-default-pwd': row.defaultPassword }">{{ initial(row.nickname) }}</span>
                 <span class="user-copy">
-                  <span class="user-name">
+                  <span class="user-name" :class="{ 'is-default-pwd': row.defaultPassword }">
                     {{ row.nickname }}
                     <span class="role-badge" :class="{ 'is-admin': row.role === 1 }">
                       {{ row.role === 1 ? '管理员' : '学生' }}
                     </span>
+                    <span v-if="row.defaultPassword" class="default-pwd-badge">
+                      默认密码
+                    </span>
                   </span>
-                  <span class="user-account">@{{ row.username }}</span>
+                  <span class="user-account" :class="{ 'is-default-pwd': row.defaultPassword }">@{{ row.username }}</span>
                 </span>
               </div>
             </template>
@@ -1589,6 +1593,36 @@ onBeforeUnmount(() => {
   border-color: var(--brand-line);
   background: var(--brand-soft);
   color: var(--brand-dark);
+}
+
+.default-pwd-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.user-avatar.is-default-pwd {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #dc2626;
+}
+
+.user-name.is-default-pwd,
+.user-account.is-default-pwd {
+  color: #dc2626;
+}
+
+.admin-table :deep(.el-table__body tr.is-default-pwd-row > td.el-table__cell) {
+  background: rgba(254, 242, 242, 0.55);
+}
+
+.admin-table :deep(.el-table__body tr.is-default-pwd-row:hover > td.el-table__cell) {
+  background: rgba(254, 226, 226, 0.55);
 }
 
 .status-cell {

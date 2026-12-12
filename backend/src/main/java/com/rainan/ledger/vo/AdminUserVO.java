@@ -27,6 +27,7 @@ public class AdminUserVO {
      * NORMAL-额度正常，OVER-已超支，UNSET-未设置
      */
     private String budgetStatus;
+    private Boolean defaultPassword;
 
     private LocalDateTime lastActiveAt;
     private LocalDateTime createdAt;

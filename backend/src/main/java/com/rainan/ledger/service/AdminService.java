@@ -197,6 +197,8 @@ public class AdminService {
                 budgetStatus = "NORMAL";
             }
 
+            boolean isDefaultPassword = user.getPassword() != null
+                    && passwordEncoder.matches("123456", user.getPassword());
             list.add(new AdminUserVO(
                     user.getId(),
                     user.getUsername(),
@@ -209,6 +211,7 @@ public class AdminService {
                     aiUserIds.contains(user.getId()),
                     usersWithGoal.contains(user.getId()),
                     budgetStatus,
+                    isDefaultPassword,
                     user.getLastActiveAt(),
                     user.getCreatedAt()));
         }

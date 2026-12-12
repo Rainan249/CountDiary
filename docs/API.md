@@ -943,6 +943,7 @@
       "hasAiConfig": true,
       "hasVaultGoal": true,
       "budgetStatus": "NORMAL",
+      "defaultPassword": false,
       "lastActiveAt": "2026-12-03 09:12:00",
       "createdAt": "2026-11-22 10:00:00"
     }

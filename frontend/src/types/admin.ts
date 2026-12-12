@@ -33,6 +33,7 @@ export interface AdminUser {
   hasAiConfig: boolean
   hasVaultGoal: boolean
   budgetStatus: AdminBudgetStatus
+  defaultPassword?: boolean
   /** YYYY-MM-DD HH:mm:ss */
   lastActiveAt: string | null
   /** YYYY-MM-DD HH:mm:ss */
