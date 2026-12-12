@@ -15,6 +15,10 @@ import { formatMoney } from '@/utils/format'
 import { monthLabel, todayStr } from '@/utils/date'
 import MoneyText from './MoneyText.vue'
 
+const props = defineProps<{
+  initialGoalId?: number
+  initialType?: VaultRecordType
+}>()
 const visible = defineModel<boolean>({ default: false })
 const store = useLedgerStore()
 const submitting = ref(false)
@@ -82,8 +86,11 @@ watch(visible, (open) => {
   form.recordDate = todayStr()
   form.amount = undefined
   form.remark = ''
-  form.type = 1
-  form.sourceTag = '兼职奖学金'
+  form.type = props.initialType ?? 1
+  form.sourceTag = form.type === 1 ? '兼职奖学金' : '心愿支取'
+  if (props.initialGoalId !== undefined) {
+    form.goalId = props.initialGoalId
+  }
   syncGoalSelection()
   void store
     .loadVaultSummary()

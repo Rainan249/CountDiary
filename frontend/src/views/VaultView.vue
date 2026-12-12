@@ -1,13 +1,20 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { vaultApi } from '@/api'
+import type { VaultGoal, VaultRecordType } from '@/types'
 import { useLedgerStore } from '@/stores/ledger'
 import { formatMoney } from '@/utils/format'
 import VaultDialog from '@/components/VaultDialog.vue'
 
 const store = useLedgerStore()
 const manageOpen = ref(false)
+const dialogGoalId = ref<number | undefined>(undefined)
+const dialogRecordType = ref<VaultRecordType>(1)
 const selectedGoalId = ref<number | null>(null)
 const recordTypeFilter = ref<'all' | 1 | 2>('all')
+const recordKeyword = ref('')
+const recordsSection = ref<HTMLElement>()
 
 const vault = computed(() => store.vault)
 const goals = computed(() => vault.value?.goals ?? [])
@@ -25,16 +32,64 @@ const totalProgressColor = computed(() => {
   return '#f59e0b'
 })
 
+const selectedGoalName = computed(
+  () => goals.value.find((g) => g.id === selectedGoalId.value)?.name ?? '',
+)
+
 const filteredRecords = computed(() => {
+  const kw = recordKeyword.value.trim().toLowerCase()
   return records.value.filter((r) => {
     if (selectedGoalId.value !== null && r.goalId !== selectedGoalId.value) return false
     if (recordTypeFilter.value !== 'all' && r.type !== recordTypeFilter.value) return false
+    if (kw) {
+      const hay = `${r.goalName} ${r.sourceTag ?? ''} ${r.remark ?? ''} ${r.recordDate}`.toLowerCase()
+      if (!hay.includes(kw)) return false
+    }
     return true
   })
 })
 
 function toggleGoalFilter(goalId: number): void {
   selectedGoalId.value = selectedGoalId.value === goalId ? null : goalId
+}
+
+function openManage(goalId?: number, type: VaultRecordType = 1): void {
+  dialogGoalId.value = goalId
+  dialogRecordType.value = type
+  manageOpen.value = true
+}
+
+function focusGoalRecords(goalId: number): void {
+  selectedGoalId.value = goalId
+  recordsSection.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+async function removeGoal(goal: VaultGoal): Promise<void> {
+  if (goal.recordCount > 0) {
+    ElMessage.warning(
+      `「${goal.name}」下已有 ${goal.recordCount} 笔流水，请先清空流水或改为归档`,
+    )
+    return
+  }
+  try {
+    await ElMessageBox.confirm(
+      `确认删除目标「${goal.name}」？该操作不可恢复。`,
+      '删除心愿目标',
+      { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' },
+    )
+  } catch {
+    return
+  }
+  try {
+    await vaultApi.deleteGoal(goal.id)
+    if (selectedGoalId.value === goal.id) {
+      selectedGoalId.value = null
+    }
+    ElMessage.success('目标已删除')
+    await store.refreshDashboard()
+  } catch {
+    // 错误提示由全局响应拦截器统一弹出
+  }
 }
 
 onMounted(() => {
@@ -48,10 +103,7 @@ onMounted(() => {
     <header class="page-head">
       <div>
         <h1>小金库</h1>
-        <p>心愿目标攒钱总览，存入取出在管理弹窗中完成</p>
-      </div>
-      <div class="page-actions">
-        <el-button type="primary" @click="manageOpen = true">管理小金库</el-button>
+        <p>心愿目标攒钱总览，点击心愿卡片即可存入、查找或删除</p>
       </div>
     </header>
 
@@ -89,7 +141,7 @@ onMounted(() => {
     <section class="vault-section">
       <header class="vault-section-head">
         <h2>心愿目标</h2>
-        <span class="vault-section-hint">点击目标卡片可联动筛选下方流水，存取在管理弹窗中完成</span>
+        <span class="vault-section-hint">点击心愿卡片可进行添加存入、查找流水与删除，或通过下方卡片新建目标</span>
       </header>
 
       <div class="vault-goal-grid">
@@ -162,9 +214,29 @@ onMounted(() => {
               <span class="vault-jar-pct">{{ Math.round(Math.min(100, goal.progressRate)) }}%</span>
             </div>
           </div>
+
+          <div v-if="selectedGoalId === goal.id" class="vault-goal-actions" @click.stop>
+            <button
+              type="button"
+              class="vga-btn is-primary"
+              :disabled="goal.status === 2"
+              @click="openManage(goal.id, 1)"
+            >
+              + 存入
+            </button>
+            <button type="button" class="vga-btn" @click="openManage(goal.id, 2)">
+              - 取出
+            </button>
+            <button type="button" class="vga-btn" @click="focusGoalRecords(goal.id)">
+              查找流水
+            </button>
+            <button type="button" class="vga-btn is-danger" @click="removeGoal(goal)">
+              删除
+            </button>
+          </div>
         </article>
 
-        <button type="button" class="vault-goal-add" @click="manageOpen = true">
+        <button type="button" class="vault-goal-add" @click="openManage()">
           <span class="vault-goal-add-plus">+</span>
           <strong>新建 / 管理心愿目标</strong>
           <span>添加心愿目标或记一笔存取</span>
@@ -172,10 +244,28 @@ onMounted(() => {
       </div>
     </section>
 
-    <section class="vault-section">
+    <section ref="recordsSection" class="vault-section">
       <header class="vault-section-head">
-        <h2>近期流水</h2>
-        <div class="vault-filter-pills">
+        <div class="vault-records-title">
+          <h2>近期流水</h2>
+          <button
+            v-if="selectedGoalId !== null"
+            type="button"
+            class="vault-goal-chip"
+            @click="selectedGoalId = null"
+          >
+            {{ selectedGoalName }} ×
+          </button>
+        </div>
+        <div class="vault-records-tools">
+          <el-input
+            v-model="recordKeyword"
+            size="small"
+            clearable
+            placeholder="查找目标 / 来源 / 备注"
+            class="vault-search-input"
+          />
+          <div class="vault-filter-pills">
           <button
             type="button"
             class="vault-filter-pill"
@@ -200,6 +290,7 @@ onMounted(() => {
           >
             仅看取出
           </button>
+        </div>
         </div>
       </header>
 
@@ -248,7 +339,11 @@ onMounted(() => {
       </div>
     </section>
 
-    <VaultDialog v-model="manageOpen" />
+    <VaultDialog
+      v-model="manageOpen"
+      :initial-goal-id="dialogGoalId"
+      :initial-type="dialogRecordType"
+    />
   </div>
 </template>
 
@@ -700,5 +795,88 @@ onMounted(() => {
   color: var(--danger);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+}
+
+.vault-goal-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line-soft);
+}
+
+.vga-btn {
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.vga-btn:hover:not(:disabled) {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.vga-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.vga-btn.is-primary {
+  border-color: #18181b;
+  background: #18181b;
+  color: #ffffff;
+}
+
+.vga-btn.is-primary:hover:not(:disabled) {
+  opacity: 0.88;
+  color: #ffffff;
+}
+
+.vga-btn.is-danger {
+  margin-left: auto;
+  border-color: #fecaca;
+  color: #dc2626;
+  background: #fef2f2;
+}
+
+.vga-btn.is-danger:hover {
+  border-color: #dc2626;
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.vault-records-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vault-goal-chip {
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--brand-line);
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vault-records-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.vault-search-input {
+  width: 200px;
 }
 </style>
