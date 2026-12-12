@@ -4,6 +4,7 @@ import { ElMessageBox } from 'element-plus'
 import { useAiChatStore } from '@/stores/aiChat'
 import { pad2 } from '@/utils/date'
 import { renderMarkdown } from '@/utils/markdown'
+import ReceiptCard from '@/components/ReceiptCard.vue'
 
 const props = withDefaults(
   defineProps<{ modelName?: string; configured?: boolean; usingDefault?: boolean }>(),
@@ -179,6 +180,9 @@ watch(
                 v-html="renderMarkdown(message.content)"
               ></div>
               <span v-else class="ai-typing">正在思考…</span>
+              <div v-if="message.receipt" class="ai-receipt-slot">
+                <ReceiptCard :record="message.receipt" />
+              </div>
             </div>
           </div>
         </template>
@@ -231,5 +235,10 @@ watch(
 
 .ai-panel .ai-shell {
   width: 100%;
+}
+
+.ai-receipt-slot {
+  margin-top: 10px;
+  padding-bottom: 10px;
 }
 </style>

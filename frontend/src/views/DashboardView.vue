@@ -14,6 +14,7 @@ import ExpenseCalendar from '@/components/ExpenseCalendar.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import BudgetDialog from '@/components/BudgetDialog.vue'
 import CategoryDetailDrawer from '@/components/CategoryDetailDrawer.vue'
+import ReceiptCard from '@/components/ReceiptCard.vue'
 import RecordPreviewDialog from '@/components/RecordPreviewDialog.vue'
 import VaultDialog from '@/components/VaultDialog.vue'
 
@@ -268,12 +269,8 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
           {{ quickLoading ? '解析中...' : '记一笔' }}
         </button>
       </div>
-      <div v-if="lastQuickRecord" class="qrb-result">
-        <span>已自动归类为</span>
-        <strong>{{ lastQuickRecord.categoryName }}</strong>
-        <span class="qrb-amt">-¥{{ formatMoney(lastQuickRecord.amount) }}</span>
-        <span v-if="lastQuickRecord.moodTag" class="qrb-tag">{{ lastQuickRecord.moodTag }}</span>
-        <span class="qrb-date">{{ lastQuickRecord.recordDate }}</span>
+      <div v-if="lastQuickRecord" class="qrb-receipt-wrap">
+        <ReceiptCard :record="lastQuickRecord" closable @close="lastQuickRecord = null" />
       </div>
     </section>
 
@@ -1051,34 +1048,13 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   cursor: not-allowed;
 }
 
-.qrb-result {
-  margin-top: 8px;
-  padding-top: 8px;
+.qrb-receipt-wrap {
+  margin-top: 12px;
+  padding-top: 12px;
+  padding-bottom: 10px;
   border-top: 1px dashed var(--line-soft);
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.qrb-result strong {
-  color: var(--ink);
-}
-
-.qrb-amt {
-  font-weight: 700;
-  color: var(--danger);
-}
-
-.qrb-tag {
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--brand-soft);
-  color: var(--brand-dark);
-  font-size: 11px;
-  font-weight: 600;
+  justify-content: flex-start;
 }
 
 .advisor-highlights {

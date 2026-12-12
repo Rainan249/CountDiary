@@ -1,13 +1,15 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { ElMessage } from 'element-plus'
-import { aiApi } from '@/api'
+import { aiApi, recordApi } from '@/api'
+import type { RecordItem } from '@/types'
 import { useLedgerStore } from '@/stores/ledger'
 
 export interface AiChatMessage {
   id: number
   role: 'user' | 'assistant'
   content: string
+  receipt?: RecordItem | null
 }
 
 export interface AiChatSession {
@@ -334,8 +336,24 @@ export const useAiChatStore = defineStore('aiChat', () => {
         },
         onRefresh: (content) => {
           if (localController.signal.aborted) return
-          if (content === 'VAULT_UPDATED') vaultRefreshed = true
-          else recordRefreshed = true
+          if (content === 'VAULT_UPDATED') {
+            vaultRefreshed = true
+          } else {
+            recordRefreshed = true
+            void recordApi
+              .list({ page: 1, size: 1 })
+              .then((res) => {
+                const latest = res.list[0]
+                if (!latest) return
+                const targetSession = sessions.value.find((item) => item.id === sessionId)
+                const targetMessage = targetSession?.messages.find((item) => item.id === assistantId)
+                if (targetSession && targetMessage) {
+                  targetMessage.receipt = latest
+                  schedulePersist()
+                }
+              })
+              .catch(() => undefined)
+          }
           void ledger.silentRefresh().catch(() => undefined)
         },
         onError: (error) => {
