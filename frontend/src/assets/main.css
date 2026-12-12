@@ -2908,12 +2908,13 @@ a {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 64px;
+  padding: 56px 64px;
   overflow: hidden;
-  color: #f4f4f5;
+  color: #1e1e1e;
+  border-right: 1px solid #e8e3d9;
   background:
-    radial-gradient(100% 90% at 92% 0%, rgba(37, 99, 235, 0.22) 0%, rgba(37, 99, 235, 0) 58%),
-    linear-gradient(155deg, #18181b 0%, #09090b 100%);
+    radial-gradient(95% 85% at 88% 8%, rgba(217, 119, 6, 0.08) 0%, rgba(217, 119, 6, 0) 60%),
+    linear-gradient(155deg, #f8f6f1 0%, #f1ede4 100%);
 }
 
 .login-intro::before {
@@ -2921,12 +2922,10 @@ a {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 36px 36px;
-  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.85), transparent 92%);
-  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.85), transparent 92%);
+  background-image: radial-gradient(rgba(120, 108, 90, 0.14) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.75), transparent 95%);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.75), transparent 95%);
 }
 
 .login-intro > * {
@@ -2935,11 +2934,11 @@ a {
 }
 
 .login-intro .brand-text h1 {
-  color: #ffffff;
+  color: #1e1e1e;
 }
 
 .login-intro .brand-text p {
-  color: rgba(244, 244, 245, 0.56);
+  color: #6b665e;
 }
 
 .login-badge {
@@ -2947,70 +2946,192 @@ a {
   align-items: center;
   gap: 6px;
   align-self: flex-start;
-  margin: 32px 0 22px;
-  padding: 5px 11px;
-  border: 1px solid rgba(59, 130, 246, 0.4);
+  margin: 28px 0 18px;
+  padding: 5px 12px;
+  border: 1px solid rgba(217, 119, 6, 0.24);
   border-radius: 999px;
-  background: rgba(37, 99, 235, 0.16);
-  color: #93c5fd;
+  background: #fef3c7;
+  color: #b45309;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .login-intro h2 {
-  margin: 0 0 16px;
+  margin: 0 0 14px;
   font-family: var(--font-display);
   font-size: 42px;
   font-weight: 700;
   line-height: 1.24;
   letter-spacing: -0.035em;
-  color: #ffffff;
+  color: #1e1e1e;
+}
+
+.login-highlight {
+  position: relative;
+  display: inline-block;
+  z-index: 0;
+}
+
+.login-highlight::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  bottom: 4px;
+  height: 12px;
+  border-radius: 4px;
+  background: rgba(251, 191, 36, 0.42);
+  z-index: -1;
 }
 
 .login-lead {
   max-width: 460px;
-  color: rgba(244, 244, 245, 0.68);
+  color: #6b665e;
   font-size: 14px;
-  line-height: 1.9;
+  line-height: 1.85;
 }
 
-.login-points {
-  list-style: none;
-  padding: 0;
-  margin: 32px 0 0;
+.login-showcase {
+  margin-top: 28px;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  max-width: 440px;
+  max-width: 460px;
 }
 
-.login-points li {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
+.showcase-card {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #eae5dc;
+  border-radius: 16px;
+  padding: 16px 18px;
+  box-shadow: 0 10px 26px rgba(107, 94, 74, 0.07);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
+  animation: showcase-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.showcase-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px rgba(107, 94, 74, 0.11);
+}
+
+.showcase-card-a {
+  max-width: 410px;
+}
+
+.showcase-card-b {
+  align-self: flex-end;
+  width: min(410px, 100%);
+  animation-delay: 0.1s;
+}
+
+@keyframes showcase-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.showcase-bubble {
+  display: inline-block;
+  padding: 8px 12px;
+  border-radius: 12px 12px 12px 4px;
+  background: #f8f6f1;
+  border: 1px solid #ece7dd;
+  color: #1e1e1e;
   font-size: 13px;
-  color: rgba(244, 244, 245, 0.84);
+  font-weight: 500;
 }
 
-.login-points li::before {
-  content: '✓';
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: rgba(37, 99, 235, 0.22);
-  color: #93c5fd;
-  font-size: 10px;
-  display: inline-flex;
+.showcase-parsed {
+  margin-top: 12px;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  margin-top: 1px;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.showcase-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.showcase-tag {
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.showcase-tag-amber {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.showcase-tag-neutral {
+  background: #f4f1ea;
+  color: #6b665e;
+}
+
+.showcase-amount {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  color: #1e1e1e;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.showcase-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.showcase-progress-label {
+  font-size: 12.5px;
+  color: #6b665e;
+}
+
+.showcase-progress-label strong {
+  color: #1e1e1e;
+  font-weight: 600;
+}
+
+.showcase-streak {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #b45309;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.showcase-progress-track {
+  height: 7px;
+  border-radius: 999px;
+  background: #f1ede4;
+  overflow: hidden;
+}
+
+.showcase-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%);
 }
 
 .login-footnote {
-  margin-top: 40px;
+  margin-top: 32px;
   font-size: 12px;
-  color: rgba(244, 244, 245, 0.4);
+  color: #8c857b;
 }
 
 .login-form-side {
@@ -3270,6 +3391,7 @@ a {
   .login-intro {
     padding: 32px 24px 28px;
     border-right: none;
+    border-bottom: 1px solid #e8e3d9;
   }
 
   .login-intro h2 {
@@ -3277,7 +3399,7 @@ a {
     margin-bottom: 10px;
   }
 
-  .login-points,
+  .login-showcase,
   .login-footnote,
   .login-badge {
     display: none;

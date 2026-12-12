@@ -225,16 +225,40 @@ async function submitRegister(): Promise<void> {
       </div>
 
       <span class="login-badge">AI 记账 · 月度复盘</span>
-      <h2>把校园生活<br />记成一笔明白账</h2>
+      <h2>
+        把校园生活<br />
+        记成一笔<span class="login-highlight">明白账</span>
+      </h2>
       <p class="login-lead">
         食堂、奶茶、校园网、室友聚餐——每一笔都自动进入月度复盘，预算快超支时提前提醒你。
       </p>
-      <ul class="login-points">
-        <li>一句话 AI 记账，自动匹配 10 个日常支出分类</li>
-        <li>预算预警、零消费打卡与分类排行</li>
-        <li>月度诊断报告，告诉你钱花在了哪里</li>
-      </ul>
-      <p class="login-footnote">大学生智能日常记账与复盘工作台</p>
+
+      <div class="login-showcase" aria-hidden="true">
+        <!-- 卡片 A：AI 一句话记账演示 -->
+        <article class="showcase-card showcase-card-a">
+          <div class="showcase-bubble">“中午食堂吃顿好的花了 18.5 元”</div>
+          <div class="showcase-parsed">
+            <div class="showcase-tags">
+              <span class="showcase-tag showcase-tag-amber">餐饮美食</span>
+              <span class="showcase-tag showcase-tag-neutral">已计入本月预算</span>
+            </div>
+            <span class="showcase-amount">-¥18.50</span>
+          </div>
+        </article>
+
+        <!-- 卡片 B：预算预警与打卡 -->
+        <article class="showcase-card showcase-card-b">
+          <div class="showcase-progress-head">
+            <span class="showcase-progress-label">本月餐饮预算剩余 <strong>68%</strong></span>
+            <span class="showcase-streak">🔥 连续零消费打卡 3 天</span>
+          </div>
+          <div class="showcase-progress-track">
+            <div class="showcase-progress-fill" style="width: 68%" />
+          </div>
+        </article>
+      </div>
+
+      <p class="login-footnote">CountDiary · 专为校园生活打造的智能账本</p>
     </section>
 
     <section class="login-form-side">
