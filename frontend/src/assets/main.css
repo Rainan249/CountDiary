@@ -335,6 +335,14 @@ a {
   box-shadow: 0 0 0 1px var(--line-soft) inset;
 }
 
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--surface) inset !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
 .el-input__inner,
 .el-textarea__inner {
   color: var(--ink);
@@ -3246,7 +3254,14 @@ a {
 }
 
 .login-card .el-input__wrapper:hover {
+  background: transparent;
   border-bottom-color: #cbd5e1;
+  box-shadow: none !important;
+}
+
+.login-card .el-input__wrapper.is-focus {
+  background: transparent;
+  box-shadow: none !important;
 }
 
 .login-card .el-input__wrapper::after {
@@ -3283,14 +3298,6 @@ a {
 
 .login-card .el-input__wrapper.is-focus .login-input-icon {
   color: #2563eb;
-}
-
-.login-card input:-webkit-autofill,
-.login-card input:-webkit-autofill:hover,
-.login-card input:-webkit-autofill:focus {
-  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
-  -webkit-text-fill-color: #0f172a !important;
-  transition: background-color 5000s ease-in-out 0s;
 }
 
 .login-submit {

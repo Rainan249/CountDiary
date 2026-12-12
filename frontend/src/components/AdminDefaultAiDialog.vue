@@ -3,6 +3,7 @@ import { nextTick, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { adminApi } from '@/api'
+import { DOMESTIC_AI_PRESETS, type AiProviderPreset } from '@/constants/aiPresets'
 
 const visible = defineModel<boolean>({ default: false })
 const emit = defineEmits<{ saved: [] }>()
@@ -28,11 +29,19 @@ const configForm = ref<DefaultAiForm>({
   modelName: '',
 })
 
-const presets = [
-  { label: 'DeepSeek', baseUrl: 'https://api.deepseek.com/v1' },
-  { label: 'OpenRouter', baseUrl: 'https://openrouter.ai/api/v1' },
-  { label: 'OpenAI', baseUrl: 'https://api.openai.com/v1' },
-]
+const presets = DOMESTIC_AI_PRESETS
+
+function applyPreset(preset: AiProviderPreset): void {
+  configForm.value.baseUrl = preset.baseUrl
+  const currentModel = configForm.value.modelName.trim()
+  const isOtherPresetDefault = presets.some((item) => item.defaultModel === currentModel)
+  if (!currentModel || isOtherPresetDefault) {
+    configForm.value.modelName = preset.defaultModel
+    if (!modelOptions.value.includes(preset.defaultModel)) {
+      modelOptions.value = [preset.defaultModel, ...modelOptions.value]
+    }
+  }
+}
 
 const rules: FormRules = {
   baseUrl: [
@@ -207,7 +216,7 @@ watch(visible, (open) => {
           type="button"
           class="ada-preset-pill"
           :class="{ 'is-active': configForm.baseUrl === preset.baseUrl }"
-          @click="configForm.baseUrl = preset.baseUrl"
+          @click="applyPreset(preset)"
         >
           {{ preset.label }}
         </button>
