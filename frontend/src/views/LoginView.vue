@@ -8,7 +8,7 @@ import LoginMascots, { type MascotMode, type MascotMood } from '@/components/Log
 import { useAiChatStore } from '@/stores/aiChat'
 import { resetClientSession } from '@/utils/session'
 import { setRole, setToken } from '@/utils/token'
-import type { UserRole } from '@/types'
+import type { LoginResult, UserRole } from '@/types'
 
 const router = useRouter()
 const route = useRoute()
@@ -158,6 +158,43 @@ function redirectAfterLogin(role: UserRole): void {
   void router.push({ name: 'dashboard' })
 }
 
+const defaultPwdDialogOpen = ref(false)
+let pendingAuthResult: LoginResult | null = null
+let pendingWelcomeText = ''
+
+function goChangePassword(): void {
+  defaultPwdDialogOpen.value = false
+  pendingAuthResult = null
+  void router.push({ name: 'profile' })
+}
+
+function skipChangePassword(): void {
+  defaultPwdDialogOpen.value = false
+  const result = pendingAuthResult
+  const welcome = pendingWelcomeText
+  pendingAuthResult = null
+  if (!result) return
+  ElMessage.success(welcome)
+  redirectAfterLogin(result.role)
+}
+
+async function handleAuthSuccess(result: LoginResult, welcomeMessage: string): Promise<void> {
+  resetClientSession()
+  setToken(result.token)
+  setRole(result.role ?? 0)
+  useAiChatStore().bindUser(result.userId)
+
+  if (result.defaultPassword) {
+    pendingAuthResult = result
+    pendingWelcomeText = welcomeMessage
+    defaultPwdDialogOpen.value = true
+    return
+  }
+
+  ElMessage.success(welcomeMessage)
+  redirectAfterLogin(result.role)
+}
+
 async function submitLogin(): Promise<void> {
   const valid = await loginFormRef.value?.validate().catch(() => false)
   if (!valid) {
@@ -167,12 +204,7 @@ async function submitLogin(): Promise<void> {
   loading.value = true
   try {
     const result = await login({ username: loginForm.username.trim(), password: loginForm.password })
-    resetClientSession()
-    setToken(result.token)
-    setRole(result.role ?? 0)
-    useAiChatStore().bindUser(result.userId)
-    ElMessage.success(`欢迎回来，${result.nickname}`)
-    redirectAfterLogin(result.role)
+    await handleAuthSuccess(result, `欢迎回来，${result.nickname}`)
   } catch {
     triggerErrorMood()
     // 错误提示由全局响应拦截器统一弹出
@@ -198,12 +230,7 @@ async function submitRegister(): Promise<void> {
       username: registerForm.username.trim(),
       password: registerForm.password,
     })
-    resetClientSession()
-    setToken(result.token)
-    setRole(result.role ?? 0)
-    useAiChatStore().bindUser(result.userId)
-    ElMessage.success('注册成功，已为你登录')
-    redirectAfterLogin(result.role)
+    await handleAuthSuccess(result, '注册成功，已为你登录')
   } catch {
     triggerErrorMood()
     // 错误提示由全局响应拦截器统一弹出
@@ -438,5 +465,147 @@ async function submitRegister(): Promise<void> {
         </div>
       </div>
     </section>
+
+    <el-dialog
+      v-model="defaultPwdDialogOpen"
+      width="min(410px, 92vw)"
+      :show-close="false"
+      :close-on-click-modal="false"
+      :close-on-press-escape="false"
+      align-center
+      class="default-pwd-dialog"
+    >
+      <div class="dpd-body">
+        <div class="dpd-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            <circle cx="12" cy="16" r="1" fill="#2563EB" />
+          </svg>
+        </div>
+        <h3 class="dpd-title">建议修改默认密码</h3>
+        <p class="dpd-desc">
+          当前账号仍在使用默认密码 <code class="dpd-code">123456</code>，为保障账本数据安全，建议立即前往设置页面修改密码。
+        </p>
+        <div class="dpd-actions">
+          <button type="button" class="dpd-btn dpd-btn-secondary" @click="skipChangePassword">
+            稍后再说
+          </button>
+          <button type="button" class="dpd-btn dpd-btn-primary" @click="goChangePassword">
+            去修改密码
+          </button>
+        </div>
+      </div>
+    </el-dialog>
   </div>
 </template>
+
+<style scoped>
+:deep(.default-pwd-dialog) {
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.12);
+  overflow: hidden;
+}
+
+:deep(.default-pwd-dialog .el-dialog__header) {
+  display: none;
+}
+
+:deep(.default-pwd-dialog .el-dialog__body) {
+  padding: 26px 24px 22px;
+}
+
+.dpd-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.dpd-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.dpd-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.dpd-title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  color: #0f172a;
+  letter-spacing: -0.015em;
+}
+
+.dpd-desc {
+  margin: 0 0 22px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #64748b;
+}
+
+.dpd-code {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #f1f5f9;
+  color: #0f172a;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.dpd-actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.dpd-btn {
+  height: 40px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.1s ease;
+}
+
+.dpd-btn:active {
+  transform: scale(0.985);
+}
+
+.dpd-btn-secondary {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+}
+
+.dpd-btn-secondary:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.dpd-btn-primary {
+  background: #18181b;
+  border: 1px solid #18181b;
+  color: #ffffff;
+}
+
+.dpd-btn-primary:hover {
+  background: #27272a;
+  border-color: #27272a;
+}
+</style>

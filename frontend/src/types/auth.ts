@@ -24,6 +24,7 @@ export interface LoginResult {
   username: string
   nickname: string
   role: UserRole
+  defaultPassword?: boolean
 }
 
 /** 当前用户信息（GET /user/me） */

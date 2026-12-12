@@ -12,4 +12,5 @@ public class LoginVO {
     private String username;
     private String nickname;
     private Integer role;
+    private Boolean defaultPassword;
 }

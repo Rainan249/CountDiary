@@ -74,7 +74,8 @@ public class AuthService {
         int tokenVersion = user.getTokenVersion() == null ? 0 : user.getTokenVersion();
         String token = jwtUtil.generateToken(user.getId(), user.getUsername(), tokenVersion);
         Integer role = user.getRole() == null ? 0 : user.getRole();
-        return new LoginVO(token, user.getId(), user.getUsername(), user.getNickname(), role);
+        boolean isDefaultPassword = "123456".equals(request.getPassword());
+        return new LoginVO(token, user.getId(), user.getUsername(), user.getNickname(), role, isDefaultPassword);
     }
 
     /**

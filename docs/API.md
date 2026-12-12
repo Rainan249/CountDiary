@@ -78,7 +78,8 @@
   "userId": 1,
   "username": "rainan",
   "nickname": "Rainan",
-  "role": 0 // 0-普通用户，1-管理员
+  "role": 0, // 0-普通用户，1-管理员
+  "defaultPassword": false // 是否仍在使用默认密码（123456）
 }
 ```
 - **业务规则**: `status = 0` 的禁用账号返回 `403` 与「该账号已被管理员禁用」；已登录账号被禁用后，后续携带 Token 的请求同样返回 `403`。登录成功会刷新 `last_active_at`、`active_days`、`streak_days`。
