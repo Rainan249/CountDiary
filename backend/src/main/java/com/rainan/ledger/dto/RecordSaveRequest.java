@@ -27,4 +27,10 @@ public class RecordSaveRequest {
 
     @Size(max = 200, message = "备注最长 200 个字符")
     private String remark;
+
+    @jakarta.validation.constraints.Pattern(
+            regexp = "^(刚需|社交|犒劳|冲动)?$",
+            message = "消费标签仅支持：刚需、社交、犒劳、冲动"
+    )
+    private String moodTag;
 }

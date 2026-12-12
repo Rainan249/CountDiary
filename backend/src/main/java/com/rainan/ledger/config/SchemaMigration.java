@@ -57,6 +57,8 @@ public class SchemaMigration implements ApplicationRunner {
                     "ALTER TABLE biz_vault_record ADD COLUMN goal_id INTEGER DEFAULT NULL");
             addColumnIfMissing(statement, "biz_ai_config", "use_default",
                     "ALTER TABLE biz_ai_config ADD COLUMN use_default INTEGER NOT NULL DEFAULT 0");
+            addColumnIfMissing(statement, "biz_record", "mood_tag",
+                    "ALTER TABLE biz_record ADD COLUMN mood_tag TEXT DEFAULT NULL");
             try {
                 statement.execute(
                         "CREATE INDEX IF NOT EXISTS idx_vault_user_goal ON biz_vault_record (user_id, goal_id)");

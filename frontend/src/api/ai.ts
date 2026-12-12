@@ -9,6 +9,7 @@ import type {
   DiagnosisPayload,
   DiagnosisReport,
   FetchModelsDTO,
+  RecordItem,
 } from '@/types'
 import { getToken } from '@/utils/token'
 import { streamChat as mockStreamChat } from '@/mock/ai'
@@ -220,11 +221,16 @@ export function fetchAvailableModels(payload: FetchModelsDTO): Promise<string[]>
   return request<string[]>({ url: '/ai/models', method: 'post', data: payload })
 }
 
+export function quickRecord(text: string): Promise<RecordItem> {
+  return request<RecordItem>({ url: '/ai/quick-record', method: 'post', data: { text } })
+}
+
 export const aiApi = {
   chat,
   diagnose,
   latestDiagnosis,
   suggestBudget,
+  quickRecord,
   getAiConfig,
   saveAiConfig,
   useDefaultAiConfig,

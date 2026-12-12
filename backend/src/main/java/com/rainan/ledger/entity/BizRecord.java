@@ -37,6 +37,11 @@ public class BizRecord {
     private String remark;
 
     /**
+     * 消费标签（可选）：刚需 / 社交 / 犒劳 / 冲动
+     */
+    private String moodTag;
+
+    /**
      * 录入来源：0-手动录入，1-固定模板生成，2-AI助手记账
      */
     private Integer source;

@@ -60,6 +60,7 @@ CREATE TABLE `biz_record` (
                               `amount` DECIMAL(10, 2) NOT NULL COMMENT '金额（必须大于0）',
                               `record_date` DATE NOT NULL COMMENT '实际消费/入账日期（统计口径依据）',
                               `remark` VARCHAR(200) DEFAULT '' COMMENT '消费备注',
+                              `mood_tag` VARCHAR(16) DEFAULT NULL COMMENT '消费标签：刚需/社交/犒劳/冲动',
                               `source` TINYINT NOT NULL DEFAULT 0 COMMENT '录入来源：0-手动录入，1-固定模板生成，2-AI助手记账',
                               `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
                               `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',

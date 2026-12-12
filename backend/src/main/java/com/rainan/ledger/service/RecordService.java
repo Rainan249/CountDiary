@@ -63,6 +63,7 @@ public class RecordService {
         record.setAmount(LedgerMath.money(request.getAmount()));
         record.setRecordDate(request.getRecordDate());
         record.setRemark(request.getRemark() == null ? "" : request.getRemark());
+        record.setMoodTag(normalizeMoodTag(request.getMoodTag()));
         record.setSource(0);
         recordMapper.insert(record);
         userActivityService.touch(record.getUserId());
@@ -78,6 +79,7 @@ public class RecordService {
         record.setAmount(LedgerMath.money(request.getAmount()));
         record.setRecordDate(request.getRecordDate());
         record.setRemark(request.getRemark() == null ? "" : request.getRemark());
+        record.setMoodTag(normalizeMoodTag(request.getMoodTag()));
         recordMapper.updateById(record);
     }
 
@@ -125,7 +127,17 @@ public class RecordService {
         if (query.getKeyword() != null && !query.getKeyword().isBlank()) {
             wrapper.like(BizRecord::getRemark, query.getKeyword().trim());
         }
+        if (query.getMoodTag() != null && !query.getMoodTag().isBlank()) {
+            wrapper.eq(BizRecord::getMoodTag, query.getMoodTag().trim());
+        }
         return wrapper;
+    }
+
+    private String normalizeMoodTag(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        return raw.trim();
     }
 
     private BizCategory requireExpenseCategory(Long categoryId) {

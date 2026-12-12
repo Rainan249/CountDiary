@@ -18,16 +18,20 @@ const store = useLedgerStore()
 const formRef = ref<FormInstance>()
 const submitting = ref(false)
 
+const MOOD_TAGS = ['刚需', '社交', '犒劳', '冲动'] as const
+
 const form = reactive<{
   categoryId?: number
   amount?: number
   recordDate: string
   remark: string
+  moodTag: string
 }>({
   categoryId: undefined,
   amount: undefined,
   recordDate: todayStr(),
   remark: '',
+  moodTag: '',
 })
 
 const rules: FormRules = {
@@ -54,12 +58,18 @@ function initForm(): void {
     form.amount = props.record.amount
     form.recordDate = props.record.recordDate
     form.remark = props.record.remark
+    form.moodTag = props.record.moodTag ?? ''
     return
   }
   form.categoryId = props.defaultCategoryId
   form.amount = 12
   form.recordDate = props.defaultDate ?? todayStr()
   form.remark = ''
+  form.moodTag = ''
+}
+
+function toggleMoodTag(tag: string): void {
+  form.moodTag = form.moodTag === tag ? '' : tag
 }
 
 async function submit(): Promise<void> {
@@ -71,6 +81,7 @@ async function submit(): Promise<void> {
     amount: form.amount,
     recordDate: form.recordDate,
     remark: form.remark.trim(),
+    moodTag: form.moodTag || undefined,
   }
 
   submitting.value = true
@@ -156,6 +167,20 @@ watch(
           placeholder="例如：二食堂麻辣烫"
         />
       </el-form-item>
+      <el-form-item label="消费标签（可选）">
+        <div class="mood-tag-row">
+          <button
+            v-for="tag in MOOD_TAGS"
+            :key="tag"
+            type="button"
+            class="mood-tag-pill"
+            :class="[{ 'is-active': form.moodTag === tag }, tag === '冲动' ? 'is-impulse' : '']"
+            @click="toggleMoodTag(tag)"
+          >
+            {{ tag }}
+          </button>
+        </div>
+      </el-form-item>
     </el-form>
     <template #footer>
       <el-button @click="visible = false">取消</el-button>
@@ -163,3 +188,41 @@ watch(
     </template>
   </el-dialog>
 </template>
+
+<style scoped>
+.mood-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mood-tag-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mood-tag-pill:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.mood-tag-pill.is-active {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  font-weight: 600;
+}
+
+.mood-tag-pill.is-impulse.is-active {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #dc2626;
+}
+</style>

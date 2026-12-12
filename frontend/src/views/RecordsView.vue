@@ -414,7 +414,16 @@ function changePage(value: number): void {
           </el-table-column>
           <el-table-column prop="remark" label="备注" min-width="180" show-overflow-tooltip>
             <template #default="{ row }">
-              <span :class="{ muted: !row.remark }">{{ row.remark || '—' }}</span>
+              <span class="remark-cell">
+                <span :class="{ muted: !row.remark }">{{ row.remark || '—' }}</span>
+                <span
+                  v-if="row.moodTag"
+                  class="record-mood-tag"
+                  :class="{ 'is-impulse': row.moodTag === '冲动' }"
+                >
+                  {{ row.moodTag }}
+                </span>
+              </span>
             </template>
           </el-table-column>
           <el-table-column label="来源" width="82" align="center">
@@ -677,5 +686,26 @@ function changePage(value: number): void {
   .records-filters .filter-keyword {
     grid-column: auto;
   }
+}
+
+.remark-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.record-mood-tag {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  font-size: 10.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.record-mood-tag.is-impulse {
+  background: #fef2f2;
+  color: #dc2626;
 }
 </style>

@@ -49,6 +49,23 @@ export interface MonthlyComparisonItem {
   expense: number
 }
 
+export interface MonthlyInsights {
+  month: string
+  hasBudget: boolean
+  remainingDays: number
+  dailyAllowance: number
+  recent7dDailyAvg: number
+  projectedMonthExpense: number
+  projectedBalance: number | null
+  latteCount: number
+  latteAmount: number
+  latteRatio: number
+  impulseCount: number
+  impulseAmount: number
+  impulseRatio: number
+  highlights: string[]
+}
+
 /** 分类排行查询参数 */
 export interface CategoryRankingQuery {
   startDate: string

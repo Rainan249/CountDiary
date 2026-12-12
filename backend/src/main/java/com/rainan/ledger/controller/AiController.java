@@ -5,11 +5,14 @@ import com.rainan.ledger.common.UserContext;
 import com.rainan.ledger.dto.ChatRequest;
 import com.rainan.ledger.dto.DiagnosisRequest;
 import com.rainan.ledger.dto.BudgetSuggestionRequest;
+import com.rainan.ledger.dto.QuickRecordRequest;
 import com.rainan.ledger.service.AiBudgetSuggestionService;
 import com.rainan.ledger.service.AiChatService;
 import com.rainan.ledger.service.AiDiagnosisService;
+import com.rainan.ledger.service.AiQuickRecordService;
 import com.rainan.ledger.vo.BudgetSuggestionVO;
 import com.rainan.ledger.vo.DiagnosisReportVO;
+import com.rainan.ledger.vo.RecordVO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -29,6 +32,7 @@ public class AiController {
     private final AiChatService aiChatService;
     private final AiDiagnosisService aiDiagnosisService;
     private final AiBudgetSuggestionService aiBudgetSuggestionService;
+    private final AiQuickRecordService aiQuickRecordService;
 
     @PostMapping(value = "/chat", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<String> chat(@Valid @RequestBody ChatRequest request) {
@@ -50,5 +54,10 @@ public class AiController {
     @PostMapping("/budget-suggestion")
     public Result<BudgetSuggestionVO> budgetSuggestion(@Valid @RequestBody BudgetSuggestionRequest request) {
         return Result.success(aiBudgetSuggestionService.suggest(request));
+    }
+
+    @PostMapping("/quick-record")
+    public Result<RecordVO> quickRecord(@Valid @RequestBody QuickRecordRequest request) {
+        return Result.success(aiQuickRecordService.parseAndSave(request.getText()));
     }
 }

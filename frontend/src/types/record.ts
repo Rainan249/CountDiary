@@ -13,6 +13,7 @@ export interface RecordItem {
   /** YYYY-MM-DD */
   recordDate: string
   remark: string
+  moodTag?: string | null
   source: RecordSource
   /** YYYY-MM-DD HH:mm:ss */
   createdAt: string
@@ -24,6 +25,7 @@ export interface RecordQuery extends PageQuery {
   endDate?: string
   categoryId?: number
   keyword?: string
+  moodTag?: string
 }
 
 /** 新增 / 修改账单入参（固定为支出） */
@@ -32,6 +34,7 @@ export interface RecordPayload {
   amount: number
   recordDate: string
   remark?: string
+  moodTag?: string
 }
 
 /** 导出 Excel 的筛选参数（无分页） */

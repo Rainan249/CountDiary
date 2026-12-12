@@ -19,4 +19,5 @@ public class RecordQueryRequest {
 
     private Long categoryId;
     private String keyword;
+    private String moodTag;
 }

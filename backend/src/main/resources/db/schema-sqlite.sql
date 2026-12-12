@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS biz_record (
     amount     DECIMAL(10, 2) NOT NULL,
     record_date TEXT   NOT NULL,
     remark     TEXT    DEFAULT '',
+    mood_tag   TEXT    DEFAULT NULL,
     source     INTEGER NOT NULL DEFAULT 0,
     created_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
     updated_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),

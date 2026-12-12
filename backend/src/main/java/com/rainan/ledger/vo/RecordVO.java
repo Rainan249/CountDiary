@@ -23,6 +23,7 @@ public class RecordVO {
     private BigDecimal amount;
     private LocalDate recordDate;
     private String remark;
+    private String moodTag;
     private Integer source;
     private LocalDateTime createdAt;
 
@@ -37,6 +38,7 @@ public class RecordVO {
                 LedgerMath.money(record.getAmount()),
                 record.getRecordDate(),
                 record.getRemark(),
+                record.getMoodTag(),
                 record.getSource(),
                 record.getCreatedAt());
     }

@@ -38,6 +38,7 @@ export type {
   DailyAmount,
   HeatmapData,
   MonthlyComparisonItem,
+  MonthlyInsights,
   CategoryRankingQuery,
   MonthQuery,
   MonthlyComparisonQuery,

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { vaultApi } from '@/api'
+import { aiApi, analyticsApi, vaultApi } from '@/api'
+import type { MonthlyInsights, RecordItem } from '@/types'
 import { useLedgerStore } from '@/stores/ledger'
 import { formatMoney, ALERT_LABELS } from '@/utils/format'
 import { monthLabel, monthRange } from '@/utils/date'
@@ -31,6 +32,79 @@ const transferring = ref(false)
 const previewTitle = ref('')
 const previewFilters = ref<PreviewFilter>({ ...monthRange(store.month) })
 
+const insights = ref<MonthlyInsights | null>(null)
+const quickText = ref('')
+const quickLoading = ref(false)
+const lastQuickRecord = ref<RecordItem | null>(null)
+
+const QUICK_EXAMPLES = [
+  '中午二食堂麻辣烫花了 18.5 元',
+  '瑞幸生椰拿铁 16 犒劳一下',
+  '晚上和室友拼单烧烤花了 46.5',
+  '买专业课教材和打印 42 元',
+  '昨天打车回宿舍 14.2 元',
+]
+const typedPlaceholder = ref('试试输入：' + QUICK_EXAMPLES[0])
+let exampleIndex = 0
+let charIndex = QUICK_EXAMPLES[0]!.length
+let deleting = false
+let typeTimer: ReturnType<typeof setTimeout> | undefined
+
+function stepTypewriter(): void {
+  const current = QUICK_EXAMPLES[exampleIndex] ?? QUICK_EXAMPLES[0]!
+  if (!deleting) {
+    if (charIndex < current.length) {
+      charIndex++
+      typedPlaceholder.value = '试试输入：' + current.slice(0, charIndex)
+      typeTimer = setTimeout(stepTypewriter, 55)
+    } else {
+      deleting = true
+      typeTimer = setTimeout(stepTypewriter, 2200)
+    }
+  } else if (charIndex > 0) {
+    charIndex--
+    typedPlaceholder.value = '试试输入：' + current.slice(0, charIndex)
+    typeTimer = setTimeout(stepTypewriter, 28)
+  } else {
+    deleting = false
+    exampleIndex = (exampleIndex + 1) % QUICK_EXAMPLES.length
+    typeTimer = setTimeout(stepTypewriter, 260)
+  }
+}
+
+async function loadInsights(): Promise<void> {
+  try {
+    insights.value = await analyticsApi.insights(store.month)
+  } catch {
+    insights.value = null
+  }
+}
+
+async function submitQuickRecord(): Promise<void> {
+  const text = quickText.value.trim()
+  if (!text || quickLoading.value) return
+  quickLoading.value = true
+  try {
+    const saved = await aiApi.quickRecord(text)
+    lastQuickRecord.value = saved
+    quickText.value = ''
+    ElMessage.success(`已记账：${saved.categoryName} -¥${formatMoney(saved.amount)}`)
+    await Promise.all([store.refreshAll(), loadInsights()])
+  } catch {
+    // 错误提示由全局响应拦截器统一弹出
+  } finally {
+    quickLoading.value = false
+  }
+}
+
+watch(
+  () => [store.month, store.overview?.expenseCount, store.overview?.totalExpense],
+  () => {
+    void loadInsights()
+  },
+  { immediate: true },
+)
+
 const nickname = computed(() => store.me?.nickname ?? '同学')
 const currentHour = ref(new Date().getHours())
 const greeting = computed(() => greetingForHour(currentHour.value, nickname.value))
@@ -40,10 +114,15 @@ onMounted(() => {
   hourTimer = setInterval(() => {
     currentHour.value = new Date().getHours()
   }, 60_000)
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  if (!reducedMotion) {
+    typeTimer = setTimeout(stepTypewriter, 2200)
+  }
 })
 
 onBeforeUnmount(() => {
   if (hourTimer !== undefined) clearInterval(hourTimer)
+  if (typeTimer !== undefined) clearTimeout(typeTimer)
 })
 
 const eyebrowPeriod = computed(() => {
@@ -166,35 +245,37 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
           </span>
         </div>
       </div>
-
-      <div class="hero-ai">
-        <div class="ai-entry-bar">
-          <span class="finance-state" :class="`is-${financeStatus.tone}`">
-            <span class="finance-dot" aria-hidden="true"></span>
-            {{ financeStatus.label }}
-          </span>
-          <span class="ai-entry-divider" aria-hidden="true"></span>
-          <button type="button" class="ai-entry-trigger" @click="store.openAiDrawer()">
-            <span class="ai-entry-placeholder">“跟 AI 说一句，如：午饭 18 元...”</span>
-            <span class="ai-entry-right">
-              <kbd class="ai-entry-kbd">⌘K</kbd>
-              <span class="ai-entry-arrow" aria-hidden="true">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M5 12h13M13 6.5 18.5 12 13 17.5" />
-              </svg>
-              </span>
-            </span>
-          </button>
-        </div>
-      </div>
     </header>
+
+    <!-- 一句话极速记账条 -->
+    <section class="card quick-record-bar">
+      <div class="qrb-input-wrap">
+        <span class="qrb-badge">⚡ 一句话记账</span>
+        <input
+          v-model="quickText"
+          type="text"
+          class="qrb-input"
+          maxlength="200"
+          :placeholder="typedPlaceholder"
+          @keyup.enter="submitQuickRecord"
+        />
+        <button
+          type="button"
+          class="qrb-submit"
+          :disabled="quickLoading || !quickText.trim()"
+          @click="submitQuickRecord"
+        >
+          {{ quickLoading ? '解析中...' : '记一笔' }}
+        </button>
+      </div>
+      <div v-if="lastQuickRecord" class="qrb-result">
+        <span>已自动归类为</span>
+        <strong>{{ lastQuickRecord.categoryName }}</strong>
+        <span class="qrb-amt">-¥{{ formatMoney(lastQuickRecord.amount) }}</span>
+        <span v-if="lastQuickRecord.moodTag" class="qrb-tag">{{ lastQuickRecord.moodTag }}</span>
+        <span class="qrb-date">{{ lastQuickRecord.recordDate }}</span>
+      </div>
+    </section>
 
     <section class="kpi-grid">
       <article class="kpi-hero">
@@ -232,7 +313,10 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
             <span v-if="budgetUsedPercent > 100" class="hero-meter-over">
               已超支 <MoneyText :value="Math.abs(remaining)" />
             </span>
-            <span v-else>日均可用 <MoneyText :value="dailyAvailable" /></span>
+            <span v-else>
+              今日可用 <MoneyText :value="insights?.dailyAllowance ?? dailyAvailable" /> / 天
+              <template v-if="insights"> · 距月底 {{ insights.remainingDays }} 天</template>
+            </span>
           </div>
           <div class="hero-meter-track">
             <span :style="{ width: `${budgetBarPercent}%` }"></span>
@@ -313,6 +397,16 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
       </article>
     </section>
 
+    <!-- 实时消费洞察简报 -->
+    <section v-if="insights && insights.highlights.length" class="card advisor-highlights">
+      <span class="ah-title">实时洞察</span>
+      <div class="ah-pills">
+        <span v-for="(tip, idx) in insights.highlights" :key="idx" class="ah-pill">
+          {{ tip }}
+        </span>
+      </div>
+    </section>
+
     <section v-if="achievements" class="card achievement-card">
       <div class="achievement-summary">
         <span class="achievement-flame" aria-hidden="true">
@@ -341,13 +435,34 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
       </div>
       <div class="achievement-badges">
         <article
-          v-for="badge in achievements.badges"
+          v-for="(badge, index) in achievements.badges"
           :key="badge.code"
           class="achievement-badge"
           :class="{ 'is-unlocked': badge.unlocked }"
         >
           <span class="achievement-badge-mark" aria-hidden="true">
-            {{ badge.unlocked ? '★' : '☆' }}
+            <svg v-if="index === 0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" />
+            </svg>
+            <svg v-else-if="index === 1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3c2 3.2 5 4.8 5 8.5a5 5 0 0 1-10 0C7 8.4 9.5 6.4 12 3z" />
+              <path d="M12 16.5a2 2 0 0 1-2-2c0-1.2 1-2 2-3.2 1 1.2 2 2 2 3.2a2 2 0 0 1-2 2z" />
+            </svg>
+            <svg v-else-if="index === 2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
+              <path d="M8 3v4M16 3v4M3.5 10h17" />
+              <path d="m9.5 14.5 2 2 3.5-3.5" />
+            </svg>
+            <svg v-else-if="index === 3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3 3.5 7.5 12 12l8.5-4.5L12 3z" />
+              <path d="M3.5 12 12 16.5l8.5-4.5" />
+              <path d="M3.5 16.5 12 21l8.5-4.5" />
+            </svg>
+            <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 4h8v5a4 4 0 0 1-8 0V4z" />
+              <path d="M8 6H5.5a1.5 1.5 0 0 0 0 3H8M16 6h2.5a1.5 1.5 0 0 1 0 3H16" />
+              <path d="M12 13v4M9 20h6" />
+            </svg>
           </span>
           <div class="achievement-badge-copy">
             <strong>{{ badge.name }}</strong>
@@ -775,13 +890,29 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
 
 .achievement-badge-mark {
   flex-shrink: 0;
-  font-size: 13px;
-  line-height: 1.35;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
   color: var(--muted-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 1px;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.achievement-badge-mark svg {
+  width: 14px;
+  height: 14px;
 }
 
 .achievement-badge.is-unlocked .achievement-badge-mark {
+  background: #ffffff;
+  border-color: var(--brand-line);
   color: var(--brand);
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.12);
 }
 
 .achievement-badge-copy {
@@ -851,6 +982,144 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
 
   .ai-entry-bar {
     max-width: none;
+  }
+}
+
+/* ---------- 一句话极速记账 & 智能消费参谋 ---------- */
+.quick-record-bar {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.quick-record-bar:focus-within {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.qrb-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.qrb-badge {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.qrb-input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.qrb-input::placeholder {
+  color: var(--muted-soft);
+}
+
+.qrb-submit {
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 9px;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.qrb-submit:hover:not(:disabled) {
+  background: var(--btn-primary-hover);
+}
+
+.qrb-submit:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.qrb-result {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line-soft);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.qrb-result strong {
+  color: var(--ink);
+}
+
+.qrb-amt {
+  font-weight: 700;
+  color: var(--danger);
+}
+
+.qrb-tag {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.advisor-highlights {
+  margin-top: 16px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ah-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--brand-dark);
+  white-space: nowrap;
+}
+
+.ah-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ah-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+@media (max-width: 960px) {
+  .advisor-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .qrb-badge {
+    display: none;
   }
 }
 </style>

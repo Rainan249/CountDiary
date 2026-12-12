@@ -6,6 +6,7 @@ import com.rainan.ledger.vo.CategoryRankingVO;
 import com.rainan.ledger.vo.DailyAmountVO;
 import com.rainan.ledger.vo.HeatmapVO;
 import com.rainan.ledger.vo.MonthlyComparisonVO;
+import com.rainan.ledger.vo.MonthlyInsightsVO;
 import com.rainan.ledger.vo.MonthlyOverviewVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -50,5 +51,10 @@ public class AnalyticsController {
     public Result<List<MonthlyComparisonVO>> monthlyComparison(
             @RequestParam(required = false, defaultValue = "6") Integer months) {
         return Result.success(analyticsService.monthlyComparison(months));
+    }
+
+    @GetMapping("/insights")
+    public Result<MonthlyInsightsVO> insights(@RequestParam String month) {
+        return Result.success(analyticsService.insights(month));
     }
 }
