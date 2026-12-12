@@ -3020,13 +3020,26 @@ a {
   padding: 40px 32px;
 }
 
-.login-card {
+.login-card-stage {
   width: min(420px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.login-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
   padding: 30px 30px 24px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 16px;
   box-shadow: var(--shadow-pop);
+}
+
+.password-field-wrap {
+  width: 100%;
 }
 
 .login-card-head {
@@ -3060,9 +3073,68 @@ a {
   border-radius: 999px;
 }
 
+.login-card .el-input__wrapper {
+  position: relative;
+  padding: 4px 2px;
+  background: transparent;
+  border-radius: 0;
+  border-bottom: 1.5px solid var(--line);
+  box-shadow: none !important;
+  transition: border-color 0.2s ease;
+}
+
+.login-card .el-input__wrapper:hover {
+  border-bottom-color: #a1a1aa;
+}
+
+.login-card .el-input__wrapper::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  right: 50%;
+  bottom: -1.5px;
+  height: 2px;
+  background: var(--brand);
+  pointer-events: none;
+  transition: left 0.24s ease, right 0.24s ease;
+}
+
+.login-card .el-input__wrapper.is-focus::after {
+  left: 0;
+  right: 0;
+}
+
+.login-card .el-form-item.is-error .el-input__wrapper {
+  border-bottom-color: var(--el-color-danger);
+}
+
+.login-card .el-form-item.is-error .el-input__wrapper::after {
+  background: var(--el-color-danger);
+}
+
+.login-card .login-input-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  transition: color 0.2s ease;
+}
+
+.login-card .el-input__wrapper.is-focus .login-input-icon {
+  color: var(--brand);
+}
+
+.login-card input:-webkit-autofill,
+.login-card input:-webkit-autofill:hover,
+.login-card input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px var(--surface) inset !important;
+  -webkit-text-fill-color: var(--ink) !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
 .login-submit {
   width: 100%;
-  margin-top: 6px;
+  margin-top: 8px;
+  border-radius: 10px;
 }
 
 /* ---------- 响应式 ---------- */

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import type { FormInstance, FormRules } from 'element-plus'
 import { login, register } from '@/api'
+import LoginMascots, { type MascotMode, type MascotMood } from '@/components/LoginMascots.vue'
 import { useAiChatStore } from '@/stores/aiChat'
 import { resetClientSession } from '@/utils/session'
 import { setRole, setToken } from '@/utils/token'
@@ -15,6 +16,74 @@ const tab = ref<'login' | 'register'>('login')
 const loading = ref(false)
 const loginFormRef = ref<FormInstance>()
 const registerFormRef = ref<FormInstance>()
+
+const passwordFocused = ref(false)
+const passwordVisible = ref(false)
+const mascotMood = ref<MascotMood>('idle')
+let moodTimer: number | null = null
+
+const mascotMode = computed<MascotMode>(() => {
+  if (passwordVisible.value) return 'peeking'
+  if (passwordFocused.value) return 'hiding'
+  return 'tracking'
+})
+
+function triggerErrorMood(): void {
+  mascotMood.value = 'error'
+  if (moodTimer !== null) window.clearTimeout(moodTimer)
+  moodTimer = window.setTimeout(() => {
+    mascotMood.value = 'idle'
+    moodTimer = null
+  }, 500)
+}
+
+function syncPasswordInputState(container: EventTarget | null): void {
+  if (!(container instanceof HTMLElement)) return
+  const input = container.querySelector('input')
+  passwordVisible.value = input?.type === 'text'
+}
+
+let pointerInsidePasswordWrap = false
+
+function onPasswordPointerDown(): void {
+  pointerInsidePasswordWrap = true
+  window.setTimeout(() => {
+    pointerInsidePasswordWrap = false
+  }, 200)
+}
+
+function onPasswordFocusIn(event: FocusEvent): void {
+  passwordFocused.value = true
+  syncPasswordInputState(event.currentTarget)
+}
+
+function onPasswordFocusOut(event: FocusEvent): void {
+  const current = event.currentTarget
+  if (!(current instanceof HTMLElement)) return
+  if (event.relatedTarget instanceof Node && current.contains(event.relatedTarget)) {
+    return
+  }
+  window.setTimeout(() => {
+    if (pointerInsidePasswordWrap || current.contains(document.activeElement)) {
+      syncPasswordInputState(current)
+      return
+    }
+    passwordFocused.value = false
+    syncPasswordInputState(current)
+  }, 0)
+}
+
+function onPasswordClick(event: MouseEvent): void {
+  const target = event.currentTarget
+  void nextTick(() => {
+    syncPasswordInputState(target)
+  })
+}
+
+watch(tab, () => {
+  passwordFocused.value = false
+  passwordVisible.value = false
+})
 
 const loginForm = reactive({
   username: '',
@@ -85,7 +154,10 @@ function redirectAfterLogin(role: UserRole): void {
 
 async function submitLogin(): Promise<void> {
   const valid = await loginFormRef.value?.validate().catch(() => false)
-  if (!valid) return
+  if (!valid) {
+    triggerErrorMood()
+    return
+  }
   loading.value = true
   try {
     const result = await login({ username: loginForm.username.trim(), password: loginForm.password })
@@ -96,6 +168,7 @@ async function submitLogin(): Promise<void> {
     ElMessage.success(`欢迎回来，${result.nickname}`)
     redirectAfterLogin(result.role)
   } catch {
+    triggerErrorMood()
     // 错误提示由全局响应拦截器统一弹出
   } finally {
     loading.value = false
@@ -104,7 +177,10 @@ async function submitLogin(): Promise<void> {
 
 async function submitRegister(): Promise<void> {
   const valid = await registerFormRef.value?.validate().catch(() => false)
-  if (!valid) return
+  if (!valid) {
+    triggerErrorMood()
+    return
+  }
   loading.value = true
   try {
     await register({
@@ -123,6 +199,7 @@ async function submitRegister(): Promise<void> {
     ElMessage.success('注册成功，已为你登录')
     redirectAfterLogin(result.role)
   } catch {
+    triggerErrorMood()
     // 错误提示由全局响应拦截器统一弹出
   } finally {
     loading.value = false
@@ -161,67 +238,123 @@ async function submitRegister(): Promise<void> {
     </section>
 
     <section class="login-form-side">
-      <div class="login-card">
-        <div class="login-card-head">
-          <h3>进入你的账本</h3>
+      <div class="login-card-stage">
+        <LoginMascots :mode="mascotMode" :mood="mascotMood" />
+        <div class="login-card">
+          <div class="login-card-head">
+            <h3>进入你的账本</h3>
+          </div>
+
+          <el-tabs v-model="tab" class="login-tabs">
+            <el-tab-pane label="登录" name="login">
+              <el-form
+                ref="loginFormRef"
+                :model="loginForm"
+                :rules="loginRules"
+                label-position="top"
+                @submit.prevent="submitLogin"
+              >
+                <el-form-item label="用户名" prop="username">
+                  <el-input v-model="loginForm.username" size="large" placeholder="请输入用户名">
+                    <template #prefix>
+                      <svg class="login-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                        <circle cx="12" cy="7" r="4" />
+                      </svg>
+                    </template>
+                  </el-input>
+                </el-form-item>
+                <el-form-item label="密码" prop="password">
+                  <div
+                    class="password-field-wrap"
+                    @pointerdown="onPasswordPointerDown"
+                    @focusin="onPasswordFocusIn"
+                    @focusout="onPasswordFocusOut"
+                    @click="onPasswordClick"
+                  >
+                    <el-input
+                      v-model="loginForm.password"
+                      size="large"
+                      type="password"
+                      show-password
+                      placeholder="请输入密码"
+                      @keyup.enter="submitLogin"
+                    >
+                      <template #prefix>
+                        <svg class="login-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                        </svg>
+                      </template>
+                    </el-input>
+                  </div>
+                </el-form-item>
+                <el-button type="primary" size="large" class="login-submit" :loading="loading" @click="submitLogin">
+                  进入账本
+                </el-button>
+              </el-form>
+            </el-tab-pane>
+
+            <el-tab-pane label="注册" name="register">
+              <el-form
+                ref="registerFormRef"
+                :model="registerForm"
+                :rules="registerRules"
+                label-position="top"
+              >
+                <el-form-item label="用户名" prop="username">
+                  <el-input v-model="registerForm.username" size="large" placeholder="4-32 位字母/数字/下划线">
+                    <template #prefix>
+                      <svg class="login-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                        <circle cx="12" cy="7" r="4" />
+                      </svg>
+                    </template>
+                  </el-input>
+                </el-form-item>
+                <el-form-item label="昵称" prop="nickname">
+                  <el-input v-model="registerForm.nickname" size="large" placeholder="显示在账本里的名字">
+                    <template #prefix>
+                      <svg class="login-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+                        <line x1="9" y1="9" x2="9.01" y2="9" />
+                        <line x1="15" y1="9" x2="15.01" y2="9" />
+                      </svg>
+                    </template>
+                  </el-input>
+                </el-form-item>
+                <el-form-item label="密码" prop="password">
+                  <div
+                    class="password-field-wrap"
+                    @pointerdown="onPasswordPointerDown"
+                    @focusin="onPasswordFocusIn"
+                    @focusout="onPasswordFocusOut"
+                    @click="onPasswordClick"
+                  >
+                    <el-input
+                      v-model="registerForm.password"
+                      size="large"
+                      type="password"
+                      show-password
+                      placeholder="6-20 位"
+                    >
+                      <template #prefix>
+                        <svg class="login-input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                        </svg>
+                      </template>
+                    </el-input>
+                  </div>
+                </el-form-item>
+                <el-button type="primary" size="large" class="login-submit" :loading="loading" @click="submitRegister">
+                  注册并登录
+                </el-button>
+              </el-form>
+            </el-tab-pane>
+          </el-tabs>
         </div>
-
-        <el-tabs v-model="tab" class="login-tabs">
-          <el-tab-pane label="登录" name="login">
-            <el-form
-              ref="loginFormRef"
-              :model="loginForm"
-              :rules="loginRules"
-              label-position="top"
-              @submit.prevent="submitLogin"
-            >
-              <el-form-item label="用户名" prop="username">
-                <el-input v-model="loginForm.username" size="large" placeholder="请输入用户名" />
-              </el-form-item>
-              <el-form-item label="密码" prop="password">
-                <el-input
-                  v-model="loginForm.password"
-                  size="large"
-                  type="password"
-                  show-password
-                  placeholder="请输入密码"
-                  @keyup.enter="submitLogin"
-                />
-              </el-form-item>
-              <el-button type="primary" size="large" class="login-submit" :loading="loading" @click="submitLogin">
-                进入账本
-              </el-button>
-            </el-form>
-          </el-tab-pane>
-
-          <el-tab-pane label="注册" name="register">
-            <el-form
-              ref="registerFormRef"
-              :model="registerForm"
-              :rules="registerRules"
-              label-position="top"
-            >
-              <el-form-item label="用户名" prop="username">
-                <el-input v-model="registerForm.username" size="large" placeholder="4-32 位字母/数字/下划线" />
-              </el-form-item>
-              <el-form-item label="昵称" prop="nickname">
-                <el-input v-model="registerForm.nickname" size="large" placeholder="显示在账本里的名字" />
-              </el-form-item>
-              <el-form-item label="密码" prop="password">
-                <el-input
-                  v-model="registerForm.password"
-                  size="large"
-                  type="password"
-                  show-password
-                  placeholder="6-20 位"
-                />
-              </el-form-item>
-              <el-button type="primary" size="large" class="login-submit" :loading="loading" @click="submitRegister">
-                注册并登录
-              </el-button>
-            </el-form>
-          </el-tab-pane>
-        </el-tabs>
       </div>
     </section>
   </div>
