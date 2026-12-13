@@ -11,7 +11,7 @@ import type {
   AdminUser,
   UserRole,
 } from '@/types'
-import CategoryGlyph from '@/components/CategoryGlyph.vue'
+import CategorySticker from '@/components/CategorySticker.vue'
 import AdminDefaultAiDialog from '@/components/AdminDefaultAiDialog.vue'
 import { adminPrefs, loadAdminPrefs } from '@/utils/adminPrefs'
 
@@ -73,35 +73,60 @@ const aiRate = computed(() =>
   totalUsers.value > 0 ? (aiAdoptedUsers.value / totalUsers.value) * 100 : 0,
 )
 const aiRateText = computed(() => `${aiRate.value.toFixed(1)}%`)
+const todayActiveRateText = computed(() =>
+  totalUsers.value > 0 ? `${((todayActiveUsers.value / totalUsers.value) * 100).toFixed(1)}%` : '0.0%',
+)
+const avgRecordsPerUser = computed(() =>
+  totalUsers.value > 0 ? (totalRecords.value / totalUsers.value).toFixed(1) : '0.0',
+)
 const shares = computed<AdminCategoryShare[]>(() => overview.value?.categoryShares ?? [])
+const totalStructureRecords = computed(() =>
+  shares.value.reduce((sum, item) => sum + (item.recordCount ?? 0), 0),
+)
+const hoveredShareIndex = ref<number | null>(null)
 
-const DONUT_RADIUS = 62
+const DONUT_RADIUS = 72
 const DONUT_LENGTH = 2 * Math.PI * DONUT_RADIUS
+const DONUT_GAP = 2.8
 const DONUT_PALETTE = [
-  '#46637a',
-  '#d3a48c',
-  '#9daab4',
-  '#e9d08a',
-  '#b7a0ab',
-  '#aeaa82',
-  '#354d60',
-  '#696457',
+  '#356891',
+  '#d47a55',
+  '#e5b94e',
+  '#588c79',
+  '#9b6b83',
+  '#969066',
+  '#4e7ca1',
+  '#b4533c',
 ]
+
+function shareColor(index: number): string {
+  return DONUT_PALETTE[index % DONUT_PALETTE.length] ?? '#356891'
+}
 
 const donutSegments = computed(() => {
   let offset = 0
+  const hasMultiple = shares.value.length > 1
   return shares.value.map((item, index) => {
     const share = Math.max(0, Math.min(100, item.percentage))
-    const length = (share / 100) * DONUT_LENGTH
+    const rawLength = (share / 100) * DONUT_LENGTH
+    const visibleLength = hasMultiple ? Math.max(2, rawLength - DONUT_GAP) : rawLength
     const segment = {
+      index,
       categoryName: item.categoryName,
-      color: DONUT_PALETTE[index % DONUT_PALETTE.length] ?? '#46637a',
-      dash: `${length} ${DONUT_LENGTH - length}`,
-      dashoffset: -offset,
+      percentage: item.percentage,
+      recordCount: item.recordCount,
+      color: shareColor(index),
+      dash: `${visibleLength} ${Math.max(0, DONUT_LENGTH - visibleLength)}`,
+      dashoffset: -(offset + (hasMultiple ? DONUT_GAP / 2 : 0)),
     }
-    offset += length
+    offset += rawLength
     return segment
   })
+})
+
+const hoveredShare = computed(() => {
+  if (hoveredShareIndex.value === null) return null
+  return donutSegments.value[hoveredShareIndex.value] ?? null
 })
 
 const dialogOpen = ref(false)
@@ -502,7 +527,7 @@ onBeforeUnmount(() => {
     </header>
 
     <section class="admin-kpi-grid" aria-label="全站宏观指标">
-      <article class="admin-kpi">
+      <article class="admin-kpi is-slate">
         <div class="admin-kpi-head">
           <span class="admin-kpi-label">注册学生数</span>
           <span class="admin-kpi-icon" aria-hidden="true">
@@ -521,9 +546,10 @@ onBeforeUnmount(() => {
           </span>
         </div>
         <p class="admin-kpi-value">{{ formatInt(totalUsers) }}</p>
+        <p class="admin-kpi-sub">已接入 AI <strong>{{ formatInt(aiAdoptedUsers) }}</strong> 位学生</p>
       </article>
 
-      <article class="admin-kpi">
+      <article class="admin-kpi is-butter">
         <div class="admin-kpi-head">
           <span class="admin-kpi-label">今日活跃人数</span>
           <span class="admin-kpi-icon" aria-hidden="true">
@@ -540,9 +566,10 @@ onBeforeUnmount(() => {
           </span>
         </div>
         <p class="admin-kpi-value">{{ formatInt(todayActiveUsers) }}</p>
+        <p class="admin-kpi-sub">今日活跃占比 <strong>{{ todayActiveRateText }}</strong></p>
       </article>
 
-      <article class="admin-kpi">
+      <article class="admin-kpi is-clay">
         <div class="admin-kpi-head">
           <span class="admin-kpi-label">全站累计记账笔数</span>
           <span class="admin-kpi-icon" aria-hidden="true">
@@ -560,9 +587,10 @@ onBeforeUnmount(() => {
           </span>
         </div>
         <p class="admin-kpi-value">{{ formatInt(totalRecords) }}</p>
+        <p class="admin-kpi-sub">学生人均约 <strong>{{ avgRecordsPerUser }}</strong> 笔</p>
       </article>
 
-      <article class="admin-kpi">
+      <article class="admin-kpi is-sage">
         <div class="admin-kpi-head">
           <span class="admin-kpi-label">AI 助手接入率</span>
           <span class="admin-kpi-icon" aria-hidden="true">
@@ -580,47 +608,89 @@ onBeforeUnmount(() => {
           </span>
         </div>
         <p class="admin-kpi-value">{{ aiRateText }}</p>
+        <div class="admin-kpi-meter" aria-hidden="true">
+          <span :style="{ width: `${Math.min(100, Math.max(0, aiRate))}%` }"></span>
+        </div>
       </article>
     </section>
 
     <section v-loading="loadingOverview" class="card admin-structure">
       <header class="admin-section-head">
-        <div>
+        <div class="admin-section-title-group">
           <h2>全站消费结构分布</h2>
+          <span v-if="shares.length" class="admin-section-pill">
+            {{ shares.length }} 个消费分类 · 共 {{ formatInt(totalStructureRecords) }} 笔
+          </span>
         </div>
       </header>
 
       <div v-if="shares.length" class="admin-structure-body">
         <div class="share-donut-wrap">
           <div class="share-donut">
-            <svg viewBox="0 0 160 160" role="img" aria-label="全站消费结构环形图">
+            <svg viewBox="0 0 200 200" role="img" aria-label="全站消费结构环形图">
               <circle
-                cx="80"
-                cy="80"
+                cx="100"
+                cy="100"
+                r="90"
+                fill="none"
+                stroke="var(--line)"
+                stroke-width="1.4"
+                stroke-dasharray="2.5 5.5"
+              />
+              <circle
+                cx="100"
+                cy="100"
                 :r="DONUT_RADIUS"
                 fill="none"
-                stroke="var(--line-soft)"
+                stroke="var(--surface-soft)"
                 stroke-width="18"
-                transform="rotate(-90 80 80)"
+                transform="rotate(-90 100 100)"
               />
               <circle
                 v-for="segment in donutSegments"
                 :key="segment.categoryName"
-                cx="80"
-                cy="80"
+                cx="100"
+                cy="100"
                 :r="DONUT_RADIUS"
                 fill="none"
                 :stroke="segment.color"
-                stroke-width="18"
+                :stroke-width="hoveredShareIndex === segment.index ? 22 : 18"
+                stroke-linecap="butt"
                 :stroke-dasharray="segment.dash"
                 :stroke-dashoffset="segment.dashoffset"
-                transform="rotate(-90 80 80)"
+                transform="rotate(-90 100 100)"
+                class="donut-segment"
+                :class="{
+                  'is-active': hoveredShareIndex === segment.index,
+                  'is-dimmed': hoveredShareIndex !== null && hoveredShareIndex !== segment.index,
+                }"
+                @mouseenter="hoveredShareIndex = segment.index"
+                @mouseleave="hoveredShareIndex = null"
               />
+              <circle
+                cx="100"
+                cy="100"
+                r="54"
+                fill="none"
+                stroke="var(--line)"
+                stroke-width="1"
+                stroke-dasharray="3 3"
+              />
+              <circle cx="100" cy="100" r="49" fill="var(--surface-soft)" />
             </svg>
             <div class="share-donut-center">
-              <span>全站结构</span>
-              <strong>{{ shares.length }}</strong>
-              <em>消费分类</em>
+              <template v-if="hoveredShare">
+                <span>{{ hoveredShare.categoryName }}</span>
+                <strong class="is-pct" :style="{ color: hoveredShare.color }">
+                  {{ hoveredShare.percentage.toFixed(1) }}<small>%</small>
+                </strong>
+                <em>全站 {{ formatInt(hoveredShare.recordCount) }} 笔</em>
+              </template>
+              <template v-else>
+                <span>全站结构</span>
+                <strong>{{ shares.length }}</strong>
+                <em>消费分类</em>
+              </template>
             </div>
           </div>
         </div>
@@ -630,12 +700,21 @@ onBeforeUnmount(() => {
             v-for="(item, index) in shares"
             :key="item.categoryName"
             class="share-card"
+            :class="{ 'is-active': hoveredShareIndex === index }"
+            :style="{ '--share-accent': shareColor(index) }"
+            @mouseenter="hoveredShareIndex = index"
+            @mouseleave="hoveredShareIndex = null"
           >
             <div class="share-card-head">
-              <span class="share-badge" aria-hidden="true">
-                <CategoryGlyph :name="item.icon" />
+              <CategorySticker
+                :category-name="item.categoryName"
+                :icon="item.icon"
+                :size="36"
+              />
+              <span class="share-index">
+                <i class="share-dot" :style="{ background: shareColor(index) }" aria-hidden="true"></i>
+                {{ String(index + 1).padStart(2, '0') }}
               </span>
-              <span class="share-index">{{ String(index + 1).padStart(2, '0') }}</span>
             </div>
             <p class="share-name">{{ item.categoryName }}</p>
             <p class="share-value">
@@ -643,7 +722,12 @@ onBeforeUnmount(() => {
             </p>
             <p class="share-meta">全站 {{ formatInt(item.recordCount) }} 笔</p>
             <div class="share-track" aria-hidden="true">
-              <span :style="{ width: `${Math.min(100, Math.max(0, item.percentage))}%` }"></span>
+              <span
+                :style="{
+                  width: `${Math.min(100, Math.max(0, item.percentage))}%`,
+                  background: shareColor(index),
+                }"
+              ></span>
             </div>
           </article>
         </div>
@@ -653,8 +737,9 @@ onBeforeUnmount(() => {
 
     <section class="card admin-users">
       <header class="admin-users-head">
-        <div>
+        <div class="admin-section-title-group">
           <h2>用户管理中心</h2>
+          <span class="admin-section-pill">共 {{ formatInt(total) }} 位账号</span>
         </div>
         <button type="button" class="admin-primary" @click="openCreate">
           <span aria-hidden="true">+</span>
@@ -1014,8 +1099,9 @@ onBeforeUnmount(() => {
 
 .eyebrow-line {
   width: 28px;
-  height: 1px;
-  background: linear-gradient(90deg, var(--gold), transparent);
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--brand), transparent);
 }
 
 .admin-hero h1 {
@@ -1038,8 +1124,8 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 46px;
-  padding: 0 16px;
+  height: 42px;
+  padding: 0 15px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
@@ -1048,13 +1134,15 @@ onBeforeUnmount(() => {
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+  box-shadow: 0 2px 8px -4px rgba(56, 51, 44, 0.1);
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease, transform 0.16s ease;
 }
 
 .admin-ai-trigger:hover {
   border-color: var(--brand-line);
   color: var(--brand-dark);
   background: var(--brand-soft);
+  transform: translateY(-1px);
 }
 
 .admin-ai-trigger.is-enabled {
@@ -1072,22 +1160,24 @@ onBeforeUnmount(() => {
 
 .admin-ai-trigger.is-enabled .admin-ai-dot {
   background: var(--brand);
-  box-shadow: 0 0 0 3px var(--brand-soft);
+  box-shadow: 0 0 0 3px rgba(53, 104, 145, 0.16);
 }
 
 .privacy-seal {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 8px 14px 8px 10px;
-  border: 1px solid var(--brand-line);
+  gap: 9px;
+  height: 42px;
+  padding: 0 14px 0 8px;
+  border: 1px solid var(--butter-line);
   border-radius: 999px;
-  background: var(--brand-soft);
+  background: var(--butter-soft);
+  box-shadow: 0 2px 8px -4px rgba(56, 51, 44, 0.08);
 }
 
 .privacy-seal-icon {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
@@ -1097,8 +1187,8 @@ onBeforeUnmount(() => {
 }
 
 .privacy-seal-icon svg {
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
 }
 
 .privacy-seal-copy {
@@ -1109,7 +1199,7 @@ onBeforeUnmount(() => {
 
 .privacy-seal-copy strong {
   font-size: 12px;
-  color: var(--brand-dark);
+  color: var(--ink);
   letter-spacing: 0.01em;
 }
 
@@ -1123,16 +1213,64 @@ onBeforeUnmount(() => {
 }
 
 .admin-kpi {
+  --kpi-accent: var(--brand);
+  --kpi-soft: var(--brand-soft);
+  --kpi-line: var(--brand-line);
   position: relative;
   overflow: hidden;
-  min-height: 120px;
-  padding: 20px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 136px;
+  padding: 18px 20px 16px;
   border: 1px solid var(--line);
-  border-top: 2px solid var(--brand);
+  border-top: 3px solid var(--kpi-accent);
   border-radius: var(--radius);
   color: var(--ink);
   background: var(--surface);
   box-shadow: var(--shadow-card);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.admin-kpi:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px -12px rgba(56, 51, 44, 0.2);
+}
+
+.admin-kpi.is-slate {
+  --kpi-accent: var(--brand);
+  --kpi-soft: var(--brand-soft);
+  --kpi-line: var(--brand-line);
+}
+
+.admin-kpi.is-butter {
+  --kpi-accent: var(--butter-ink);
+  --kpi-soft: var(--butter-soft);
+  --kpi-line: var(--butter-line);
+}
+
+.admin-kpi.is-clay {
+  --kpi-accent: #c9744d;
+  --kpi-soft: #fdf0e9;
+  --kpi-line: #ecc8b6;
+}
+
+.admin-kpi.is-sage {
+  --kpi-accent: #4c8572;
+  --kpi-soft: #eaf5f0;
+  --kpi-line: #bad9cb;
+}
+
+:global(html[data-theme='dark']) .admin-kpi.is-clay {
+  --kpi-accent: #e09675;
+  --kpi-soft: rgba(224, 150, 117, 0.16);
+  --kpi-line: rgba(224, 150, 117, 0.34);
+}
+
+:global(html[data-theme='dark']) .admin-kpi.is-sage {
+  --kpi-accent: #7dbba5;
+  --kpi-soft: rgba(125, 187, 165, 0.16);
+  --kpi-line: rgba(125, 187, 165, 0.34);
 }
 
 .admin-kpi > * {
@@ -1142,43 +1280,72 @@ onBeforeUnmount(() => {
 
 .admin-kpi-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
 
 .admin-kpi-label {
-  font-size: 12px;
+  font-size: 12.5px;
+  font-weight: 500;
   letter-spacing: 0.01em;
   color: var(--muted);
 }
 
 .admin-kpi-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--brand);
-  background: var(--brand-soft);
-  border: 1px solid var(--brand-line);
+  color: var(--kpi-accent);
+  background: var(--kpi-soft);
+  border: 1px solid var(--kpi-line);
 }
 
 .admin-kpi-icon svg {
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
 }
 
 .admin-kpi-value {
-  margin-top: 18px;
+  margin-top: 14px;
   font-family: var(--font-display);
-  font-size: 30px;
+  font-size: 32px;
   font-weight: 700;
   letter-spacing: -0.03em;
-  line-height: 1;
+  line-height: 1.05;
   color: var(--ink);
   font-variant-numeric: tabular-nums lining-nums;
+}
+
+.admin-kpi-sub {
+  margin-top: 10px;
+  font-size: 11.5px;
+  color: var(--muted-soft);
+}
+
+.admin-kpi-sub strong {
+  font-weight: 600;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-kpi-meter {
+  height: 5px;
+  margin-top: 14px;
+  border-radius: 999px;
+  background: var(--line-soft);
+  overflow: hidden;
+}
+
+.admin-kpi-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--kpi-accent);
+  transition: width 0.35s ease;
 }
 
 /* ---------- 消费结构 ---------- */
@@ -1190,11 +1357,18 @@ onBeforeUnmount(() => {
 
 .admin-section-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
   margin-bottom: 20px;
+}
+
+.admin-section-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .admin-section-head h2 {
@@ -1205,9 +1379,22 @@ onBeforeUnmount(() => {
   color: var(--ink);
 }
 
+.admin-section-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
 .admin-structure-body {
   display: grid;
-  grid-template-columns: minmax(230px, 0.75fr) minmax(0, 2.6fr);
+  grid-template-columns: minmax(236px, 0.8fr) minmax(0, 2.55fr);
   gap: 26px;
   align-items: center;
 }
@@ -1222,7 +1409,7 @@ onBeforeUnmount(() => {
 
 .share-donut {
   position: relative;
-  width: min(218px, 100%);
+  width: min(232px, 100%);
   aspect-ratio: 1;
 }
 
@@ -1232,6 +1419,15 @@ onBeforeUnmount(() => {
   display: block;
 }
 
+.donut-segment {
+  cursor: pointer;
+  transition: stroke-width 0.18s ease, opacity 0.18s ease;
+}
+
+.donut-segment.is-dimmed {
+  opacity: 0.3;
+}
+
 .share-donut-center {
   position: absolute;
   inset: 0;
@@ -1239,29 +1435,47 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
+  gap: 2px;
+  padding: 0 42px;
+  text-align: center;
   pointer-events: none;
 }
 
 .share-donut-center span {
-  font-size: 10px;
-  letter-spacing: 0.14em;
-  color: var(--muted-soft);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .share-donut-center strong {
   font-family: var(--font-display);
   font-size: 32px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.05;
   letter-spacing: -0.04em;
   color: var(--ink);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.share-donut-center strong.is-pct {
+  font-size: 24px;
+}
+
+.share-donut-center strong small {
+  margin-left: 1px;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .share-donut-center em {
   font-style: normal;
   font-size: 10.5px;
-  color: var(--muted);
+  color: var(--muted-soft);
 }
 
 .share-grid {
@@ -1273,76 +1487,73 @@ onBeforeUnmount(() => {
 .share-card {
   min-width: 0;
   padding: 13px 14px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--surface-soft);
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
 }
 
-.share-card:hover {
+.share-card:hover,
+.share-card.is-active {
   transform: translateY(-2px);
-  border-color: var(--brand-line);
-  box-shadow: 0 6px 16px -8px rgba(56, 51, 44, 0.18);
+  background: var(--surface);
+  border-color: var(--share-accent, var(--brand-line));
+  box-shadow: 0 8px 18px -10px rgba(56, 51, 44, 0.22);
 }
 
 .share-card-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
-.share-badge {
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
+.share-index {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  color: var(--brand);
-  background: var(--brand-soft);
-  border: 1px solid var(--brand-line);
-}
-
-.share-badge svg {
-  width: 18px;
-  height: 18px;
-}
-
-.share-index {
+  gap: 5px;
   font-family: var(--font-display);
-  font-size: 10px;
-  letter-spacing: 0.12em;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   color: var(--muted-soft);
 }
 
+.share-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
 .share-name {
-  margin-top: 12px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ink-soft);
+  margin-top: 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .share-value {
   margin-top: 4px;
   font-family: var(--font-display);
-  font-size: 25px;
-  font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: -0.035em;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.03em;
   color: var(--ink);
   font-variant-numeric: tabular-nums lining-nums;
 }
 
 .share-value span {
-  margin-left: 1px;
+  margin-left: 2px;
   font-size: 12px;
   font-weight: 500;
   color: var(--muted);
 }
 
 .share-meta {
-  margin-top: 5px;
+  margin-top: 4px;
   font-size: 10.5px;
   color: var(--muted-soft);
 }
@@ -1359,7 +1570,7 @@ onBeforeUnmount(() => {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: var(--brand);
+  transition: width 0.3s ease;
 }
 
 .admin-empty {
@@ -1570,11 +1781,14 @@ onBeforeUnmount(() => {
 .table-scroll {
   width: 100%;
   overflow-x: hidden;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--surface);
 }
 
 .admin-table {
   width: 100%;
-  --el-table-header-bg-color: var(--surface);
+  --el-table-header-bg-color: var(--surface-soft);
   --el-table-bg-color: var(--surface);
   --el-table-tr-bg-color: var(--surface);
   --el-table-border-color: var(--line-soft);
@@ -1584,12 +1798,12 @@ onBeforeUnmount(() => {
 }
 
 .admin-table :deep(.el-table__header th.el-table__cell) {
-  padding: 10px 0;
-  background: var(--surface);
+  padding: 11px 0;
+  background: var(--surface-soft);
   border-bottom: 1px solid var(--line);
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 500;
+  font-size: 11.5px;
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 
@@ -1616,6 +1830,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 11px;
   min-width: 0;
+  padding-left: 4px;
 }
 
 .user-avatar {
@@ -1676,7 +1891,7 @@ onBeforeUnmount(() => {
 .default-pwd-badge {
   padding: 1px 7px;
   border-radius: 999px;
-  border: 1px solid rgba(180, 83, 60, 0.34);
+  border: 1px solid rgba(180, 83, 60, 0.28);
   background: var(--danger-soft);
   color: var(--danger);
   font-size: 9.5px;
@@ -1690,9 +1905,12 @@ onBeforeUnmount(() => {
   color: var(--danger);
 }
 
-.user-name.is-default-pwd,
+.user-name.is-default-pwd {
+  color: var(--ink);
+}
+
 .user-account.is-default-pwd {
-  color: var(--danger);
+  color: var(--muted-soft);
 }
 
 .user-name-btn {
@@ -1827,11 +2045,15 @@ onBeforeUnmount(() => {
 }
 
 .admin-table :deep(.el-table__body tr.is-default-pwd-row > td.el-table__cell) {
-  background: var(--danger-soft);
+  background: var(--surface);
+}
+
+.admin-table :deep(.el-table__body tr.is-default-pwd-row > td.el-table__cell:first-child) {
+  box-shadow: inset 3px 0 0 rgba(180, 83, 60, 0.65);
 }
 
 .admin-table :deep(.el-table__body tr.is-default-pwd-row:hover > td.el-table__cell) {
-  background: rgba(180, 83, 60, 0.15);
+  background: var(--surface-soft) !important;
 }
 
 .status-cell {
@@ -1903,11 +2125,11 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 8px;
-  border: 1px solid var(--brand-line);
+  padding: 3px 9px;
+  border: 1px solid var(--butter-line);
   border-radius: 999px;
-  background: var(--brand-soft);
-  color: var(--brand-dark);
+  background: var(--butter-soft);
+  color: var(--ink);
   font-size: 10.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -1916,6 +2138,7 @@ onBeforeUnmount(() => {
 .streak-badge svg {
   width: 12px;
   height: 12px;
+  color: var(--butter-ink);
 }
 
 .active-note {
