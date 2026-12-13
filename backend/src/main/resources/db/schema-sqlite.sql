@@ -23,13 +23,17 @@ CREATE UNIQUE INDEX IF NOT EXISTS uk_username_lower ON sys_user (LOWER(username)
 
 CREATE TABLE IF NOT EXISTS biz_category (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id    INTEGER DEFAULT NULL,
+    is_system  INTEGER NOT NULL DEFAULT 0,
     name       TEXT    NOT NULL,
     type       INTEGER NOT NULL,
     icon       TEXT    NOT NULL,
     color      TEXT    NOT NULL,
-    sort_order INTEGER NOT NULL DEFAULT 0
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    CONSTRAINT fk_category_user FOREIGN KEY (user_id) REFERENCES sys_user (id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_type_sort ON biz_category (type, sort_order);
+-- (user_id, type, sort_order) 索引与内置分类 is_system 标记由 SchemaMigration 在补列后完成，兼容存量库
 
 CREATE TABLE IF NOT EXISTS biz_record (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,

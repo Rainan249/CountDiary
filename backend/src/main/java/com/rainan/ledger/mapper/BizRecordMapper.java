@@ -56,6 +56,9 @@ public interface BizRecordMapper extends BaseMapper<BizRecord> {
     @Select("SELECT COUNT(*) FROM biz_record WHERE receipt_path = #{receiptPath}")
     long countByReceiptPath(@Param("receiptPath") String receiptPath);
 
+    @Select("SELECT COUNT(*) FROM biz_record WHERE category_id = #{categoryId}")
+    long countAllByCategoryId(@Param("categoryId") Long categoryId);
+
     @Select("SELECT receipt_path FROM biz_record WHERE user_id = #{userId} AND receipt_path IS NOT NULL")
     List<String> selectAllReceiptPathsByUserId(@Param("userId") Long userId);
 

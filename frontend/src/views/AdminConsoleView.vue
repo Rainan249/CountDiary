@@ -13,6 +13,7 @@ import type {
 } from '@/types'
 import CategorySticker from '@/components/CategorySticker.vue'
 import AdminDefaultAiDialog from '@/components/AdminDefaultAiDialog.vue'
+import AdminCategoryPanel from '@/components/AdminCategoryPanel.vue'
 import { adminPrefs, loadAdminPrefs } from '@/utils/adminPrefs'
 
 loadAdminPrefs()
@@ -29,6 +30,7 @@ const statusBusyId = ref<number | null>(null)
 const defaultAiOpen = ref(false)
 const defaultAiEnabled = ref(false)
 const defaultAiModel = ref('')
+const activePanel = ref<'users' | 'categories'>('users')
 let usersSeq = 0
 
 const filters = reactive({
@@ -735,7 +737,30 @@ onBeforeUnmount(() => {
       <div v-else class="admin-empty">暂无全站消费数据</div>
     </section>
 
-    <section class="card admin-users">
+    <div class="admin-panel-tabs" role="tablist" aria-label="中台管理面板">
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="activePanel === 'users'"
+        class="admin-panel-tab"
+        :class="{ 'is-active': activePanel === 'users' }"
+        @click="activePanel = 'users'"
+      >
+        用户管理中心
+      </button>
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="activePanel === 'categories'"
+        class="admin-panel-tab"
+        :class="{ 'is-active': activePanel === 'categories' }"
+        @click="activePanel = 'categories'"
+      >
+        系统分类管理
+      </button>
+    </div>
+
+    <section v-show="activePanel === 'users'" class="card admin-users">
       <header class="admin-users-head">
         <div class="admin-section-title-group">
           <h2>用户管理中心</h2>
@@ -987,6 +1012,8 @@ onBeforeUnmount(() => {
         />
       </footer>
     </section>
+
+    <AdminCategoryPanel v-if="activePanel === 'categories'" />
 
     <el-dialog
       v-model="dialogOpen"
@@ -1581,6 +1608,40 @@ onBeforeUnmount(() => {
 }
 
 /* ---------- 用户管理 ---------- */
+
+.admin-panel-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  margin-top: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+
+.admin-panel-tab {
+  padding: 8px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.admin-panel-tab:hover {
+  color: var(--ink);
+}
+
+.admin-panel-tab.is-active {
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  box-shadow: 0 4px 10px -6px rgba(34, 35, 34, 0.35);
+}
 
 .admin-users {
   padding: 20px 22px 12px;

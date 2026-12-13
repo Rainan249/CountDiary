@@ -105,6 +105,9 @@ function readPayload(
   if (categoryId === null) return { error: failure('请选择分类') }
   const category = findCategory(categoryId)
   if (!category) return { error: failure('分类不存在') }
+  if (category.userId != null && category.userId !== userId) {
+    return { error: failure('无权使用该分类', 403) }
+  }
   if (category.type !== 1) return { error: failure('日常流水仅支持支出类分类') }
   if (amount === null || amount <= 0) return { error: failure('金额必须大于 0') }
   if (amount > 99999999.99) return { error: failure('金额超出允许范围') }

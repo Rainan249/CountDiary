@@ -67,6 +67,12 @@ export const useLedgerStore = defineStore('ledger', () => {
   let trashSeq = 0
 
   const expenseCategories = computed(() => categories.value.filter((item) => item.type === 1))
+  const systemExpenseCategories = computed(() =>
+    expenseCategories.value.filter((item) => !item.custom),
+  )
+  const customExpenseCategories = computed(() =>
+    expenseCategories.value.filter((item) => Boolean(item.custom)),
+  )
 
   function openAiDrawer(): void {
     aiDrawerOpen.value = true
@@ -211,6 +217,11 @@ export const useLedgerStore = defineStore('ledger', () => {
     } finally {
       if (seq === templatesSeq) templatesLoading.value = false
     }
+  }
+
+  async function loadCategories(): Promise<void> {
+    const list = await categoryApi.list()
+    categories.value = list
   }
 
   async function loadTrashCount(): Promise<void> {
@@ -380,9 +391,12 @@ export const useLedgerStore = defineStore('ledger', () => {
     templatesLoading,
     aiDrawerOpen,
     expenseCategories,
+    systemExpenseCategories,
+    customExpenseCategories,
     bootstrap,
     reset,
     setMonth,
+    loadCategories,
     loadRecords,
     loadTrashCount,
     searchRecords,

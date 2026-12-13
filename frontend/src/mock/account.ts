@@ -463,6 +463,7 @@ export function adminDeleteUser(request: MockRequest): MockResponse {
 
   db.users = db.users.filter((user) => user.id !== id)
   db.records = db.records.filter((item) => item.userId !== id)
+  db.categories = db.categories.filter((item) => item.userId !== id)
   db.budgets = db.budgets.filter((item) => item.userId !== id)
   db.vaultGoals = db.vaultGoals.filter((item) => item.userId !== id)
   db.vaultRecords = db.vaultRecords.filter((item) => item.userId !== id)

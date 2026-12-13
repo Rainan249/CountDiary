@@ -12,6 +12,16 @@ public class BizCategory {
     @TableId(type = IdType.AUTO)
     private Long id;
 
+    /**
+     * 所属用户ID：NULL 表示系统分类，非空表示该用户创建的自定义分类
+     */
+    private Long userId;
+
+    /**
+     * 是否核心内置系统分类：1-内置不可删除，0-可管理
+     */
+    private Integer isSystem;
+
     private String name;
 
     /**

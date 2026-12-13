@@ -299,7 +299,8 @@ public class LedgerAiTools {
         }
         return categoryMapper.selectList(Wrappers.<BizCategory>lambdaQuery()
                         .eq(BizCategory::getName, categoryName.trim())
-                        .eq(BizCategory::getType, type))
+                        .eq(BizCategory::getType, type)
+                        .and(w -> w.isNull(BizCategory::getUserId).or().eq(BizCategory::getUserId, userId)))
                 .stream()
                 .findFirst()
                 .orElse(null);
@@ -308,7 +309,10 @@ public class LedgerAiTools {
     private String allCategoryNames() {
         return categoryMapper.selectList(Wrappers.<BizCategory>lambdaQuery()
                         .eq(BizCategory::getType, 1)
-                        .orderByAsc(BizCategory::getSortOrder))
+                        .and(w -> w.isNull(BizCategory::getUserId).or().eq(BizCategory::getUserId, userId))
+                        .orderByDesc(BizCategory::getIsSystem)
+                        .orderByAsc(BizCategory::getSortOrder)
+                        .orderByAsc(BizCategory::getId))
                 .stream()
                 .map(BizCategory::getName)
                 .collect(Collectors.joining("、"));

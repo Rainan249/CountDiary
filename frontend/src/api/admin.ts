@@ -6,6 +6,9 @@ import type {
   AdminUserCreatePayload,
   AdminUserQuery,
   AdminUserUpdatePayload,
+  Category,
+  CategoryPayload,
+  CategoryQuery,
   FetchModelsDTO,
   IdResult,
   PageResult,
@@ -56,6 +59,22 @@ function fetchDefaultAiModels(payload: FetchModelsDTO): Promise<string[]> {
   return request<string[]>({ url: '/admin/ai-default/models', method: 'post', data: payload })
 }
 
+function listCategories(params: CategoryQuery = {}): Promise<Category[]> {
+  return request<Category[]>({ url: '/admin/categories', method: 'get', params })
+}
+
+function createCategory(payload: CategoryPayload): Promise<IdResult> {
+  return request<IdResult>({ url: '/admin/categories', method: 'post', data: payload })
+}
+
+function updateCategory(id: number, payload: CategoryPayload): Promise<null> {
+  return request<null>({ url: `/admin/categories/${id}`, method: 'put', data: payload })
+}
+
+function deleteCategory(id: number): Promise<null> {
+  return request<null>({ url: `/admin/categories/${id}`, method: 'delete' })
+}
+
 export const adminApi = {
   getOverview,
   listUsers,
@@ -68,6 +87,10 @@ export const adminApi = {
   getDefaultAiConfig,
   saveDefaultAiConfig,
   fetchDefaultAiModels,
+  listCategories,
+  createCategory,
+  updateCategory,
+  deleteCategory,
 }
 
 export { getOverview as getAdminOverview, listUsers as listAdminUsers }

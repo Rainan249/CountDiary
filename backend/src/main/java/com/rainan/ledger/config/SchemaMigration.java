@@ -71,6 +71,18 @@ public class SchemaMigration implements ApplicationRunner {
             } catch (SQLException indexError) {
                 log.warn("Failed to ensure index biz_record(user_id, deleted, record_date)", indexError);
             }
+            addColumnIfMissing(statement, "biz_category", "user_id",
+                    "ALTER TABLE biz_category ADD COLUMN user_id INTEGER DEFAULT NULL");
+            addColumnIfMissing(statement, "biz_category", "is_system",
+                    "ALTER TABLE biz_category ADD COLUMN is_system INTEGER NOT NULL DEFAULT 0");
+            statement.executeUpdate(
+                    "UPDATE biz_category SET is_system = 1 WHERE id <= 13 AND user_id IS NULL AND is_system = 0");
+            try {
+                statement.execute(
+                        "CREATE INDEX IF NOT EXISTS idx_category_user_type_sort ON biz_category (user_id, type, sort_order)");
+            } catch (SQLException indexError) {
+                log.warn("Failed to ensure index biz_category(user_id, type, sort_order)", indexError);
+            }
             try {
                 statement.execute(
                         "CREATE INDEX IF NOT EXISTS idx_vault_user_goal ON biz_vault_record (user_id, goal_id)");

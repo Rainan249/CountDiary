@@ -47,7 +47,10 @@ public class AiQuickRecordService {
 
         List<BizCategory> categories = categoryMapper.selectList(Wrappers.<BizCategory>lambdaQuery()
                 .eq(BizCategory::getType, 1)
-                .orderByAsc(BizCategory::getSortOrder));
+                .and(w -> w.isNull(BizCategory::getUserId).or().eq(BizCategory::getUserId, userId))
+                .orderByDesc(BizCategory::getIsSystem)
+                .orderByAsc(BizCategory::getSortOrder)
+                .orderByAsc(BizCategory::getId));
         if (categories.isEmpty()) {
             throw new BusinessException(500, "系统支出分类未初始化");
         }
@@ -89,7 +92,10 @@ public class AiQuickRecordService {
         }
         List<BizCategory> categories = categoryMapper.selectList(Wrappers.<BizCategory>lambdaQuery()
                 .eq(BizCategory::getType, 1)
-                .orderByAsc(BizCategory::getSortOrder));
+                .and(w -> w.isNull(BizCategory::getUserId).or().eq(BizCategory::getUserId, userId))
+                .orderByDesc(BizCategory::getIsSystem)
+                .orderByAsc(BizCategory::getSortOrder)
+                .orderByAsc(BizCategory::getId));
         if (categories.isEmpty()) {
             return null;
         }

@@ -46,7 +46,7 @@ public class DynamicChatClientFactory {
                     .defaultOptions(OpenAiChatOptions.builder().model(config.modelName()).temperature(0.7).build())
                     .build();
             return ChatClient.builder(chatModel)
-                    .defaultSystem(buildSystemPrompt())
+                    .defaultSystem(buildSystemPrompt(userId))
                     .build();
         } catch (RuntimeException e) {
             log.error("Build dynamic ChatClient failed, userId={}", userId, e);
@@ -54,10 +54,13 @@ public class DynamicChatClientFactory {
         }
     }
 
-    private String buildSystemPrompt() {
+    private String buildSystemPrompt(Long userId) {
         List<BizCategory> categories = categoryMapper.selectList(Wrappers.<BizCategory>lambdaQuery()
                 .eq(BizCategory::getType, 1)
-                .orderByAsc(BizCategory::getSortOrder));
+                .and(w -> w.isNull(BizCategory::getUserId).or().eq(BizCategory::getUserId, userId))
+                .orderByDesc(BizCategory::getIsSystem)
+                .orderByAsc(BizCategory::getSortOrder)
+                .orderByAsc(BizCategory::getId));
         String expenseNames = categoryNames(categories);
 
         return """
@@ -68,7 +71,7 @@ public class DynamicChatClientFactory {
                 - 日常流水只记录消费支出，每月生活费（月度预算）是支出上限。
                 - 小金库独立攒钱：奖学金、兼职、红包、闲鱼回血、月末生活费结余都存入小金库，不计入日常流水。
 
-                内置支出分类（只能严格使用以下 10 个名称，禁止编造或改名）：
+                可用支出分类（只能严格使用以下名称，禁止编造或改名）：
                 %s
 
                 行为规则：

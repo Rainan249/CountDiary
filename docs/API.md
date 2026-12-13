@@ -175,11 +175,12 @@
 
 ## 2. 分类体系模块 (`CategoryController`)
 
-### 2.1 获取内置分类列表
+### 2.1 获取分类列表（系统分类 + 当前用户自定义分类）
 - **接口**: `GET /categories`
 - **鉴权**: 是
 - **Query 参数**:
-  - `type` (Integer, 可选): `1`-支出，`2`-收入；**不传默认仅返回 `type = 1` 的 10 项支出分类**（日常流水只管消费）。传 `2` 仅用于兼容查询内置收入分类。
+  - `type` (Integer, 可选): `1`-支出，`2`-收入；**不传默认返回 `type = 1` 的支出分类**。
+- **排序规则**: `is_system DESC, sort_order ASC, id ASC`。
 - **Response `data`**:
 ```json
 [
@@ -189,10 +190,46 @@
     "type": 1,
     "icon": "Utensils",
     "color": "#FF6B6B",
-    "sortOrder": 1
+    "sortOrder": 1,
+    "isSystem": 1,
+    "custom": false
   }
 ]
 ```
+
+### 2.2 新增当前用户自定义分类
+- **接口**: `POST /categories`
+- **鉴权**: 是
+- **Request Body**:
+```json
+{
+  "name": "宠物开销",      // 必填，1-20 字符；同 type 下不可与系统分类或本人已有分类重名
+  "type": 1,              // 必填，1-支出，2-收入
+  "icon": "HeartPulse",   // 必填，1-50 位字母/数字/下划线/短横线
+  "color": "#D47A55",     // 必填，#RRGGBB 六位十六进制色值
+  "sortOrder": 100        // 可选，0-9999，默认自动追加到当前末尾
+}
+```
+- **Response `data`**:
+```json
+{
+  "id": 14
+}
+```
+
+### 2.3 修改当前用户自定义分类
+- **接口**: `PUT /categories/{id}`
+- **鉴权**: 是（仅允许修改当前用户自己的自定义分类；修改系统分类或他人分类返回 `403`）
+- **Path 参数**: `id` (Long)
+- **Request Body**: 同 `2.2 新增当前用户自定义分类`（已被账单或模板引用的分类不可修改 `type`）
+- **Response `data`**: `null`
+
+### 2.4 删除当前用户自定义分类
+- **接口**: `DELETE /categories/{id}`
+- **鉴权**: 是（仅允许删除当前用户自己的自定义分类；删除系统分类或他人分类返回 `403`）
+- **Path 参数**: `id` (Long)
+- **业务规则**: 若该分类已被正常账单、回收站账单（`deleted = 1`）或固定支出模板引用，返回 `400` 禁止删除。
+- **Response `data`**: `null`
 
 ---
 
@@ -1041,7 +1078,7 @@
 - **接口**: `DELETE /admin/users/{id}`
 - **鉴权**: 是（ADMIN）
 - **业务规则**:
-  - 同步删除该用户的账单、预算、小金库、固定支出模板、AI 配置与诊断报告。
+  - 同步删除该用户的账单（含回收站及凭证文件）、自定义分类、定向通知、预算、小金库、固定支出模板、AI 配置与诊断报告。
   - 不允许删除当前登录账号；至少保留一个管理员账号。
 - **Response `data`**: `null`
 
@@ -1126,4 +1163,28 @@
 ### 10.16 删除当前用户的单条历史通知
 - **接口**: `DELETE /user/notices/{id}`
 - **鉴权**: 是
+- **Response `data`**: `null`
+
+### 10.17 查询系统分类列表（管理员）
+- **接口**: `GET /admin/categories`
+- **鉴权**: 是（ADMIN）
+- **Query 参数**: `type` (Integer, 可选，`1`-支出，`2`-收入；不传返回全部系统分类)
+- **Response `data`**: `CategoryVO[]`（仅包含 `user_id IS NULL` 的系统分类，按 `type ASC, is_system DESC, sort_order ASC, id ASC` 排序）。
+
+### 10.18 新增系统分类（管理员）
+- **接口**: `POST /admin/categories`
+- **鉴权**: 是（ADMIN）
+- **Request Body**: 同 `2.2 新增当前用户自定义分类`（写入 `user_id = NULL, is_system = 0`，校验系统分类内同 `type` 不重名）
+- **Response `data`**: `{ "id": 14 }`
+
+### 10.19 修改系统分类（管理员）
+- **接口**: `PUT /admin/categories/{id}`
+- **鉴权**: 是（ADMIN）
+- **Request Body**: 同 `2.2`（支持修改名称、图标、颜色、排序；核心内置分类 `is_system = 1` 或已被引用的分类不可修改 `type`；不可修改用户自定义分类）
+- **Response `data`**: `null`
+
+### 10.20 删除系统分类（管理员）
+- **接口**: `DELETE /admin/categories/{id}`
+- **鉴权**: 是（ADMIN）
+- **业务规则**: 核心内置分类（`is_system = 1`）禁止删除；已被任意账单（含回收站）或固定支出模板引用的分类禁止删除；不可删除用户自定义分类。
 - **Response `data`**: `null`

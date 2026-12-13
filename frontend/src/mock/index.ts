@@ -42,6 +42,9 @@ const routes: MockRoute[] = [
   { method: 'PUT', pattern: /^\/user\/profile$/, handler: account.updateProfile },
   { method: 'PUT', pattern: /^\/user\/password$/, handler: account.changePassword },
   { method: 'GET', pattern: /^\/categories$/, handler: categories.listCategories },
+  { method: 'POST', pattern: /^\/categories$/, handler: categories.createCategory },
+  { method: 'PUT', pattern: /^\/categories\/\d+$/, handler: categories.updateCategory },
+  { method: 'DELETE', pattern: /^\/categories\/\d+$/, handler: categories.deleteCategory },
   { method: 'GET', pattern: /^\/records$/, handler: records.listRecords },
   { method: 'POST', pattern: /^\/records$/, handler: records.createRecord },
   { method: 'GET', pattern: /^\/records\/export$/, handler: records.exportRecords },
@@ -91,6 +94,10 @@ const routes: MockRoute[] = [
   { method: 'GET', pattern: /^\/admin\/ai-default$/, handler: getAdminDefaultAiConfig },
   { method: 'PUT', pattern: /^\/admin\/ai-default$/, handler: saveAdminDefaultAiConfig },
   { method: 'POST', pattern: /^\/admin\/ai-default\/models$/, handler: fetchAdminDefaultModels },
+  { method: 'GET', pattern: /^\/admin\/categories$/, handler: categories.adminListCategories },
+  { method: 'POST', pattern: /^\/admin\/categories$/, handler: categories.adminCreateCategory },
+  { method: 'PUT', pattern: /^\/admin\/categories\/\d+$/, handler: categories.adminUpdateCategory },
+  { method: 'DELETE', pattern: /^\/admin\/categories\/\d+$/, handler: categories.adminDeleteCategory },
 ]
 
 /** 从 axios 配置还原 mock 请求；baseURL + url 已经过 axios 合并 */

@@ -1,6 +1,6 @@
 import type { RecordType } from './common'
 
-/** 系统内置分类（13 项，后端只读） */
+/** 分类实体（系统分类 + 用户自定义分类） */
 export interface Category {
   id: number
   name: string
@@ -10,9 +10,22 @@ export interface Category {
   /** 十六进制色值，如 #FF6B6B */
   color: string
   sortOrder: number
+  /** 1-核心内置分类不可删除，0-可管理 */
+  isSystem?: number
+  /** true-当前用户自定义分类，false-系统分类 */
+  custom?: boolean
 }
 
 /** GET /categories 查询参数 */
 export interface CategoryQuery {
   type?: RecordType
+}
+
+/** 新增 / 修改分类入参 */
+export interface CategoryPayload {
+  name: string
+  type: RecordType
+  icon: string
+  color: string
+  sortOrder?: number
 }

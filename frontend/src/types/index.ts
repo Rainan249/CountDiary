@@ -22,7 +22,7 @@ export type {
   AdminDefaultAiConfig,
   AdminDefaultAiConfigSavePayload,
 } from './admin'
-export type { Category, CategoryQuery } from './category'
+export type { Category, CategoryQuery, CategoryPayload } from './category'
 export type { AchievementBadge, UserAchievements } from './achievement'
 export type {
   RecordItem,

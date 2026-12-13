@@ -99,7 +99,10 @@ public class AiBudgetSuggestionService {
 
         List<BizCategory> categories = categoryMapper.selectList(Wrappers.<BizCategory>lambdaQuery()
                 .eq(BizCategory::getType, 1)
-                .orderByAsc(BizCategory::getSortOrder));
+                .and(w -> w.isNull(BizCategory::getUserId).or().eq(BizCategory::getUserId, userId))
+                .orderByDesc(BizCategory::getIsSystem)
+                .orderByAsc(BizCategory::getSortOrder)
+                .orderByAsc(BizCategory::getId));
 
         ChatClient chatClient = chatClientFactory.create(userId);
         String content;

@@ -10,6 +10,7 @@ import { SOURCE_LABELS, formatMoney } from '@/utils/format'
 import RecordFormDialog from '@/components/RecordFormDialog.vue'
 import RecordTrashDrawer from '@/components/RecordTrashDrawer.vue'
 import ReceiptLightboxDialog from '@/components/ReceiptLightboxDialog.vue'
+import CategoryManagerDialog from '@/components/CategoryManagerDialog.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import CategorySticker from '@/components/CategorySticker.vue'
 
@@ -18,6 +19,7 @@ const route = useRoute()
 const router = useRouter()
 const recordDialogOpen = ref(false)
 const trashDrawerOpen = ref(false)
+const categoryManagerOpen = ref(false)
 const receiptPreviewOpen = ref(false)
 const receiptPreviewPath = ref<string | null>(null)
 const receiptPreviewTitle = ref('消费凭证预览')
@@ -324,6 +326,7 @@ function changePage(value: number): void {
             {{ option.label }}
           </button>
         </div>
+        <el-button @click="categoryManagerOpen = true">分类管理</el-button>
         <el-button class="trash-entry-btn" @click="trashDrawerOpen = true">
           <svg
             viewBox="0 0 24 24"
@@ -381,12 +384,22 @@ function changePage(value: number): void {
             filterable
             @change="applyFilters"
           >
-            <el-option
-              v-for="item in store.expenseCategories"
-              :key="item.id"
-              :label="item.name"
-              :value="item.id"
-            />
+            <el-option-group v-if="store.customExpenseCategories.length" label="自定义分类">
+              <el-option
+                v-for="item in store.customExpenseCategories"
+                :key="item.id"
+                :label="item.name"
+                :value="item.id"
+              />
+            </el-option-group>
+            <el-option-group label="系统分类">
+              <el-option
+                v-for="item in store.systemExpenseCategories"
+                :key="item.id"
+                :label="item.name"
+                :value="item.id"
+              />
+            </el-option-group>
           </el-select>
           <el-date-picker
             v-model="store.filters.date"
@@ -438,6 +451,7 @@ function changePage(value: number): void {
                 <CategorySticker
                   :category-id="row.categoryId"
                   :category-name="row.categoryName"
+                  :icon="row.categoryIcon"
                   :size="26"
                 />
                 {{ row.categoryName }}
@@ -506,6 +520,7 @@ function changePage(value: number): void {
                 <CategorySticker
                   :category-id="record.categoryId"
                   :category-name="record.categoryName"
+                  :icon="record.categoryIcon"
                   :size="26"
                 />
                 {{ record.categoryName }}
@@ -561,6 +576,7 @@ function changePage(value: number): void {
 
     <RecordFormDialog v-model="recordDialogOpen" :record="editingRecord" />
     <RecordTrashDrawer v-model="trashDrawerOpen" />
+    <CategoryManagerDialog v-model="categoryManagerOpen" />
     <ReceiptLightboxDialog
       v-model="receiptPreviewOpen"
       :receipt-path="receiptPreviewPath"

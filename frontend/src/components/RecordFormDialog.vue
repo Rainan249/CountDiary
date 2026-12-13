@@ -8,6 +8,8 @@ import { useLedgerStore } from '@/stores/ledger'
 import { todayStr } from '@/utils/date'
 import { useReceiptImage, validateReceiptFile } from '@/utils/receipt'
 import ReceiptLightboxDialog from './ReceiptLightboxDialog.vue'
+import CategoryManagerDialog from './CategoryManagerDialog.vue'
+import CategorySticker from './CategorySticker.vue'
 
 const props = defineProps<{
   record?: RecordItem | null
@@ -22,6 +24,7 @@ const fileInputRef = ref<HTMLInputElement | null>(null)
 const submitting = ref(false)
 const uploadingReceipt = ref(false)
 const lightboxOpen = ref(false)
+const categoryManagerOpen = ref(false)
 
 const MOOD_TAGS = ['刚需', '社交', '犒劳', '冲动'] as const
 
@@ -173,19 +176,43 @@ watch(
 <template>
   <el-dialog v-model="visible" :title="dialogTitle" width="min(460px, 94vw)">
     <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
-      <el-form-item label="消费分类" prop="categoryId">
+      <el-form-item prop="categoryId">
+        <template #label>
+          <div class="category-label-row">
+            <span>消费分类</span>
+            <button type="button" class="category-manage-link" @click="categoryManagerOpen = true">
+              管理自定义分类
+            </button>
+          </div>
+        </template>
         <el-select v-model="form.categoryId" placeholder="选择分类" filterable style="width: 100%">
-          <el-option
-            v-for="item in store.expenseCategories"
-            :key="item.id"
-            :label="item.name"
-            :value="item.id"
-          >
-            <span class="category-cell">
-              <span class="dot" :style="{ background: item.color }" />
-              {{ item.name }}
-            </span>
-          </el-option>
+          <el-option-group v-if="store.customExpenseCategories.length" label="自定义分类">
+            <el-option
+              v-for="item in store.customExpenseCategories"
+              :key="item.id"
+              :label="item.name"
+              :value="item.id"
+            >
+              <span class="category-cell">
+                <CategorySticker :icon="item.icon" :category-name="item.name" :size="20" />
+                <span>{{ item.name }}</span>
+                <span class="custom-opt-tag">自定义</span>
+              </span>
+            </el-option>
+          </el-option-group>
+          <el-option-group label="系统分类">
+            <el-option
+              v-for="item in store.systemExpenseCategories"
+              :key="item.id"
+              :label="item.name"
+              :value="item.id"
+            >
+              <span class="category-cell">
+                <CategorySticker :category-id="item.id" :icon="item.icon" :category-name="item.name" :size="20" />
+                <span>{{ item.name }}</span>
+              </span>
+            </el-option>
+          </el-option-group>
         </el-select>
       </el-form-item>
       <div class="form-row">
@@ -297,9 +324,48 @@ watch(
     :receipt-path="form.receiptPath"
     title="消费凭证大图"
   />
+
+  <CategoryManagerDialog v-model="categoryManagerOpen" />
 </template>
 
 <style scoped>
+.category-label-row {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.category-manage-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--brand);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.category-manage-link:hover {
+  color: var(--brand-dark);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.custom-opt-tag {
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--butter-line);
+  background: var(--butter-soft);
+  color: var(--butter-ink);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
 .mood-tag-row {
   display: flex;
   flex-wrap: wrap;

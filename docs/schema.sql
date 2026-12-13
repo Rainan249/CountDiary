@@ -22,6 +22,10 @@ USE `student_ledger`;
 -- ALTER TABLE `biz_record` ADD COLUMN `deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常，1-已在回收站';
 -- ALTER TABLE `biz_record` ADD COLUMN `deleted_at` DATETIME DEFAULT NULL COMMENT '移入回收站时间';
 -- ALTER TABLE `biz_record` ADD KEY `idx_user_deleted_date` (`user_id`, `deleted`, `record_date`);
+-- ALTER TABLE `biz_category` ADD COLUMN `user_id` BIGINT UNSIGNED DEFAULT NULL COMMENT '所属用户ID（NULL表示系统分类，非空表示用户自定义分类）';
+-- ALTER TABLE `biz_category` ADD COLUMN `is_system` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否核心内置系统分类：1-内置不可删除，0-可管理';
+-- UPDATE `biz_category` SET `is_system` = 1 WHERE `id` <= 13 AND `user_id` IS NULL;
+-- ALTER TABLE `biz_category` ADD KEY `idx_category_user_type_sort` (`user_id`, `type`, `sort_order`);
 -- 默认管理员由后端 DefaultAdminInitializer 在启动时创建（admin / 123456），密码使用 BCrypt 加密。
 
 -- 1. 用户表
@@ -43,17 +47,21 @@ CREATE TABLE `sys_user` (
                             UNIQUE KEY `uk_username` (`username`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户表';
 
--- 2. 系统内置收支分类表
+-- 2. 收支分类表（系统内置 + 用户自定义）
 CREATE TABLE `biz_category` (
                                 `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键ID',
+                                `user_id` BIGINT UNSIGNED DEFAULT NULL COMMENT '所属用户ID（NULL表示系统分类，非空表示用户自定义分类）',
+                                `is_system` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否核心内置系统分类：1-内置不可删除，0-可管理',
                                 `name` VARCHAR(20) NOT NULL COMMENT '分类名称',
                                 `type` TINYINT NOT NULL COMMENT '收支类型：1-支出，2-收入',
                                 `icon` VARCHAR(50) NOT NULL COMMENT '前端图标标识（Lucide图标名）',
                                 `color` VARCHAR(16) NOT NULL COMMENT '图表展示十六进制色值',
                                 `sort_order` INT NOT NULL DEFAULT 0 COMMENT '排序权重（升序）',
                                 PRIMARY KEY (`id`),
-                                KEY `idx_type_sort` (`type`, `sort_order`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='系统内置分类表';
+                                KEY `idx_type_sort` (`type`, `sort_order`),
+                                KEY `idx_category_user_type_sort` (`user_id`, `type`, `sort_order`),
+                                CONSTRAINT `fk_category_user` FOREIGN KEY (`user_id`) REFERENCES `sys_user` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='收支分类表（系统与自定义）';
 
 -- 3. 账单流水表（核心事实表）
 CREATE TABLE `biz_record` (
@@ -199,18 +207,18 @@ CREATE TABLE `sys_user_notice` (
                                    CONSTRAINT `fk_user_notice_user` FOREIGN KEY (`user_id`) REFERENCES `sys_user` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='管理员定向用户通知表';
 
--- 初始化 13 项内置全覆盖分类
-INSERT INTO `biz_category` (`id`, `name`, `type`, `icon`, `color`, `sort_order`) VALUES
-                                                                                     (1,  '餐饮美食', 1, 'Utensils',      '#FF6B6B', 1),
-                                                                                     (2,  '零食饮料', 1, 'Coffee',        '#FFA94D', 2),
-                                                                                     (3,  '交通出行', 1, 'Bus',           '#4DABF7', 3),
-                                                                                     (4,  '学习资料', 1, 'BookOpen',      '#5C7CFA', 4),
-                                                                                     (5,  '生活日用', 1, 'ShoppingBag',   '#20C997', 5),
-                                                                                     (6,  '休闲娱乐', 1, 'Gamepad2',      '#9775FA', 6),
-                                                                                     (7,  '服饰美妆', 1, 'Shirt',         '#F06595', 7),
-                                                                                     (8,  '医疗健康', 1, 'HeartPulse',    '#FF8787', 8),
-                                                                                     (9,  '人情社交', 1, 'Users',         '#FCC419', 9),
-                                                                                     (10, '其他支出', 1, 'MoreHorizontal','#868E96', 10),
-                                                                                     (11, '生活费',   2, 'Wallet',        '#2B8A3E', 1),
-                                                                                     (12, '兼职奖学金',2, 'Award',        '#0CA678', 2),
-                                                                                     (13, '其他收入', 2, 'PlusCircle',    '#37B24D', 3);
+-- 初始化 13 项内置全覆盖分类（user_id 为 NULL，is_system = 1）
+INSERT INTO `biz_category` (`id`, `user_id`, `is_system`, `name`, `type`, `icon`, `color`, `sort_order`) VALUES
+                                                                                     (1,  NULL, 1, '餐饮美食', 1, 'Utensils',      '#FF6B6B', 1),
+                                                                                     (2,  NULL, 1, '零食饮料', 1, 'Coffee',        '#FFA94D', 2),
+                                                                                     (3,  NULL, 1, '交通出行', 1, 'Bus',           '#4DABF7', 3),
+                                                                                     (4,  NULL, 1, '学习资料', 1, 'BookOpen',      '#5C7CFA', 4),
+                                                                                     (5,  NULL, 1, '生活日用', 1, 'ShoppingBag',   '#20C997', 5),
+                                                                                     (6,  NULL, 1, '休闲娱乐', 1, 'Gamepad2',      '#9775FA', 6),
+                                                                                     (7,  NULL, 1, '服饰美妆', 1, 'Shirt',         '#F06595', 7),
+                                                                                     (8,  NULL, 1, '医疗健康', 1, 'HeartPulse',    '#FF8787', 8),
+                                                                                     (9,  NULL, 1, '人情社交', 1, 'Users',         '#FCC419', 9),
+                                                                                     (10, NULL, 1, '其他支出', 1, 'MoreHorizontal','#868E96', 10),
+                                                                                     (11, NULL, 1, '生活费',   2, 'Wallet',        '#2B8A3E', 1),
+                                                                                     (12, NULL, 1, '兼职奖学金',2, 'Award',        '#0CA678', 2),
+                                                                                     (13, NULL, 1, '其他收入', 2, 'PlusCircle',    '#37B24D', 3);

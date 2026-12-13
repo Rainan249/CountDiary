@@ -21,6 +21,11 @@ export interface MockUser {
   createdAt: string
 }
 
+export interface StoredCategory extends Category {
+  userId?: number | null
+  isSystem?: number
+}
+
 export interface StoredRecord {
   id: number
   userId: number
@@ -105,7 +110,7 @@ export interface MockDb {
   version: 3
   /** 数据种子所属月份；跨月后自动重新播种，保证演示数据始终贴近“本月” */
   seedMonth: string
-  categories: Category[]
+  categories: StoredCategory[]
   users: MockUser[]
   records: StoredRecord[]
   vaultGoals: StoredVaultGoal[]
@@ -190,6 +195,6 @@ export function nextId(kind: keyof MockDb['seq']): number {
   return db.seq[kind]
 }
 
-export function findCategory(categoryId: number): Category | undefined {
+export function findCategory(categoryId: number): StoredCategory | undefined {
   return getDb().categories.find((item) => item.id === categoryId)
 }

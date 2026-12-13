@@ -229,9 +229,13 @@ public class RecordService {
     }
 
     private BizCategory requireExpenseCategory(Long categoryId) {
+        Long userId = UserContext.requireCurrentUserId();
         BizCategory category = categoryMapper.selectById(categoryId);
         if (category == null) {
             throw new BusinessException(400, "分类不存在");
+        }
+        if (category.getUserId() != null && !category.getUserId().equals(userId)) {
+            throw new BusinessException(403, "无权使用该分类");
         }
         if (category.getType() != 1) {
             throw new BusinessException(400, "日常流水仅支持支出类分类");

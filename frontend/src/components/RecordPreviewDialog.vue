@@ -140,6 +140,7 @@ watch(visible, (open) => {
             <CategorySticker
               :category-id="item.categoryId"
               :category-name="item.categoryName"
+              :icon="item.categoryIcon"
               :size="22"
             />
             <span class="preview-category-name">{{ item.categoryName }}</span>

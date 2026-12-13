@@ -231,17 +231,32 @@ async function remove(templateId: number, title: string): Promise<void> {
         </el-form-item>
         <el-form-item label="分类" prop="categoryId">
           <el-select v-model="form.categoryId" placeholder="选择支出分类" style="width: 100%">
-            <el-option
-              v-for="item in expenseCategories"
-              :key="item.id"
-              :label="item.name"
-              :value="item.id"
-            >
-              <span class="category-cell">
-                <span class="dot" :style="{ background: item.color }" />
-                {{ item.name }}
-              </span>
-            </el-option>
+            <el-option-group v-if="store.customExpenseCategories.length" label="自定义分类">
+              <el-option
+                v-for="item in store.customExpenseCategories"
+                :key="item.id"
+                :label="item.name"
+                :value="item.id"
+              >
+                <span class="category-cell">
+                  <span class="dot" :style="{ background: item.color }" />
+                  {{ item.name }}
+                </span>
+              </el-option>
+            </el-option-group>
+            <el-option-group label="系统分类">
+              <el-option
+                v-for="item in store.systemExpenseCategories"
+                :key="item.id"
+                :label="item.name"
+                :value="item.id"
+              >
+                <span class="category-cell">
+                  <span class="dot" :style="{ background: item.color }" />
+                  {{ item.name }}
+                </span>
+              </el-option>
+            </el-option-group>
           </el-select>
         </el-form-item>
         <div class="form-row">

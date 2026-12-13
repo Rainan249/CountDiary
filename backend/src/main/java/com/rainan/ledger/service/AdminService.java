@@ -14,19 +14,23 @@ import com.rainan.ledger.dto.AdminUserUpdateRequest;
 import com.rainan.ledger.entity.BizAiConfig;
 import com.rainan.ledger.entity.BizAiReport;
 import com.rainan.ledger.entity.BizBudget;
+import com.rainan.ledger.entity.BizCategory;
 import com.rainan.ledger.entity.BizRecord;
 import com.rainan.ledger.entity.BizRecurringTemplate;
 import com.rainan.ledger.entity.BizVaultGoal;
 import com.rainan.ledger.entity.BizVaultRecord;
 import com.rainan.ledger.entity.SysUser;
+import com.rainan.ledger.entity.SysUserNotice;
 import com.rainan.ledger.mapper.BizAiConfigMapper;
 import com.rainan.ledger.mapper.BizAiReportMapper;
 import com.rainan.ledger.mapper.BizBudgetMapper;
+import com.rainan.ledger.mapper.BizCategoryMapper;
 import com.rainan.ledger.mapper.BizRecordMapper;
 import com.rainan.ledger.mapper.BizRecurringTemplateMapper;
 import com.rainan.ledger.mapper.BizVaultGoalMapper;
 import com.rainan.ledger.mapper.BizVaultRecordMapper;
 import com.rainan.ledger.mapper.SysUserMapper;
+import com.rainan.ledger.mapper.SysUserNoticeMapper;
 import com.rainan.ledger.vo.AdminCategoryShareVO;
 import com.rainan.ledger.vo.AdminOverviewVO;
 import com.rainan.ledger.vo.AdminUserVO;
@@ -79,6 +83,8 @@ public class AdminService {
             new CategoryGroup("医疗健康", "HeartPulse", "#FF8787", Set.of(8L)));
 
     private final SysUserMapper userMapper;
+    private final SysUserNoticeMapper userNoticeMapper;
+    private final BizCategoryMapper categoryMapper;
     private final BizRecordMapper recordMapper;
     private final BizBudgetMapper budgetMapper;
     private final BizAiConfigMapper aiConfigMapper;
@@ -282,6 +288,8 @@ public class AdminService {
         vaultGoalMapper.delete(Wrappers.<BizVaultGoal>lambdaQuery().eq(BizVaultGoal::getUserId, id));
         templateMapper.delete(Wrappers.<BizRecurringTemplate>lambdaQuery()
                 .eq(BizRecurringTemplate::getUserId, id));
+        categoryMapper.delete(Wrappers.<BizCategory>lambdaQuery().eq(BizCategory::getUserId, id));
+        userNoticeMapper.delete(Wrappers.<SysUserNotice>lambdaQuery().eq(SysUserNotice::getUserId, id));
         aiConfigMapper.delete(Wrappers.<BizAiConfig>lambdaQuery().eq(BizAiConfig::getUserId, id));
         reportMapper.delete(Wrappers.<BizAiReport>lambdaQuery().eq(BizAiReport::getUserId, id));
         userMapper.deleteById(id);

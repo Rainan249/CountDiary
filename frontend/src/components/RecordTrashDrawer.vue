@@ -162,6 +162,7 @@ watch(visible, (open) => {
                 <CategorySticker
                   :category-id="item.categoryId"
                   :category-name="item.categoryName"
+                  :icon="item.categoryIcon"
                   :size="28"
                 />
                 <div class="trash-item-info">
