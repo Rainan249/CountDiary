@@ -926,10 +926,10 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--brand-line);
+  border: 1px solid var(--butter-line);
   border-radius: 10px;
-  background: var(--brand-soft);
-  color: var(--brand);
+  background: var(--butter-soft);
+  color: var(--butter-ink);
 }
 
 .achievement-flame svg {
@@ -986,8 +986,8 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
 
 .achievement-badge.is-unlocked {
   border-style: solid;
-  border-color: var(--brand-line);
-  background: var(--brand-soft);
+  border-color: var(--butter-line);
+  background: var(--butter-soft);
   opacity: 1;
 }
 
@@ -1013,9 +1013,9 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
 
 .achievement-badge.is-unlocked .achievement-badge-mark {
   background: var(--surface);
-  border-color: var(--brand-line);
-  color: var(--brand);
-  box-shadow: 0 2px 6px rgba(70, 99, 122, 0.16);
+  border-color: var(--butter-line);
+  color: var(--butter-ink);
+  box-shadow: 0 2px 6px rgba(184, 111, 11, 0.14);
 }
 
 .achievement-badge-copy {
@@ -1047,7 +1047,8 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   margin-top: 4px;
   font-size: 10.5px;
   font-variant-numeric: tabular-nums;
-  color: var(--brand-dark);
+  color: var(--butter-ink);
+  font-weight: 600;
 }
 
 @media (max-width: 1120px) {

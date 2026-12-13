@@ -48,7 +48,9 @@ const option = computed<EChartsOption>(() => {
         type: 'line',
         data: data.map((item) => item.amount),
         smooth: true,
-        symbol: 'none',
+        showSymbol: true,
+        symbol: 'circle',
+        symbolSize: (value: number) => (value > 0 ? 9 : 5),
         lineStyle: {
           width: 2.2,
           color: chartPalette.brand,
@@ -56,7 +58,19 @@ const option = computed<EChartsOption>(() => {
           shadowBlur: 10,
           shadowOffsetY: 4,
         },
-        itemStyle: { color: chartPalette.brand },
+        itemStyle: {
+          color: chartPalette.brand,
+          borderColor: chartPalette.surface,
+          borderWidth: 2,
+        },
+        emphasis: {
+          scale: 1.45,
+          itemStyle: {
+            color: chartPalette.brandBright,
+            borderColor: chartPalette.surface,
+            borderWidth: 2.2,
+          },
+        },
         areaStyle: {
           color: {
             type: 'linear',

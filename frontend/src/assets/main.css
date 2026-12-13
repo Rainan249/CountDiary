@@ -10,13 +10,14 @@
   --ink-soft: #38332c;
   --muted: #696457;
   --muted-soft: #aba38c;
-  --brand: #46637a;
-  --brand-dark: #354d60;
-  --brand-soft: rgba(70, 99, 122, 0.11);
-  --brand-line: rgba(70, 99, 122, 0.3);
+  --brand: #356891;
+  --brand-dark: #265073;
+  --brand-soft: #e8f2fa;
+  --brand-line: #b6d0e4;
   --butter: #f8e098;
-  --butter-soft: #fbf0cd;
-  --butter-line: #e2cc8a;
+  --butter-soft: #fef5d7;
+  --butter-line: #e8cf82;
+  --butter-ink: #b86f0b;
   --obsidian: #222322;
   --btn-primary-bg: #222322;
   --btn-primary-ink: #f0ead8;
@@ -24,14 +25,14 @@
   --topbar-bg: rgba(253, 252, 247, 0.92);
   --dock-bg: rgba(253, 252, 247, 0.92);
   --chart-empty-bg: rgba(253, 252, 247, 0.88);
-  --gold: #46637a;
-  --gold-soft: rgba(70, 99, 122, 0.11);
-  --vault: #46637a;
-  --vault-soft: rgba(70, 99, 122, 0.11);
-  --brass: #46637a;
-  --brass-soft: rgba(70, 99, 122, 0.11);
-  --success: #46637a;
-  --success-soft: rgba(70, 99, 122, 0.11);
+  --gold: #356891;
+  --gold-soft: #e8f2fa;
+  --vault: #356891;
+  --vault-soft: #e8f2fa;
+  --brass: #356891;
+  --brass-soft: #e8f2fa;
+  --success: #356891;
+  --success-soft: #e8f2fa;
   --sand-soft: #f7f5ec;
   --sand-ink: #222322;
   --danger: #b4533c;
@@ -47,16 +48,16 @@
   --font-display: 'Inter', 'SF Pro Display', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
     system-ui, sans-serif;
 
-  --el-color-primary: #46637a;
-  --el-color-primary-light-3: #637f96;
-  --el-color-primary-light-5: #849cb0;
-  --el-color-primary-light-7: #adc0cf;
-  --el-color-primary-light-8: #c8d6e1;
-  --el-color-primary-light-9: #eaf0f4;
-  --el-color-primary-dark-2: #354d60;
+  --el-color-primary: #356891;
+  --el-color-primary-light-3: #5785aa;
+  --el-color-primary-light-5: #7ca3c2;
+  --el-color-primary-light-7: #a8c5dc;
+  --el-color-primary-light-8: #c6daea;
+  --el-color-primary-light-9: #e8f2fa;
+  --el-color-primary-dark-2: #265073;
   --el-color-danger: #b4533c;
   --el-color-warning: #9e6b17;
-  --el-color-success: #46637a;
+  --el-color-success: #356891;
   --el-border-radius-base: 8px;
   --el-font-family: var(--font-sans);
   --el-text-color-primary: #222322;
@@ -82,13 +83,14 @@ html[data-theme='dark'] {
   --ink-soft: #d5ccb8;
   --muted: #a69f8e;
   --muted-soft: #756f62;
-  --brand: #82a4bf;
-  --brand-dark: #a5c1d6;
-  --brand-soft: rgba(130, 164, 191, 0.18);
-  --brand-line: rgba(130, 164, 191, 0.36);
+  --brand: #8cb8db;
+  --brand-dark: #b3d4ee;
+  --brand-soft: rgba(140, 184, 219, 0.2);
+  --brand-line: rgba(140, 184, 219, 0.4);
   --butter: #f8e098;
-  --butter-soft: rgba(248, 224, 152, 0.16);
-  --butter-line: rgba(248, 224, 152, 0.34);
+  --butter-soft: rgba(248, 224, 152, 0.18);
+  --butter-line: rgba(248, 224, 152, 0.38);
+  --butter-ink: #f8e098;
   --obsidian: #efe8d6;
   --btn-primary-bg: #efe8d6;
   --btn-primary-ink: #1e1c19;
@@ -96,14 +98,14 @@ html[data-theme='dark'] {
   --topbar-bg: rgba(46, 42, 38, 0.9);
   --dock-bg: rgba(46, 42, 38, 0.92);
   --chart-empty-bg: rgba(46, 42, 38, 0.88);
-  --gold: #82a4bf;
-  --gold-soft: rgba(130, 164, 191, 0.18);
-  --vault: #82a4bf;
-  --vault-soft: rgba(130, 164, 191, 0.18);
-  --brass: #82a4bf;
-  --brass-soft: rgba(130, 164, 191, 0.18);
-  --success: #82a4bf;
-  --success-soft: rgba(130, 164, 191, 0.18);
+  --gold: #8cb8db;
+  --gold-soft: rgba(140, 184, 219, 0.2);
+  --vault: #8cb8db;
+  --vault-soft: rgba(140, 184, 219, 0.2);
+  --brass: #8cb8db;
+  --brass-soft: rgba(140, 184, 219, 0.2);
+  --success: #8cb8db;
+  --success-soft: rgba(140, 184, 219, 0.2);
   --sand-soft: #262320;
   --sand-ink: #efe8d6;
   --danger: #d4765f;
@@ -113,16 +115,16 @@ html[data-theme='dark'] {
   --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.32);
   --shadow-pop: 0 20px 50px -16px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(239, 232, 214, 0.08);
 
-  --el-color-primary: #82a4bf;
-  --el-color-primary-light-3: #6385a1;
-  --el-color-primary-light-5: #4c6982;
-  --el-color-primary-light-7: #3a5166;
-  --el-color-primary-light-8: rgba(130, 164, 191, 0.22);
-  --el-color-primary-light-9: rgba(130, 164, 191, 0.15);
-  --el-color-primary-dark-2: #a5c1d6;
+  --el-color-primary: #8cb8db;
+  --el-color-primary-light-3: #6a99bf;
+  --el-color-primary-light-5: #4f7ca1;
+  --el-color-primary-light-7: #3a6080;
+  --el-color-primary-light-8: rgba(140, 184, 219, 0.24);
+  --el-color-primary-light-9: rgba(140, 184, 219, 0.16);
+  --el-color-primary-dark-2: #b3d4ee;
   --el-color-danger: #d4765f;
   --el-color-warning: #f8e098;
-  --el-color-success: #82a4bf;
+  --el-color-success: #8cb8db;
   --el-text-color-primary: #efe8d6;
   --el-text-color-regular: #d5ccb8;
   --el-text-color-secondary: #a69f8e;
@@ -1492,25 +1494,25 @@ input:-webkit-autofill:focus {
   align-items: baseline;
   gap: 2px;
   padding: 4px 10px;
-  border: 1px solid var(--brand-line);
+  border: 1px solid var(--butter-line);
   border-radius: 8px;
-  background: var(--brand-soft);
-  color: var(--brand-dark);
+  background: var(--butter-soft);
+  color: var(--ink);
   font-family: inherit;
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.5;
   cursor: pointer;
   transition: background 0.16s ease, border-color 0.16s ease;
 }
 
 .vault-transfer-tag .money-symbol {
-  opacity: 0.55;
+  opacity: 0.65;
 }
 
 .vault-transfer-tag:hover {
-  background: var(--brand-soft);
-  border-color: var(--brand);
+  background: var(--butter);
+  border-color: var(--butter-line);
 }
 
 .vault-transfer-tag:disabled {

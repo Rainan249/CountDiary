@@ -900,10 +900,10 @@ function openAiConfig(): void {
   gap: 6px;
   height: 36px;
   padding: 0 12px;
-  border: 1px solid var(--brand-line);
+  border: 1px solid var(--butter-line);
   border-radius: 999px;
-  background: var(--brand-soft);
-  color: var(--brand-dark);
+  background: var(--butter-soft);
+  color: var(--ink);
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
@@ -914,8 +914,8 @@ function openAiConfig(): void {
 
 .streak-chip:hover,
 .streak-chip:focus-visible {
-  border-color: var(--brand);
-  background: var(--brand-soft);
+  border-color: var(--butter-ink);
+  background: var(--butter);
   transform: translateY(-1px);
   outline: none;
 }
@@ -953,7 +953,7 @@ function openAiConfig(): void {
 .streak-chip svg {
   width: 15px;
   height: 15px;
-  color: var(--brand);
+  color: var(--butter-ink);
 }
 
 .page-shift-enter-active,

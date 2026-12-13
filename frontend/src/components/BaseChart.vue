@@ -23,6 +23,8 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   'chart-click': [payload: { dataIndex?: number; name?: string; seriesName?: string }]
+  'chart-hover': [payload: { dataIndex?: number; name?: string; seriesName?: string }]
+  'chart-out': []
 }>()
 
 const container = ref<HTMLDivElement | null>(null)
@@ -39,6 +41,16 @@ onMounted(() => {
       name: typeof params.name === 'string' ? params.name : undefined,
       seriesName: typeof params.seriesName === 'string' ? params.seriesName : undefined,
     })
+  })
+  chart.on('mouseover', (params) => {
+    emit('chart-hover', {
+      dataIndex: typeof params.dataIndex === 'number' ? params.dataIndex : undefined,
+      name: typeof params.name === 'string' ? params.name : undefined,
+      seriesName: typeof params.seriesName === 'string' ? params.seriesName : undefined,
+    })
+  })
+  chart.on('mouseout', () => {
+    emit('chart-out')
   })
   observer = new ResizeObserver(() => {
     if (container.value && container.value.clientWidth > 0 && container.value.clientHeight > 0) {

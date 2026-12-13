@@ -8,14 +8,14 @@ const LIGHT_PALETTE = {
   grid: '#e8e2d0',
   surface: '#fdfcf7',
   brand: '#222322',
-  brandBright: '#46637a',
+  brandBright: '#356891',
   accent: '#b4533c',
   accentArea: 'rgba(248, 224, 152, 0.36)',
   income: '#d9d2bd',
-  amber: '#46637a',
+  amber: '#356891',
   brass: '#f8e098',
   tooltipBorder: '#d9d2bd',
-  donut: ['#46637a', '#d3a48c', '#9daab4', '#e9d08a', '#b7a0ab', '#aeaa82'],
+  donut: ['#356891', '#d47a55', '#e5b94e', '#588c79', '#9b6b83', '#969066'],
 }
 
 const DARK_PALETTE = {
@@ -25,14 +25,14 @@ const DARK_PALETTE = {
   grid: '#332e29',
   surface: '#2e2a26',
   brand: '#efe8d6',
-  brandBright: '#82a4bf',
+  brandBright: '#8cb8db',
   accent: '#d4765f',
   accentArea: 'rgba(248, 224, 152, 0.16)',
   income: '#4a443c',
-  amber: '#82a4bf',
+  amber: '#8cb8db',
   brass: '#f8e098',
   tooltipBorder: '#3e3932',
-  donut: ['#82a4bf', '#d3a48c', '#9daab4', '#e9d08a', '#b7a0ab', '#aeaa82'],
+  donut: ['#6fa3cc', '#df8b67', '#ecc668', '#6ea893', '#ba89a1', '#b4ae82'],
 }
 
 /**

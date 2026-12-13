@@ -50,6 +50,30 @@ const filteredRecords = computed(() => {
   })
 })
 
+const filteredSummary = computed(() => {
+  let totalIn = 0
+  let totalOut = 0
+  for (const r of filteredRecords.value) {
+    if (r.type === 1) totalIn += r.amount
+    else totalOut += r.amount
+  }
+  return {
+    count: filteredRecords.value.length,
+    totalIn: Number(totalIn.toFixed(2)),
+    totalOut: Number(totalOut.toFixed(2)),
+    net: Number((totalIn - totalOut).toFixed(2)),
+  }
+})
+
+function splitDateStamp(dateStr: string): { year: string; month: string; day: string } {
+  const [y = '', m = '', d = ''] = dateStr.split('-')
+  return {
+    year: y,
+    month: m ? `${Number(m)}月` : '',
+    day: d || '--',
+  }
+}
+
 function toggleGoalFilter(goalId: number): void {
   selectedGoalId.value = selectedGoalId.value === goalId ? null : goalId
 }
@@ -340,45 +364,62 @@ onMounted(() => {
       </header>
 
       <div class="card vault-records">
-        <el-table v-if="filteredRecords.length" :data="filteredRecords" size="small">
-          <el-table-column prop="recordDate" label="日期" width="110" />
-          <el-table-column prop="goalName" label="目标" min-width="130" />
-          <el-table-column label="类型" width="90">
-            <template #default="{ row }">
-              <el-tag :type="row.type === 1 ? 'success' : 'warning'" size="small">
-                {{ row.type === 1 ? '存入' : '取出' }}
-              </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column prop="sourceTag" label="来源" min-width="130" />
-          <el-table-column label="金额" width="130" align="right">
-            <template #default="{ row }">
-              <span :class="row.type === 1 ? 'vault-amount-in' : 'vault-amount-out'">
-                {{ row.type === 1 ? '+' : '-' }}¥{{ formatMoney(row.amount) }}
-              </span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="remark" label="备注" min-width="160" show-overflow-tooltip />
-        </el-table>
+        <div v-if="filteredRecords.length" class="vr-summary-bar">
+          <span class="vr-summary-count">共 <strong>{{ filteredSummary.count }}</strong> 笔流水</span>
+          <div class="vr-summary-metrics">
+            <span class="vr-metric-pill is-in">
+              累计存入 <strong>+¥{{ formatMoney(filteredSummary.totalIn) }}</strong>
+            </span>
+            <span v-if="filteredSummary.totalOut > 0" class="vr-metric-pill is-out">
+              累计取出 <strong>-¥{{ formatMoney(filteredSummary.totalOut) }}</strong>
+            </span>
+            <span class="vr-metric-pill is-net">
+              净入库
+              <strong>
+                {{ filteredSummary.net >= 0 ? '+' : '-' }}¥{{ formatMoney(Math.abs(filteredSummary.net)) }}
+              </strong>
+            </span>
+          </div>
+        </div>
 
-        <div v-if="filteredRecords.length" class="vault-records-mobile">
-          <article v-for="record in filteredRecords" :key="record.id" class="vault-record-card">
-            <div class="vault-record-head">
-              <span class="vault-record-goal">{{ record.goalName }}</span>
-              <span :class="record.type === 1 ? 'vault-amount-in' : 'vault-amount-out'">
+        <ul v-if="filteredRecords.length" class="vr-feed">
+          <li
+            v-for="record in filteredRecords"
+            :key="record.id"
+            class="vr-item"
+            :class="record.type === 1 ? 'is-in' : 'is-out'"
+          >
+            <!-- 左侧日期小块（顶部色带随存入/取出变色） -->
+            <div class="vr-stamp" aria-hidden="true">
+              <span class="vr-stamp-month">{{ splitDateStamp(record.recordDate).month }}</span>
+              <strong class="vr-stamp-day">{{ splitDateStamp(record.recordDate).day }}</strong>
+            </div>
+
+            <!-- 中间主体：干净的目标名 + 来源 + 备注，无冗余文字/符号标签 -->
+            <div class="vr-main">
+              <div class="vr-top-row">
+                <button
+                  type="button"
+                  class="vr-goal-link"
+                  :title="`按「${record.goalName}」筛选`"
+                  @click="toggleGoalFilter(record.goalId)"
+                >
+                  <span class="vr-goal-name">{{ record.goalName }}</span>
+                </button>
+                <span v-if="record.sourceTag" class="vr-sep" aria-hidden="true">·</span>
+                <span v-if="record.sourceTag" class="vr-source-text">{{ record.sourceTag }}</span>
+              </div>
+              <p v-if="record.remark" class="vr-remark">{{ record.remark }}</p>
+            </div>
+
+            <!-- 右侧纯色大号金额（蓝=存入，砖红=取出） -->
+            <div class="vr-amount-col">
+              <span class="vr-amount" :class="record.type === 1 ? 'vault-amount-in' : 'vault-amount-out'">
                 {{ record.type === 1 ? '+' : '-' }}¥{{ formatMoney(record.amount) }}
               </span>
             </div>
-            <div class="vault-record-meta">
-              <span>{{ record.recordDate }}</span>
-              <span v-if="record.sourceTag">{{ record.sourceTag }}</span>
-              <el-tag :type="record.type === 1 ? 'success' : 'warning'" size="small">
-                {{ record.type === 1 ? '存入' : '取出' }}
-              </el-tag>
-            </div>
-            <p v-if="record.remark" class="vault-record-remark">{{ record.remark }}</p>
-          </article>
-        </div>
+          </li>
+        </ul>
 
         <el-empty v-if="!filteredRecords.length" description="还没有小金库流水" />
       </div>
@@ -462,8 +503,8 @@ onMounted(() => {
 }
 
 .vault-kpi-watermark.is-sand {
-  background: #fef3c7;
-  color: #d97706;
+  background: var(--butter-soft);
+  color: var(--butter-ink);
 }
 
 .vault-kpi.is-hero {
@@ -836,64 +877,263 @@ onMounted(() => {
 }
 
 .vault-records {
-  padding: 6px 8px;
+  padding: 0;
   overflow: hidden;
 }
 
-.vault-records-mobile {
-  display: none;
-}
-
-.vault-record-card {
-  padding: 12px 8px;
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.vault-record-card:last-child {
-  border-bottom: 0;
-}
-
-.vault-record-head {
+.vr-summary-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--ink);
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 12px 18px;
+  background: var(--surface-soft);
+  border-bottom: 1px solid var(--line);
 }
 
-.vault-record-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  margin-top: 6px;
+.vr-summary-count {
   font-size: 12px;
   color: var(--muted);
 }
 
-.vault-record-remark {
-  margin-top: 6px;
+.vr-summary-count strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.vr-summary-metrics {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vr-metric-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.vr-metric-pill strong {
+  font-weight: 700;
+}
+
+.vr-metric-pill.is-in {
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-line);
+  color: var(--brand-dark);
+}
+
+.vr-metric-pill.is-out {
+  background: var(--danger-soft);
+  border: 1px solid rgba(180, 83, 60, 0.28);
+  color: var(--danger);
+}
+
+.vr-metric-pill.is-net {
+  background: var(--butter-soft);
+  border: 1px solid var(--butter-line);
+  color: var(--ink);
+}
+
+.vr-feed {
+  list-style: none;
+  margin: 0;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vr-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px 12px 16px;
+  border: 1px solid var(--line-soft);
+  border-left-width: 3.5px;
+  border-radius: 10px;
+  background: var(--surface);
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+/* 通过整行语义色彩区分存入（钢笔暮蓝）与取出（暖砖红） */
+.vr-item.is-in {
+  border-left-color: var(--brand);
+  background: linear-gradient(90deg, rgba(53, 104, 145, 0.085) 0%, rgba(53, 104, 145, 0.025) 38%, var(--surface) 100%);
+}
+
+.vr-item.is-in:hover {
+  border-color: var(--brand-line);
+  border-left-color: var(--brand);
+  background: linear-gradient(90deg, rgba(53, 104, 145, 0.13) 0%, rgba(53, 104, 145, 0.045) 45%, var(--surface) 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px -8px rgba(53, 104, 145, 0.24);
+}
+
+.vr-item.is-out {
+  border-left-color: var(--danger);
+  background: linear-gradient(90deg, rgba(180, 83, 60, 0.095) 0%, rgba(180, 83, 60, 0.03) 38%, var(--surface) 100%);
+}
+
+.vr-item.is-out:hover {
+  border-color: rgba(180, 83, 60, 0.34);
+  border-left-color: var(--danger);
+  background: linear-gradient(90deg, rgba(180, 83, 60, 0.145) 0%, rgba(180, 83, 60, 0.05) 45%, var(--surface) 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px -8px rgba(180, 83, 60, 0.24);
+}
+
+html[data-theme='dark'] .vr-item.is-in {
+  background: linear-gradient(90deg, rgba(140, 184, 219, 0.14) 0%, rgba(140, 184, 219, 0.04) 42%, var(--surface) 100%);
+}
+
+html[data-theme='dark'] .vr-item.is-out {
+  background: linear-gradient(90deg, rgba(212, 118, 95, 0.15) 0%, rgba(212, 118, 95, 0.04) 42%, var(--surface) 100%);
+}
+
+.vr-stamp {
+  width: 42px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 4px;
+}
+
+.vr-stamp-month {
+  width: 100%;
+  padding: 2px 0;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.vr-item.is-in .vr-stamp {
+  border-color: var(--brand-line);
+}
+
+.vr-item.is-in .vr-stamp-month {
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+}
+
+.vr-item.is-out .vr-stamp {
+  border-color: rgba(180, 83, 60, 0.3);
+}
+
+.vr-item.is-out .vr-stamp-month {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.vr-stamp-day {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.vr-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.vr-top-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vr-goal-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.vr-goal-link:hover .vr-goal-name {
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.vr-sep {
+  color: var(--muted-soft);
+  font-size: 12px;
+}
+
+.vr-source-text {
   font-size: 12.5px;
-  line-height: 1.5;
+  font-weight: 500;
   color: var(--muted);
+}
+
+.vr-remark {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted-soft);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-@media (max-width: 560px) {
-  .vault-records {
-    padding: 4px;
+.vr-amount-col {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.vr-amount {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .vr-summary-bar {
+    padding: 10px 12px;
   }
 
-  .vault-records :deep(.el-table) {
-    display: none;
+  .vr-feed {
+    padding: 8px;
   }
 
-  .vault-records-mobile {
-    display: block;
+  .vr-item {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .vr-amount {
+    font-size: 15px;
   }
 }
 
