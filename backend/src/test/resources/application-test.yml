@@ -1,7 +1,7 @@
 spring:
   datasource:
-    # 每个测试上下文使用独立的临时库，避免污染开发库 ./student_ledger.db
-    url: jdbc:sqlite:${java.io.tmpdir}/countdiary-test-${random.uuid}.db
+    # 每个测试上下文使用独立的临时库，避免污染开发库 ./student_ledger.db；与开发/生产一致开启外键强约束
+    url: jdbc:sqlite:${java.io.tmpdir}/countdiary-test-${random.uuid}.db?foreign_keys=on&busy_timeout=5000
 
 ledger:
   upload:

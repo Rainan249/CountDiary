@@ -9,11 +9,12 @@ spring:
     # 也可用环境变量或启动参数 DB_PATH 覆盖，避免在不同目录启动时建出空库。
     # 切换 MySQL 时替换 url/driver 并停用 sql.init。
     driver-class-name: org.sqlite.JDBC
-    url: jdbc:sqlite:${DB_PATH:./student_ledger.db}?busy_timeout=5000
+    url: jdbc:sqlite:${DB_PATH:./student_ledger.db}?foreign_keys=on&busy_timeout=5000
     hikari:
-      # SQLite 单写者，限制单连接避免 SQLITE_BUSY
+      # SQLite 单写者，限制单连接避免 SQLITE_BUSY；连接初始化强开外键约束与 JDBC URL 双重保障
       maximum-pool-size: 1
       minimum-idle: 1
+      connection-init-sql: PRAGMA foreign_keys = ON
   sql:
     init:
       mode: always

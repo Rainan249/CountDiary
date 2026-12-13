@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE beans PUBLIC "-//SPRING//DTD BEAN 2.0//EN"
+        "https://www.springframework.org/dtd/spring-beans-2.0.dtd">
+<beans>
+    <!-- 补齐 SQLite 错误码映射，使 SQLITE_CONSTRAINT (19) 及外键/唯一约束违例统一翻译为 DataIntegrityViolationException -->
+    <bean id="SQLite" class="org.springframework.jdbc.support.SQLErrorCodes">
+        <property name="databaseProductName" value="SQLite"/>
+        <property name="badSqlGrammarCodes" value="1"/>
+        <property name="dataIntegrityViolationCodes" value="19,275,787,1299,1555,2067"/>
+        <property name="cannotAcquireLockCodes" value="5,6"/>
+    </bean>
+</beans>

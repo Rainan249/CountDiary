@@ -109,6 +109,29 @@ public class SchemaMigration implements ApplicationRunner {
                             + ")");
             statement.execute(
                     "CREATE INDEX IF NOT EXISTS idx_user_notice_unread ON sys_user_notice (user_id, is_read)");
+            runForeignKeyCheck(statement);
+        }
+    }
+
+    private void runForeignKeyCheck(Statement statement) {
+        try (ResultSet rs = statement.executeQuery("PRAGMA foreign_key_check")) {
+            int violations = 0;
+            String firstSample = null;
+            while (rs.next()) {
+                violations++;
+                if (firstSample == null) {
+                    firstSample = String.format("table=%s, rowid=%s, parent=%s, fkid=%s",
+                            rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4));
+                }
+            }
+            if (violations == 0) {
+                log.info("SQLite PRAGMA foreign_key_check passed (0 violations)");
+            } else {
+                log.warn("SQLite PRAGMA foreign_key_check detected {} violation(s); first: {}",
+                        violations, firstSample);
+            }
+        } catch (SQLException e) {
+            log.warn("Skipped PRAGMA foreign_key_check (not SQLite or unavailable): {}", e.getMessage());
         }
     }
 
