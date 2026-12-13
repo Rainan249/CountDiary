@@ -42,7 +42,7 @@ const emit = defineEmits<{ close: [] }>()
       <div class="rc-row">
         <dt>消费分类</dt>
         <dd>
-          <span class="rc-cat-dot" :style="{ background: record.categoryColor || '#2563EB' }" />
+          <span class="rc-cat-dot" :style="{ background: record.categoryColor || 'var(--brand)' }" />
           {{ record.categoryName }}
         </dd>
       </div>
@@ -84,11 +84,11 @@ const emit = defineEmits<{ close: [] }>()
   width: 100%;
   max-width: 340px;
   padding: 14px 16px 18px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
   border-bottom: none;
   border-radius: 12px 12px 0 0;
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 8px 24px rgba(56, 51, 44, 0.09);
   font-variant-numeric: tabular-nums;
   animation: receipt-print 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -102,12 +102,12 @@ const emit = defineEmits<{ close: [] }>()
   bottom: -7px;
   height: 8px;
   background-image:
-    linear-gradient(135deg, #ffffff 50%, transparent 50%),
-    linear-gradient(225deg, #ffffff 50%, transparent 50%);
+    linear-gradient(135deg, var(--surface-soft) 50%, transparent 50%),
+    linear-gradient(225deg, var(--surface-soft) 50%, transparent 50%);
   background-position: 0 0, 0 0;
   background-size: 12px 8px;
   background-repeat: repeat-x;
-  filter: drop-shadow(0 2px 1px rgba(15, 23, 42, 0.06));
+  filter: drop-shadow(0 2px 1px rgba(56, 51, 44, 0.08));
 }
 
 @keyframes receipt-print {
@@ -135,14 +135,15 @@ const emit = defineEmits<{ close: [] }>()
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 11px;
   letter-spacing: 0.04em;
-  color: #475569;
+  color: var(--muted);
 }
 
 .rc-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #2563eb;
+  background: var(--butter);
+  border: 1px solid var(--ink);
 }
 
 .rc-head-right {
@@ -154,9 +155,9 @@ const emit = defineEmits<{ close: [] }>()
 .rc-stamp {
   padding: 2px 7px;
   border-radius: 999px;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  color: #059669;
+  background: var(--success-soft);
+  border: 1px solid var(--brand-line);
+  color: var(--success);
   font-size: 10.5px;
   font-weight: 600;
 }
@@ -167,7 +168,7 @@ const emit = defineEmits<{ close: [] }>()
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: #94a3b8;
+  color: var(--muted-soft);
   font-size: 15px;
   line-height: 1;
   display: inline-flex;
@@ -177,13 +178,13 @@ const emit = defineEmits<{ close: [] }>()
 }
 
 .rc-close:hover {
-  background: #f1f5f9;
-  color: #0f172a;
+  background: var(--canvas);
+  color: var(--ink);
 }
 
 .rc-divider {
   margin: 10px 0;
-  border-top: 1px dashed #cbd5e1;
+  border-top: 1px dashed var(--line);
 }
 
 .rc-rows {
@@ -202,13 +203,13 @@ const emit = defineEmits<{ close: [] }>()
 }
 
 .rc-row dt {
-  color: #64748b;
+  color: var(--muted);
   flex-shrink: 0;
 }
 
 .rc-row dd {
   margin: 0;
-  color: #0f172a;
+  color: var(--ink);
   font-weight: 500;
   text-align: right;
   display: inline-flex;
@@ -233,15 +234,15 @@ const emit = defineEmits<{ close: [] }>()
 .rc-tag {
   padding: 1px 6px;
   border-radius: 5px;
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--butter-soft);
+  color: var(--ink);
   font-size: 11px;
   font-weight: 600;
 }
 
 .rc-tag.is-impulse {
-  background: #fef2f2;
-  color: #dc2626;
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .rc-total {
@@ -254,14 +255,14 @@ const emit = defineEmits<{ close: [] }>()
 .rc-total span {
   font-size: 12px;
   font-weight: 600;
-  color: #475569;
+  color: var(--muted);
 }
 
 .rc-total strong {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 18px;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--danger);
 }
 
 .rc-barcode {
@@ -278,16 +279,16 @@ const emit = defineEmits<{ close: [] }>()
   opacity: 0.35;
   background-image: repeating-linear-gradient(
     90deg,
-    #0f172a 0px,
-    #0f172a 2px,
+    var(--ink) 0px,
+    var(--ink) 2px,
     transparent 2px,
     transparent 4px,
-    #0f172a 4px,
-    #0f172a 5px,
+    var(--ink) 4px,
+    var(--ink) 5px,
     transparent 5px,
     transparent 8px,
-    #0f172a 8px,
-    #0f172a 11px,
+    var(--ink) 8px,
+    var(--ink) 11px,
     transparent 11px,
     transparent 13px
   );
@@ -297,6 +298,6 @@ const emit = defineEmits<{ close: [] }>()
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 9.5px;
   letter-spacing: 0.08em;
-  color: #94a3b8;
+  color: var(--muted-soft);
 }
 </style>

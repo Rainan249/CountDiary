@@ -481,10 +481,10 @@ async function submitRegister(): Promise<void> {
     >
       <div class="dpd-body">
         <div class="dpd-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <rect x="3" y="11" width="18" height="11" rx="2" />
             <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-            <circle cx="12" cy="16" r="1" fill="#2563EB" />
+            <circle cx="12" cy="16" r="1" fill="currentColor" />
           </svg>
         </div>
         <h3 class="dpd-title">建议修改默认密码</h3>
@@ -507,8 +507,8 @@ async function submitRegister(): Promise<void> {
 <style scoped>
 :deep(.default-pwd-dialog) {
   border-radius: 16px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.12);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-pop);
   overflow: hidden;
 }
 
@@ -539,8 +539,9 @@ async function submitRegister(): Promise<void> {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: #eff6ff;
-  border: 1px solid #dbeafe;
+  background: var(--butter-soft);
+  border: 1px solid var(--butter-line);
+  color: var(--ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -557,7 +558,7 @@ async function submitRegister(): Promise<void> {
   font-family: var(--font-display);
   font-size: 17px;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--ink);
   letter-spacing: -0.015em;
 }
 
@@ -565,14 +566,14 @@ async function submitRegister(): Promise<void> {
   margin: 0 0 22px;
   font-size: 13.5px;
   line-height: 1.65;
-  color: #64748b;
+  color: var(--muted);
 }
 
 .dpd-code {
   padding: 1px 6px;
   border-radius: 5px;
-  background: #f1f5f9;
-  color: #0f172a;
+  background: var(--surface-soft);
+  color: var(--ink);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 12.5px;
   font-weight: 600;
@@ -600,25 +601,25 @@ async function submitRegister(): Promise<void> {
 }
 
 .dpd-btn-secondary {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  color: #475569;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
 }
 
 .dpd-btn-secondary:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-  color: #0f172a;
+  background: var(--surface-soft);
+  border-color: var(--muted-soft);
+  color: var(--ink);
 }
 
 .dpd-btn-primary {
-  background: #18181b;
-  border: 1px solid #18181b;
-  color: #ffffff;
+  background: var(--btn-primary-bg);
+  border: 1px solid var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
 }
 
 .dpd-btn-primary:hover {
-  background: #27272a;
-  border-color: #27272a;
+  background: var(--btn-primary-hover);
+  border-color: var(--btn-primary-hover);
 }
 </style>

@@ -506,14 +506,14 @@ function changePage(value: number): void {
 }
 
 .records-budget-alert.is-warning {
-  border-color: #fde68a;
+  border-color: var(--butter-line);
   background: var(--warning-soft);
   color: var(--warning);
 }
 
 .records-budget-alert.is-danger {
-  border-color: #fecaca;
-  background: #fef2f2;
+  border-color: rgba(180, 83, 60, 0.34);
+  background: var(--danger-soft);
   color: var(--danger);
 }
 
@@ -705,7 +705,7 @@ function changePage(value: number): void {
 }
 
 .record-mood-tag.is-impulse {
-  background: #fef2f2;
-  color: #dc2626;
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 </style>

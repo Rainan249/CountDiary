@@ -745,7 +745,7 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
 
 .ai-entry-bar:hover {
   border-color: var(--brand-line);
-  box-shadow: 0 4px 14px -8px rgba(37, 99, 235, 0.22);
+  box-shadow: 0 4px 14px -8px rgba(56, 51, 44, 0.2);
 }
 
 .finance-state {
@@ -778,17 +778,17 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   flex-shrink: 0;
   border-radius: 50%;
   background: var(--brand);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 0 0 3px var(--brand-soft);
 }
 
 .finance-state.is-danger .finance-dot {
   background: var(--danger);
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+  box-shadow: 0 0 0 3px var(--danger-soft);
 }
 
 .finance-state.is-warning .finance-dot {
   background: var(--warning);
-  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.12);
+  box-shadow: 0 0 0 3px var(--butter-soft);
 }
 
 .ai-entry-divider {
@@ -872,7 +872,7 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
 }
 
 .hero-status.is-warning {
-  border-color: #fde68a;
+  border-color: var(--butter-line);
   background: var(--warning-soft);
   color: var(--warning);
 }
@@ -1012,10 +1012,10 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
 }
 
 .achievement-badge.is-unlocked .achievement-badge-mark {
-  background: #ffffff;
+  background: var(--surface);
   border-color: var(--brand-line);
   color: var(--brand);
-  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 2px 6px rgba(70, 99, 122, 0.16);
 }
 
 .achievement-badge-copy {
@@ -1097,7 +1097,7 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
 
 .quick-record-bar:focus-within {
   border-color: var(--brand);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  box-shadow: 0 0 0 3px var(--brand-soft);
 }
 
 .qrb-input-wrap {
@@ -1110,8 +1110,9 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   flex-shrink: 0;
   padding: 4px 10px;
   border-radius: 8px;
-  background: var(--brand-soft);
-  color: var(--brand-dark);
+  background: var(--butter-soft);
+  border: 1px solid var(--butter-line);
+  color: var(--ink);
   font-size: 12px;
   font-weight: 600;
 }
@@ -1216,9 +1217,9 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   position: relative;
   padding: 12px 14px;
   border-radius: 12px;
-  background: linear-gradient(180deg, #fffdf4 0%, #fef9e7 100%);
-  border: 1px solid #f2e2b6;
-  box-shadow: 0 3px 10px rgba(180, 140, 40, 0.08);
+  background: var(--surface-soft);
+  border: 1px solid var(--butter-line);
+  box-shadow: 0 4px 10px rgba(56, 51, 44, 0.08);
   transform: rotate(var(--tilt, 0deg));
   transition: transform 0.2s ease, box-shadow 0.2s ease;
   display: flex;
@@ -1228,12 +1229,12 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
 
 .due-sticky-card:hover {
   transform: rotate(0deg) translateY(-2px);
-  box-shadow: 0 6px 16px rgba(180, 140, 40, 0.14);
+  box-shadow: 0 6px 16px rgba(56, 51, 44, 0.14);
 }
 
 .due-sticky-card.is-overdue {
-  background: linear-gradient(180deg, #fff9f8 0%, #fef0ee 100%);
-  border-color: #f6c9c2;
+  background: var(--surface-soft);
+  border-color: rgba(180, 83, 60, 0.42);
 }
 
 .due-head {
@@ -1246,11 +1247,11 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
 .due-pin {
   font-size: 11px;
   font-weight: 600;
-  color: #8c6210;
+  color: var(--warning);
 }
 
 .due-sticky-card.is-overdue .due-pin {
-  color: #b43c2f;
+  color: var(--danger);
 }
 
 .due-badge {
@@ -1258,18 +1259,18 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #fdecc8;
-  color: #8c5a08;
+  background: var(--butter-soft);
+  color: var(--ink);
 }
 
 .due-badge.is-today {
-  background: #f59e0b;
-  color: #ffffff;
+  background: var(--butter);
+  color: #222322;
 }
 
 .due-badge.is-overdue {
-  background: #ef4444;
-  color: #ffffff;
+  background: var(--danger);
+  color: #fdfcf7;
 }
 
 .due-body {
@@ -1295,7 +1296,7 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
   justify-content: space-between;
   gap: 8px;
   padding-top: 6px;
-  border-top: 1px dashed rgba(180, 140, 40, 0.25);
+  border-top: 1px dashed var(--line);
 }
 
 .due-amount {
@@ -1309,9 +1310,9 @@ function badgeProgressText(badge: { progress: number; target: number; unit: stri
 .due-btn {
   padding: 5px 12px;
   border-radius: 8px;
-  border: 1px solid #18181b;
-  background: #18181b;
-  color: #ffffff;
+  border: 1px solid var(--btn-primary-bg);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;

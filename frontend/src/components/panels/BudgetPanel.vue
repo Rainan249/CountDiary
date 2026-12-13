@@ -209,7 +209,7 @@ async function save(): Promise<void> {
 .ai-budget-btn:hover,
 .ai-budget-btn:focus-visible {
   border-color: var(--brand);
-  background: #dbeafe;
+  background: var(--brand-soft);
   color: var(--brand-dark);
 }
 

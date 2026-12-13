@@ -28,8 +28,8 @@ const option = computed<EChartsOption>(() => ({
     borderWidth: 1,
     padding: [10, 12],
     textStyle: { color: chartPalette.ink, fontSize: 12 },
-    extraCssText: 'border-radius: 10px; box-shadow: 0 12px 28px -12px rgba(9,9,11,.18);',
-    axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(37, 99, 235, 0.06)' } },
+    extraCssText: 'border-radius: 10px; box-shadow: 0 12px 28px -12px rgba(56,51,44,.18);',
+    axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(56, 51, 44, 0.05)' } },
     valueFormatter: (value) =>
       `¥${Number(value).toLocaleString('zh-CN', { maximumFractionDigits: 2 })}`,
   },
@@ -64,7 +64,7 @@ const option = computed<EChartsOption>(() => ({
       cursor: 'pointer',
       itemStyle: {
         borderRadius: [4, 4, 0, 0],
-        color: '#d4d4d8',
+        color: chartPalette.income,
       },
     },
     {
@@ -75,7 +75,7 @@ const option = computed<EChartsOption>(() => ({
       cursor: 'pointer',
       itemStyle: {
         borderRadius: [4, 4, 0, 0],
-        color: '#2563eb',
+        color: chartPalette.brand,
       },
     },
   ],

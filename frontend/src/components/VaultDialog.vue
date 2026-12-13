@@ -137,7 +137,7 @@ function openCreateGoal(): void {
     name: '',
     targetAmount: undefined,
     icon: '',
-    color: '#2563eb',
+    color: '#46637a',
     status: 1,
   })
   goalDialogVisible.value = true
@@ -297,7 +297,7 @@ function sourceType(record: VaultRecordItem): 'success' | 'warning' {
             :percentage="selectedGoalProgress"
             :stroke-width="7"
             :show-text="false"
-            :color="selectedGoal.color || '#2563eb'"
+            :color="selectedGoal.color || '#46637a'"
             class="vault-progress"
           />
         </div>

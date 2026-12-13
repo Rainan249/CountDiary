@@ -221,8 +221,8 @@ watch(
 }
 
 .mood-tag-pill.is-impulse.is-active {
-  border-color: #fecaca;
-  background: #fef2f2;
-  color: #dc2626;
+  border-color: rgba(180, 83, 60, 0.34);
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 </style>

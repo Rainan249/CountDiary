@@ -28,9 +28,9 @@ const totalRemaining = computed(() => Math.max(0, goalAmount.value - totalBalanc
 const activeGoalCount = computed(() => goals.value.filter((g) => g.status !== 2).length)
 
 const totalProgressColor = computed(() => {
-  if (clampedProgress.value >= 80) return '#059669'
-  if (clampedProgress.value >= 30) return '#2563eb'
-  return '#f59e0b'
+  if (clampedProgress.value >= 80) return '#46637a'
+  if (clampedProgress.value >= 30) return '#38332c'
+  return '#d3a48c'
 })
 
 const selectedGoalName = computed(
@@ -216,7 +216,7 @@ onMounted(() => {
                   <el-dropdown-menu>
                     <el-dropdown-item command="records">查找流水</el-dropdown-item>
                     <el-dropdown-item command="edit">编辑</el-dropdown-item>
-                    <el-dropdown-item command="delete" divided style="color: #dc2626; font-weight: 600">
+                    <el-dropdown-item command="delete" divided style="color: var(--danger); font-weight: 600">
                       删除
                     </el-dropdown-item>
                   </el-dropdown-menu>
@@ -242,7 +242,7 @@ onMounted(() => {
                   :percentage="Math.max(0, Math.min(100, goal.progressRate))"
                   :stroke-width="6"
                   :show-text="false"
-                  :color="goal.progressRate >= 100 ? '#059669' : goal.color || 'var(--brand)'"
+                  :color="goal.progressRate >= 100 ? '#46637a' : goal.color || 'var(--brand)'"
                 />
                 <span class="vault-goal-rate">{{ goal.progressRate.toFixed(2) }}%</span>
               </div>
@@ -254,7 +254,7 @@ onMounted(() => {
                 class="vault-jar-water"
                 :style="{
                   height: `${Math.max(6, Math.min(100, goal.progressRate))}%`,
-                  background: goal.progressRate >= 100 ? '#10b981' : goal.color || 'var(--brand)',
+                  background: goal.progressRate >= 100 ? '#46637a' : goal.color || 'var(--brand)',
                 }"
               />
               <span class="vault-jar-pct">{{ Math.round(Math.min(100, goal.progressRate)) }}%</span>
@@ -560,15 +560,15 @@ onMounted(() => {
 
 .vault-goal.is-selected {
   border-color: var(--brand);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  box-shadow: 0 0 0 3px var(--brand-soft);
 }
 
 .vault-achieved-stamp {
   padding: 2px 8px;
   border-radius: 6px;
-  border: 1.5px dashed #059669;
-  background: #ecfdf5;
-  color: #059669;
+  border: 1.5px dashed var(--success);
+  background: var(--success-soft);
+  color: var(--success);
   font-size: 11px;
   font-weight: 700;
   transform: rotate(-3deg);
@@ -669,7 +669,7 @@ onMounted(() => {
   border-color: var(--brand);
   background: var(--brand-soft);
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.08);
+  box-shadow: 0 6px 16px rgba(56, 51, 44, 0.1);
 }
 
 .vault-goal-add-plus {
@@ -1018,27 +1018,27 @@ onMounted(() => {
 }
 
 .vga-btn.is-primary {
-  border-color: #18181b;
-  background: #18181b;
-  color: #ffffff;
+  border-color: var(--btn-primary-bg);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
 }
 
 .vga-btn.is-primary:hover:not(:disabled) {
   opacity: 0.88;
-  color: #ffffff;
+  color: var(--btn-primary-ink);
 }
 
 .vga-btn.is-danger {
   margin-left: auto;
-  border-color: #fecaca;
-  color: #dc2626;
-  background: #fef2f2;
+  border-color: rgba(180, 83, 60, 0.34);
+  color: var(--danger);
+  background: var(--danger-soft);
 }
 
 .vga-btn.is-danger:hover {
-  border-color: #dc2626;
-  background: #fee2e2;
-  color: #b91c1c;
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .vault-records-title {

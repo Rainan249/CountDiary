@@ -78,14 +78,14 @@ const shares = computed<AdminCategoryShare[]>(() => overview.value?.categoryShar
 const DONUT_RADIUS = 62
 const DONUT_LENGTH = 2 * Math.PI * DONUT_RADIUS
 const DONUT_PALETTE = [
-  '#2563eb',
-  '#18181b',
-  '#10b981',
-  '#f59e0b',
-  '#8b5cf6',
-  '#06b6d4',
-  '#ec4899',
-  '#64748b',
+  '#46637a',
+  '#d3a48c',
+  '#9daab4',
+  '#e9d08a',
+  '#b7a0ab',
+  '#aeaa82',
+  '#354d60',
+  '#696457',
 ]
 
 const donutSegments = computed(() => {
@@ -95,7 +95,7 @@ const donutSegments = computed(() => {
     const length = (share / 100) * DONUT_LENGTH
     const segment = {
       categoryName: item.categoryName,
-      color: DONUT_PALETTE[index % DONUT_PALETTE.length] ?? '#2563eb',
+      color: DONUT_PALETTE[index % DONUT_PALETTE.length] ?? '#46637a',
       dash: `${length} ${DONUT_LENGTH - length}`,
       dashoffset: -offset,
     }
@@ -1072,7 +1072,7 @@ onBeforeUnmount(() => {
 
 .admin-ai-trigger.is-enabled .admin-ai-dot {
   background: var(--brand);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+  box-shadow: 0 0 0 3px var(--brand-soft);
 }
 
 .privacy-seal {
@@ -1282,7 +1282,7 @@ onBeforeUnmount(() => {
 .share-card:hover {
   transform: translateY(-2px);
   border-color: var(--brand-line);
-  box-shadow: 0 6px 16px -8px rgba(37, 99, 235, 0.18);
+  box-shadow: 0 6px 16px -8px rgba(56, 51, 44, 0.18);
 }
 
 .share-card-head {
@@ -1676,23 +1676,23 @@ onBeforeUnmount(() => {
 .default-pwd-badge {
   padding: 1px 7px;
   border-radius: 999px;
-  border: 1px solid #fecaca;
-  background: #fef2f2;
-  color: #dc2626;
+  border: 1px solid rgba(180, 83, 60, 0.34);
+  background: var(--danger-soft);
+  color: var(--danger);
   font-size: 9.5px;
   font-weight: 600;
   line-height: 1.6;
 }
 
 .user-avatar.is-default-pwd {
-  background: #fef2f2;
-  border-color: #fecaca;
-  color: #dc2626;
+  background: var(--danger-soft);
+  border-color: rgba(180, 83, 60, 0.34);
+  color: var(--danger);
 }
 
 .user-name.is-default-pwd,
 .user-account.is-default-pwd {
-  color: #dc2626;
+  color: var(--danger);
 }
 
 .user-name-btn {
@@ -1718,9 +1718,9 @@ onBeforeUnmount(() => {
 
 :deep(.minimal-notice-dialog) {
   border-radius: 16px;
-  border: 1px solid #e2e8f0;
-  background: #ffffff;
-  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.12);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
   overflow: hidden;
 }
 
@@ -1741,27 +1741,27 @@ onBeforeUnmount(() => {
 .mnd-body :deep(.el-textarea__inner) {
   padding: 12px 14px;
   border-radius: 12px;
-  background-color: #f8fafc;
-  box-shadow: 0 0 0 1px #e2e8f0 inset;
+  background-color: var(--surface-soft);
+  box-shadow: 0 0 0 1px var(--line) inset;
   font-size: 13.5px;
   line-height: 1.65;
-  color: #0f172a;
+  color: var(--ink);
   transition: background-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .mnd-body :deep(.el-textarea__inner::placeholder) {
-  color: #94a3b8;
+  color: var(--muted-soft);
 }
 
 .mnd-body :deep(.el-textarea__inner:hover) {
-  box-shadow: 0 0 0 1px #cbd5e1 inset;
+  box-shadow: 0 0 0 1px var(--muted-soft) inset;
 }
 
 .mnd-body :deep(.el-textarea__inner:focus) {
-  background-color: #ffffff;
+  background-color: var(--surface);
   box-shadow:
-    0 0 0 1px #2563eb inset,
-    0 0 0 3px rgba(37, 99, 235, 0.12);
+    0 0 0 1px var(--brand) inset,
+    0 0 0 3px var(--brand-soft);
 }
 
 .mnd-foot {
@@ -1773,7 +1773,7 @@ onBeforeUnmount(() => {
 
 .mnd-count {
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--muted-soft);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1799,26 +1799,26 @@ onBeforeUnmount(() => {
 }
 
 .mnd-btn-cancel {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  color: #475569;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
 }
 
 .mnd-btn-cancel:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-  color: #0f172a;
+  background: var(--surface-soft);
+  border-color: var(--muted-soft);
+  color: var(--ink);
 }
 
 .mnd-btn-send {
-  background: #18181b;
-  border: 1px solid #18181b;
-  color: #ffffff;
+  background: var(--btn-primary-bg);
+  border: 1px solid var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
 }
 
 .mnd-btn-send:hover:not(:disabled) {
-  background: #27272a;
-  border-color: #27272a;
+  background: var(--btn-primary-hover);
+  border-color: var(--btn-primary-hover);
 }
 
 .mnd-btn-send:disabled {
@@ -1827,11 +1827,11 @@ onBeforeUnmount(() => {
 }
 
 .admin-table :deep(.el-table__body tr.is-default-pwd-row > td.el-table__cell) {
-  background: rgba(254, 242, 242, 0.55);
+  background: var(--danger-soft);
 }
 
 .admin-table :deep(.el-table__body tr.is-default-pwd-row:hover > td.el-table__cell) {
-  background: rgba(254, 226, 226, 0.55);
+  background: rgba(180, 83, 60, 0.15);
 }
 
 .status-cell {
@@ -1937,14 +1937,14 @@ onBeforeUnmount(() => {
 }
 
 .budget-pill.is-normal {
-  border-color: #a7f3d0;
+  border-color: var(--brand-line);
   background: var(--success-soft);
   color: var(--success);
 }
 
 .budget-pill.is-over {
-  border-color: #fecaca;
-  background: #fef2f2;
+  border-color: rgba(180, 83, 60, 0.34);
+  background: var(--danger-soft);
   color: var(--danger);
 }
 

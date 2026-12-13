@@ -302,14 +302,14 @@ async function logout(): Promise<void> {
 }
 
 .as-status {
-  border: 1px solid #a7f3d0;
+  border: 1px solid var(--brand-line);
   background: var(--success-soft);
   color: var(--success);
 }
 
 .as-status.is-off {
-  border-color: #fecaca;
-  background: #fef2f2;
+  border-color: rgba(180, 83, 60, 0.34);
+  background: var(--danger-soft);
   color: var(--danger);
 }
 

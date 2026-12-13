@@ -77,11 +77,11 @@ function downloadPersonaCard(): void {
   if (!ctx) return
   ctx.scale(scale, scale)
 
-  // 背景与卡片边框
-  ctx.fillStyle = '#F8FAFC'
+  // 背景与卡片边框（Butter Hatch 暖纸手账卡）
+  ctx.fillStyle = '#F0EAD8'
   ctx.fillRect(0, 0, w, h)
-  ctx.fillStyle = '#FFFFFF'
-  ctx.strokeStyle = '#E2E8F0'
+  ctx.fillStyle = '#FDFCF7'
+  ctx.strokeStyle = '#D9D2BD'
   ctx.lineWidth = 2
   ctx.beginPath()
   ctx.roundRect(18, 18, w - 36, h - 36, 20)
@@ -89,28 +89,28 @@ function downloadPersonaCard(): void {
   ctx.stroke()
 
   // 顶部标签与月份
-  ctx.fillStyle = '#EFF6FF'
+  ctx.fillStyle = '#F8E098'
   ctx.beginPath()
-  ctx.roundRect(42, 42, 138, 28, 14)
+  ctx.roundRect(42, 42, 146, 28, 14)
   ctx.fill()
-  ctx.fillStyle = '#2563EB'
+  ctx.fillStyle = '#222322'
   ctx.font = '600 13px "PingFang SC", "Microsoft YaHei", sans-serif'
   ctx.fillText('COUNTDIARY · 体检卡', 54, 61)
 
-  ctx.fillStyle = '#64748B'
+  ctx.fillStyle = '#696457'
   ctx.font = '500 13px "PingFang SC", "Microsoft YaHei", sans-serif'
-  ctx.fillText(monthLabel(store.month), 194, 61)
+  ctx.fillText(monthLabel(store.month), 202, 61)
 
   // 右上角印章
   ctx.save()
   ctx.translate(610, 74)
   ctx.rotate(-0.08)
-  ctx.strokeStyle = '#2563EB'
+  ctx.strokeStyle = '#46637A'
   ctx.lineWidth = 2
   ctx.setLineDash([4, 3])
   ctx.strokeRect(-54, -18, 108, 36)
   ctx.setLineDash([])
-  ctx.fillStyle = '#2563EB'
+  ctx.fillStyle = '#46637A'
   ctx.font = '700 15px "PingFang SC", "Microsoft YaHei", sans-serif'
   ctx.textAlign = 'center'
   ctx.fillText(p.stamp, 0, 6)
@@ -118,16 +118,16 @@ function downloadPersonaCard(): void {
 
   // 人格主标题与副文案
   ctx.textAlign = 'left'
-  ctx.fillStyle = '#0F172A'
+  ctx.fillStyle = '#222322'
   ctx.font = '700 30px "PingFang SC", "Microsoft YaHei", sans-serif'
   ctx.fillText(p.title, 42, 118)
 
-  ctx.fillStyle = '#64748B'
+  ctx.fillStyle = '#696457'
   ctx.font = '400 14px "PingFang SC", "Microsoft YaHei", sans-serif'
   ctx.fillText(p.tip, 42, 148)
 
   // 分割虚线
-  ctx.strokeStyle = '#E2E8F0'
+  ctx.strokeStyle = '#D9D2BD'
   ctx.lineWidth = 1.5
   ctx.setLineDash([6, 4])
   ctx.beginPath()
@@ -145,16 +145,16 @@ function downloadPersonaCard(): void {
   ]
   metrics.forEach((m, idx) => {
     const x = 42 + idx * 162
-    ctx.fillStyle = '#64748B'
+    ctx.fillStyle = '#696457'
     ctx.font = '500 12px "PingFang SC", "Microsoft YaHei", sans-serif'
     ctx.fillText(m.label, x, 212)
-    ctx.fillStyle = '#0F172A'
+    ctx.fillStyle = '#222322'
     ctx.font = '700 16px "PingFang SC", "Microsoft YaHei", sans-serif'
     ctx.fillText(m.val, x, 240)
   })
 
   // 底部签名
-  ctx.fillStyle = '#94A3B8'
+  ctx.fillStyle = '#ABA38C'
   ctx.font = '400 12px "PingFang SC", "Microsoft YaHei", sans-serif'
   ctx.fillText(`生成自 CountDiary 校园智能记账 · ${store.me?.nickname ?? '同学'}`, 42, 294)
 
@@ -293,9 +293,9 @@ async function generate(force = true): Promise<void> {
   margin-bottom: 20px;
   padding: 20px 22px;
   border-radius: 14px;
-  border: 1px solid var(--brand-line);
-  background: linear-gradient(135deg, #ffffff 0%, #f8fbff 100%);
-  box-shadow: 0 4px 18px rgba(37, 99, 235, 0.05);
+  border: 1px solid var(--line);
+  background: linear-gradient(135deg, var(--surface) 0%, var(--surface-soft) 100%);
+  box-shadow: var(--shadow-card);
 }
 
 .persona-top {

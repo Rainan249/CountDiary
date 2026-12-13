@@ -874,7 +874,7 @@ function openAiConfig(): void {
     >
       <div class="und-body">
         <div class="und-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
             <path d="M13.73 21a2 2 0 0 1-3.46 0" />
           </svg>
@@ -989,8 +989,8 @@ function openAiConfig(): void {
 
 :deep(.user-notice-dialog) {
   border-radius: 16px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.12);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-pop);
   overflow: hidden;
 }
 
@@ -1012,8 +1012,9 @@ function openAiConfig(): void {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: #eff6ff;
-  border: 1px solid #dbeafe;
+  background: var(--butter-soft);
+  border: 1px solid var(--butter-line);
+  color: var(--ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1030,7 +1031,7 @@ function openAiConfig(): void {
   font-family: var(--font-display);
   font-size: 17px;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--ink);
 }
 
 .und-list {
@@ -1047,11 +1048,11 @@ function openAiConfig(): void {
   margin: 0;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
   font-size: 13.5px;
   line-height: 1.65;
-  color: #334155;
+  color: var(--ink-soft);
   white-space: pre-wrap;
   word-break: break-word;
 }
@@ -1060,9 +1061,9 @@ function openAiConfig(): void {
   width: 100%;
   height: 40px;
   border-radius: 10px;
-  background: #18181b;
-  border: 1px solid #18181b;
-  color: #ffffff;
+  background: var(--btn-primary-bg);
+  border: 1px solid var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
@@ -1071,7 +1072,7 @@ function openAiConfig(): void {
 }
 
 .und-btn:hover {
-  background: #27272a;
+  background: var(--btn-primary-hover);
 }
 
 .notice-bell-btn {
@@ -1085,7 +1086,7 @@ function openAiConfig(): void {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #dc2626;
+  background: var(--danger);
 }
 
 .nh-panel {
@@ -1174,7 +1175,7 @@ function openAiConfig(): void {
   border: none;
   border-radius: 6px;
   background: transparent;
-  color: #dc2626;
+  color: var(--danger);
   font-size: 16px;
   font-weight: 600;
   line-height: 1;
@@ -1186,7 +1187,7 @@ function openAiConfig(): void {
 }
 
 .nh-del:hover {
-  background: #fef2f2;
-  color: #b91c1c;
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 </style>
