@@ -10,6 +10,7 @@ interface PreviewFilterParams {
   startDate: string
   endDate: string
   categoryId?: number
+  excludeCategoryIds?: number[]
 }
 
 const props = defineProps<{
@@ -43,10 +44,14 @@ async function load(): Promise<void> {
   const seq = ++loadSeq
   loading.value = true
   try {
-    const list = await recordApi.listAll(props.filterParams)
+    const { excludeCategoryIds, ...apiParams } = props.filterParams
+    const list = await recordApi.listAll(apiParams)
     if (seq !== loadSeq) return
-    records.value = list
-    total.value = list.length
+    const filtered = excludeCategoryIds?.length
+      ? list.filter((r) => !excludeCategoryIds.includes(r.categoryId))
+      : list
+    records.value = filtered
+    total.value = filtered.length
   } catch {
     if (seq === loadSeq) {
       records.value = []

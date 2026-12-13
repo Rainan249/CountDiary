@@ -347,7 +347,11 @@ async function submitRegister(): Promise<void> {
 
     <section class="login-form-side">
       <div class="login-card-stage">
-        <LoginMascots :mode="mascotMode" :mood="mascotMood" />
+        <LoginMascots
+          :mode="mascotMode"
+          :mood="mascotMood"
+          :class="{ 'is-dialog-hidden': defaultPwdDialogOpen }"
+        />
         <div class="login-card">
           <div class="login-card-head">
             <h3>进入你的账本</h3>
@@ -514,6 +518,15 @@ async function submitRegister(): Promise<void> {
 
 :deep(.default-pwd-dialog .el-dialog__body) {
   padding: 26px 24px 22px;
+}
+
+.login-card-stage :deep(.login-mascots) {
+  transition: opacity 0.2s ease;
+}
+
+.login-card-stage :deep(.login-mascots.is-dialog-hidden) {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .dpd-body {

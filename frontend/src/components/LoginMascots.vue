@@ -1,5 +1,11 @@
+<script lang="ts">
+import { ref as moduleRef } from 'vue'
+
+const sharedMiddleCrying = moduleRef(false)
+</script>
+
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
 
 export type MascotMode = 'tracking' | 'hiding' | 'peeking'
 export type MascotMood = 'idle' | 'error' | 'success'
@@ -8,12 +14,18 @@ const props = withDefaults(
   defineProps<{
     mode?: MascotMode
     mood?: MascotMood
+    eyeOnly?: boolean
   }>(),
   {
     mode: 'tracking',
     mood: 'idle',
+    eyeOnly: false,
   },
 )
+
+const uid = useId()
+const effectiveMode = computed<MascotMode>(() => (props.eyeOnly ? 'tracking' : props.mode))
+const effectiveMood = computed<MascotMood>(() => (props.eyeOnly ? 'idle' : props.mood))
 
 interface EyeOffset {
   x: number
@@ -28,7 +40,7 @@ const pupilOffsets = reactive<EyeOffset[]>(
 )
 const blinking = reactive<boolean[]>([false, false, false])
 const isSlapping = ref(false)
-const isMiddleCrying = ref(false)
+const isMiddleCrying = sharedMiddleCrying
 const showBonkStar = ref(false)
 
 let rafId: number | null = null
@@ -49,7 +61,7 @@ function resetPupils(): void {
 
 function updatePupils(): void {
   rafId = null
-  if (!latestPointer || props.mode === 'hiding') return
+  if (!latestPointer || effectiveMode.value === 'hiding') return
 
   const { x: mx, y: my } = latestPointer
   for (let i = 0; i < 6; i++) {
@@ -84,7 +96,7 @@ function updatePupils(): void {
 
 function handlePointerMove(event: PointerEvent): void {
   latestPointer = { x: event.clientX, y: event.clientY }
-  if (props.mode === 'hiding') return
+  if (effectiveMode.value === 'hiding') return
   if (rafId === null) {
     rafId = window.requestAnimationFrame(updatePupils)
   }
@@ -93,7 +105,7 @@ function handlePointerMove(event: PointerEvent): void {
 function scheduleBlink(fishIndex: number): void {
   const delay = 2800 + Math.random() * 3400
   const timer = window.setTimeout(() => {
-    if (props.mode !== 'hiding') {
+    if (effectiveMode.value !== 'hiding') {
       blinking[fishIndex] = true
       const openTimer = window.setTimeout(() => {
         blinking[fishIndex] = false
@@ -108,10 +120,10 @@ function scheduleBlink(fishIndex: number): void {
 }
 
 function triggerPeekSlap(): void {
-  if (isMiddleCrying.value || isSlapping.value) return
+  if (props.eyeOnly || isMiddleCrying.value || isSlapping.value) return
 
   const slapStart = window.setTimeout(() => {
-    if (props.mode !== 'peeking') return
+    if (effectiveMode.value !== 'peeking') return
     isSlapping.value = true
 
     const impactTimer = window.setTimeout(() => {
@@ -138,7 +150,7 @@ function triggerPeekSlap(): void {
   prankTimers.push(slapStart)
 }
 watch(
-  () => props.mode,
+  effectiveMode,
   (nextMode) => {
     if (nextMode === 'hiding') {
       resetPupils()
@@ -153,6 +165,16 @@ watch(
 )
 
 onMounted(() => {
+  if (isMiddleCrying.value) {
+    if (pupilOffsets[2]) {
+      pupilOffsets[2].x = 3.8
+      pupilOffsets[2].y = -0.8
+    }
+    if (pupilOffsets[3]) {
+      pupilOffsets[3].x = 3.8
+      pupilOffsets[3].y = -0.8
+    }
+  }
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   if (!reducedMotion) {
     window.addEventListener('pointermove', handlePointerMove, { passive: true })
@@ -180,8 +202,8 @@ onBeforeUnmount(() => {
   <div
     class="login-mascots"
     :class="[
-      `is-${mode}`,
-      `mood-${mood}`,
+      `is-${effectiveMode}`,
+      `mood-${effectiveMood}`,
       { 'is-slapping': isSlapping, 'is-middle-crying': isMiddleCrying },
     ]"
     aria-hidden="true"
@@ -193,22 +215,22 @@ onBeforeUnmount(() => {
     >
       <defs>
         <!-- 半睁眼睑裁切，确保瞳孔不超出眼眶 -->
-        <clipPath id="fish-left-eye-1">
+        <clipPath :id="`${uid}-left-1`">
           <circle cx="58" cy="56" r="10" />
         </clipPath>
-        <clipPath id="fish-left-eye-2">
+        <clipPath :id="`${uid}-left-2`">
           <circle cx="78" cy="56" r="10" />
         </clipPath>
-        <clipPath id="fish-center-eye-1">
+        <clipPath :id="`${uid}-center-1`">
           <circle cx="169" cy="50" r="10.5" />
         </clipPath>
-        <clipPath id="fish-center-eye-2">
+        <clipPath :id="`${uid}-center-2`">
           <circle cx="191" cy="50" r="10.5" />
         </clipPath>
-        <clipPath id="fish-right-eye-1">
+        <clipPath :id="`${uid}-right-1`">
           <circle cx="281" cy="58" r="10" />
         </clipPath>
-        <clipPath id="fish-right-eye-2">
+        <clipPath :id="`${uid}-right-2`">
           <circle cx="303" cy="58" r="10" />
         </clipPath>
       </defs>
@@ -272,7 +294,7 @@ onBeforeUnmount(() => {
             stroke="#1e293b"
             stroke-width="2.3"
           />
-          <g clip-path="url(#fish-left-eye-1)">
+          <g :clip-path="`url(#${uid}-left-1)`">
             <g
               class="pupil"
               :style="{ transform: `translate(${pupilOffsets[0]?.x ?? 0}px, ${pupilOffsets[0]?.y ?? 0}px)` }"
@@ -293,7 +315,7 @@ onBeforeUnmount(() => {
             stroke="#1e293b"
             stroke-width="2.3"
           />
-          <g clip-path="url(#fish-left-eye-2)">
+          <g :clip-path="`url(#${uid}-left-2)`">
             <g
               class="pupil"
               :style="{ transform: `translate(${pupilOffsets[1]?.x ?? 0}px, ${pupilOffsets[1]?.y ?? 0}px)` }"
@@ -394,7 +416,7 @@ onBeforeUnmount(() => {
             stroke="#1e293b"
             stroke-width="2.3"
           />
-          <g clip-path="url(#fish-center-eye-1)">
+          <g :clip-path="`url(#${uid}-center-1)`">
             <g
               class="pupil"
               :style="{ transform: `translate(${pupilOffsets[2]?.x ?? 0}px, ${pupilOffsets[2]?.y ?? 0}px)` }"
@@ -414,7 +436,7 @@ onBeforeUnmount(() => {
             stroke="#1e293b"
             stroke-width="2.3"
           />
-          <g clip-path="url(#fish-center-eye-2)">
+          <g :clip-path="`url(#${uid}-center-2)`">
             <g
               class="pupil"
               :style="{ transform: `translate(${pupilOffsets[3]?.x ?? 0}px, ${pupilOffsets[3]?.y ?? 0}px)` }"
@@ -526,7 +548,7 @@ onBeforeUnmount(() => {
             stroke="#1e293b"
             stroke-width="2.3"
           />
-          <g clip-path="url(#fish-right-eye-1)">
+          <g :clip-path="`url(#${uid}-right-1)`">
             <g
               class="pupil"
               :style="{ transform: `translate(${pupilOffsets[4]?.x ?? 0}px, ${pupilOffsets[4]?.y ?? 0}px)` }"
@@ -546,7 +568,7 @@ onBeforeUnmount(() => {
             stroke="#1e293b"
             stroke-width="2.3"
           />
-          <g clip-path="url(#fish-right-eye-2)">
+          <g :clip-path="`url(#${uid}-right-2)`">
             <g
               class="pupil"
               :style="{ transform: `translate(${pupilOffsets[5]?.x ?? 0}px, ${pupilOffsets[5]?.y ?? 0}px)` }"

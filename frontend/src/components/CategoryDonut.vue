@@ -39,7 +39,7 @@ const slices = computed<DonutSlice[]>(() => {
 })
 const totalExpense = computed(() => store.overview?.totalExpense ?? 0)
 const seriesColors = computed(() => chartPalette.donut)
-const emit = defineEmits<{ select: [categoryId: number] }>()
+const emit = defineEmits<{ select: [categoryId: number | null] }>()
 
 function escapeHtml(value: string): string {
   const entities: Record<string, string> = {
@@ -56,7 +56,7 @@ function seriesColor(index: number): string {
   return seriesColors.value[index % seriesColors.value.length] ?? chartPalette.brand
 }
 
-function selectCategory(categoryId: number): void {
+function selectCategory(categoryId: number | null): void {
   emit('select', categoryId)
 }
 
@@ -64,7 +64,7 @@ function onChartClick(payload: { dataIndex?: number; name?: string }): void {
   const byIndex =
     typeof payload.dataIndex === 'number' ? slices.value[payload.dataIndex] : undefined
   const item = byIndex ?? slices.value.find((entry) => entry.categoryName === payload.name)
-  if (item && item.categoryId !== null) selectCategory(item.categoryId)
+  if (item) selectCategory(item.categoryId)
 }
 
 const option = computed<EChartsOption>(() => ({
@@ -143,12 +143,12 @@ const option = computed<EChartsOption>(() => ({
       <li
         v-for="(item, index) in slices"
         :key="item.categoryId ?? 'other'"
-        :class="{ 'is-link': item.categoryId !== null }"
-        :role="item.categoryId !== null ? 'button' : undefined"
-        :tabindex="item.categoryId !== null ? 0 : undefined"
-        :title="item.categoryId !== null ? `预览「${item.categoryName}」账单` : '其余分类合并汇总'"
-        @click="item.categoryId !== null && selectCategory(item.categoryId)"
-        @keydown.enter="item.categoryId !== null && selectCategory(item.categoryId)"
+        class="is-link"
+        role="button"
+        tabindex="0"
+        :title="item.categoryId !== null ? `预览「${item.categoryName}」账单` : '预览「其余分类」合并账单'"
+        @click="selectCategory(item.categoryId)"
+        @keydown.enter="selectCategory(item.categoryId)"
       >
         <span class="dot" :style="{ background: seriesColor(index) }" />
         <span class="donut-name">{{ item.categoryName }}</span>

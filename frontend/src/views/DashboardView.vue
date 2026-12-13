@@ -22,6 +22,7 @@ interface PreviewFilter {
   startDate: string
   endDate: string
   categoryId?: number
+  excludeCategoryIds?: number[]
 }
 
 const store = useLedgerStore()
@@ -213,7 +214,15 @@ function openMonthPreview(month: string): void {
   showPreview(`${monthLabel(month)}账单`, { ...monthRange(month) })
 }
 
-function openCategoryPreview(categoryId: number): void {
+function openCategoryPreview(categoryId: number | null): void {
+  if (categoryId === null) {
+    const topIds = store.ranking.slice(0, 4).map((item) => item.categoryId)
+    showPreview(`其余分类 · ${monthLabel(store.month)}`, {
+      ...monthRange(store.month),
+      excludeCategoryIds: topIds,
+    })
+    return
+  }
   const categoryName =
     store.expenseCategories.find((item) => item.id === categoryId)?.name ??
     store.ranking.find((item) => item.categoryId === categoryId)?.categoryName ??

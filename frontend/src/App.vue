@@ -3,6 +3,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { setErrorNotifier, setUnauthorizedHandler } from '@/api'
 import { resetClientSession } from '@/utils/session'
+import GlobalDialogMascots from '@/components/GlobalDialogMascots.vue'
 
 const router = useRouter()
 
@@ -21,4 +22,5 @@ setUnauthorizedHandler(() => {
 
 <template>
   <RouterView />
+  <GlobalDialogMascots />
 </template>
