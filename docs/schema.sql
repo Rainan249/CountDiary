@@ -74,7 +74,7 @@ CREATE TABLE `biz_record` (
                               `remark` VARCHAR(200) DEFAULT '' COMMENT '消费备注',
                               `mood_tag` VARCHAR(16) DEFAULT NULL COMMENT '消费标签：刚需/社交/犒劳/冲动',
                               `receipt_path` VARCHAR(255) DEFAULT NULL COMMENT '消费凭证图片相对标识/文件名',
-                              `source` TINYINT NOT NULL DEFAULT 0 COMMENT '录入来源：0-手动录入，1-固定模板生成，2-AI助手记账',
+                              `source` TINYINT NOT NULL DEFAULT 0 COMMENT '录入来源：0-手动录入，1-固定模板生成，2-AI助手记账，3-Excel导入',
                               `deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常，1-已在回收站',
                               `deleted_at` DATETIME DEFAULT NULL COMMENT '移入回收站时间',
                               `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',

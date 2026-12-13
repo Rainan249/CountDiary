@@ -4,6 +4,7 @@ import type {
   PageResult,
   ReceiptUploadResult,
   RecordExportQuery,
+  RecordImportResult,
   RecordItem,
   RecordPayload,
   RecordQuery,
@@ -65,6 +66,34 @@ export function exportRecords(params: RecordExportQuery = {}): Promise<{ blob: B
   return requestBlob({ url: '/records/export', method: 'get', params })
 }
 
+export async function downloadImportTemplate(): Promise<void> {
+  const { blob, filename } = await requestBlob({ url: '/records/import-template', method: 'get' })
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = filename ?? 'CountDiary_import_template.xlsx'
+  anchor.style.display = 'none'
+  document.body.appendChild(anchor)
+  try {
+    anchor.click()
+  } finally {
+    anchor.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+}
+
+export function importRecords(file: File): Promise<RecordImportResult> {
+  const formData = new FormData()
+  formData.append('file', file)
+  return request<RecordImportResult>({
+    url: '/records/import',
+    method: 'post',
+    data: formData,
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 60000,
+  })
+}
+
 /** 拉取筛选条件下的全部账单（自动翻页，供预览与周期汇总使用） */
 export async function listAllRecords(params: RecordExportQuery = {}): Promise<RecordItem[]> {
   const size = 100
@@ -112,6 +141,8 @@ export const recordApi = {
   clearTrash: clearTrashRecords,
   uploadReceipt,
   fetchReceiptBlob,
+  downloadImportTemplate,
+  importRecords,
   export: exportRecords,
   download: downloadRecordsExcel,
 }

@@ -13,6 +13,7 @@ export const SOURCE_LABELS: Record<RecordSource, string> = {
   0: '手动',
   1: '模板',
   2: 'AI',
+  3: '导入',
 }
 
 export const ALERT_LABELS = {

@@ -47,5 +47,20 @@ export interface ReceiptUploadResult {
   previewUrl: string
 }
 
+/** 批量导入单行错误明细 */
+export interface RecordImportError {
+  rowNum: number
+  reason: string
+}
+
+/** 批量导入结果统计 */
+export interface RecordImportResult {
+  success: boolean
+  totalRows: number
+  importedCount: number
+  errorCount: number
+  errors: RecordImportError[]
+}
+
 /** 导出 Excel 的筛选参数（无分页） */
 export type RecordExportQuery = Omit<RecordQuery, keyof PageQuery>

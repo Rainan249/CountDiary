@@ -30,6 +30,8 @@ export type {
   RecordPayload,
   RecordExportQuery,
   ReceiptUploadResult,
+  RecordImportError,
+  RecordImportResult,
 } from './record'
 export type { BudgetAlertLevel, BudgetOverview, BudgetQuery, BudgetPayload } from './budget'
 export type {

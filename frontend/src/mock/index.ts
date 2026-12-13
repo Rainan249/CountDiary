@@ -48,6 +48,8 @@ const routes: MockRoute[] = [
   { method: 'GET', pattern: /^\/records$/, handler: records.listRecords },
   { method: 'POST', pattern: /^\/records$/, handler: records.createRecord },
   { method: 'GET', pattern: /^\/records\/export$/, handler: records.exportRecords },
+  { method: 'GET', pattern: /^\/records\/import-template$/, handler: records.downloadImportTemplate },
+  { method: 'POST', pattern: /^\/records\/import$/, handler: records.importRecords },
   { method: 'GET', pattern: /^\/records\/trash$/, handler: records.listTrash },
   { method: 'DELETE', pattern: /^\/records\/trash$/, handler: records.clearTrash },
   { method: 'POST', pattern: /^\/records\/receipt$/, handler: records.uploadReceipt },

@@ -266,7 +266,7 @@
       "remark": "一食堂牛肉面",
       "moodTag": "刚需",
       "receiptPath": "u1_3f8a9b2c1d4e4a5b9c6d7e8f9a0b1c2d.jpg",
-      "source": 0, // 0-手动录入, 1-固定模板生成, 2-AI助手记账
+      "source": 0, // 0-手动录入, 1-固定模板生成, 2-AI助手记账, 3-Excel导入
       "createdAt": "2026-11-22 12:15:30",
       "deletedAt": null // 正常账单为 null，回收站账单为移入时间
     }
@@ -366,6 +366,46 @@
 - **鉴权**: 是（受 `AuthInterceptor` 保护，仅允许凭证所属用户本人访问；禁止匿名访问与 `../` 路径穿越）
 - **Path 参数**: `filename` (String，格式 `u{userId}_{uuid}.{ext}`)
 - **Response**: 图片二进制流，响应头包含对应的 `Content-Type`（`image/jpeg` / `image/png` / `image/webp`）。
+
+### 3.12 下载账单批量导入模板
+- **接口**: `GET /records/import-template`
+- **鉴权**: 是
+- **Response**:
+  - Header: `Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`
+  - Header: `Content-Disposition: attachment; filename="CountDiary_import_template.xlsx"`
+  - Body: EasyExcel 生成的标准模板（Sheet 1「账单导入模板」含列：`消费日期(YYYY-MM-DD)`、`支出分类`、`金额`、`消费标签(可选：刚需/社交/犒劳/冲动)`、`备注(可选)` 与示例行；Sheet 2「填写说明」附字段规则与当前用户可用支出分类清单）。
+
+### 3.13 批量导入账单 Excel
+- **接口**: `POST /records/import`
+- **鉴权**: 是
+- **Request**: `multipart/form-data`，字段名 `file`（仅允许 `.xlsx` / `.xls`，大小 `<= 5MB`，单次最多 `2000` 行数据）。
+- **业务规则**:
+  - 强绑定 `UserContext` 中的当前用户，写入 `type = 1`、`source = 3`（Excel 导入）、`deleted = 0`、`receiptPath = null`。
+  - 采用「全量校验、原子入库」策略：任一行校验失败均整批拒绝入库，返回结构化错误明细（最多前 50 条）；全部通过时在同一事务中原子入库并刷新用户活跃打卡。
+  - 分类名称必须匹配当前用户可见支出分类（系统内置支出分类 + 当前用户自定义支出分类，`type = 1`）。
+- **Response `data`**:
+```json
+{
+  "success": true,
+  "totalRows": 12,
+  "importedCount": 12,
+  "errorCount": 0,
+  "errors": []
+}
+```
+- **存在校验错误时的 Response `data`（整批未入库）**:
+```json
+{
+  "success": false,
+  "totalRows": 12,
+  "importedCount": 0,
+  "errorCount": 2,
+  "errors": [
+    { "rowNum": 3, "reason": "日期格式不正确，请使用 YYYY-MM-DD" },
+    { "rowNum": 7, "reason": "金额必须大于 0 且最多 2 位小数" }
+  ]
+}
+```
 
 ---
 

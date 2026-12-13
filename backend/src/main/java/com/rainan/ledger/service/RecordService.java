@@ -311,6 +311,7 @@ public class RecordService {
         return switch (source) {
             case 1 -> "固定模板生成";
             case 2 -> "AI助手记账";
+            case 3 -> "Excel导入";
             default -> "手动录入";
         };
     }

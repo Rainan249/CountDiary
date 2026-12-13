@@ -30,6 +30,7 @@ const SOURCE_TEXT: Record<RecordSource, string> = {
   0: '手动录入',
   1: '固定模板生成',
   2: 'AI助手记账',
+  3: 'Excel导入',
 }
 
 function dateFilters(query: URLSearchParams): { filters?: RecordFilters; error?: Result<null> } {
@@ -318,4 +319,59 @@ export function exportRecords(request: MockRequest): MockResponse {
     blob,
     filename: `CountDiary_export_${todayStr().replace(/-/g, '')}.xlsx`,
   }
+}
+
+export function downloadImportTemplate(): MockResponse {
+  const blob = createXlsxBlob(
+    ['消费日期(YYYY-MM-DD)', '支出分类', '金额', '消费标签(可选：刚需/社交/犒劳/冲动)', '备注(可选)'],
+    [
+      [todayStr(), '餐饮美食', 16.5, '刚需', '示例：一食堂牛肉面'],
+      [todayStr(), '零食饮料', 12.0, '犒劳', '示例：冰美式'],
+    ],
+  )
+  return {
+    type: 'blob',
+    blob,
+    filename: 'CountDiary_import_template.xlsx',
+  }
+}
+
+export function importRecords(request: MockRequest): MockResponse {
+  const raw = request.rawBody
+  const file = raw instanceof FormData ? raw.get('file') : null
+  if (!(file instanceof File) || file.size === 0) {
+    return failure('请上传需要导入的 Excel 文件')
+  }
+  if (!/\.(xlsx|xls)$/i.test(file.name)) {
+    return failure('仅支持 .xlsx 或 .xls 格式的 Excel 文件')
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    return failure('上传文件大小不能超过 5MB')
+  }
+
+  const id = nextId('record')
+  getDb().records.push({
+    id,
+    userId: request.userId,
+    categoryId: 1,
+    type: 1,
+    amount: 16.5,
+    recordDate: todayStr(),
+    remark: `Mock 导入示例 (${file.name})`,
+    moodTag: '刚需',
+    receiptPath: null,
+    source: 3,
+    deleted: 0,
+    deletedAt: null,
+    createdAt: formatDateTime(new Date()),
+  })
+  touchUserActivity(request.userId)
+  saveDb()
+  return success({
+    success: true,
+    totalRows: 1,
+    importedCount: 1,
+    errorCount: 0,
+    errors: [],
+  })
 }

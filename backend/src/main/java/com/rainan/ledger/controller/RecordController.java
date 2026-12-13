@@ -5,11 +5,13 @@ import com.rainan.ledger.common.Result;
 import com.rainan.ledger.dto.RecordQueryRequest;
 import com.rainan.ledger.dto.RecordSaveRequest;
 import com.rainan.ledger.service.ReceiptStorageService;
+import com.rainan.ledger.service.RecordImportService;
 import com.rainan.ledger.service.RecordService;
 import com.rainan.ledger.vo.IdVO;
 import com.rainan.ledger.vo.PageVO;
 import com.rainan.ledger.vo.ReceiptUploadVO;
 import com.rainan.ledger.vo.RecordExportRow;
+import com.rainan.ledger.vo.RecordImportResultVO;
 import com.rainan.ledger.vo.RecordVO;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
@@ -45,6 +47,7 @@ public class RecordController {
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
     private final RecordService recordService;
+    private final RecordImportService recordImportService;
 
     @GetMapping
     public Result<PageVO<RecordVO>> page(@ModelAttribute RecordQueryRequest query) {
@@ -107,6 +110,20 @@ public class RecordController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + receipt.filename() + "\"")
                 .header("X-Content-Type-Options", "nosniff")
                 .body(receipt.resource());
+    }
+
+    @GetMapping("/import-template")
+    public void downloadImportTemplate(HttpServletResponse response) throws IOException {
+        String filename = "CountDiary_import_template.xlsx";
+        response.setContentType(XLSX_CONTENT_TYPE);
+        response.setCharacterEncoding("UTF-8");
+        response.setHeader("Content-Disposition", "attachment; filename=\"" + filename + "\"");
+        recordImportService.writeImportTemplate(response.getOutputStream());
+    }
+
+    @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Result<RecordImportResultVO> importRecords(@RequestParam("file") MultipartFile file) {
+        return Result.success(recordImportService.importExcel(file));
     }
 
     @GetMapping("/export")

@@ -9,6 +9,7 @@ import { currentMonth, monthLabel } from '@/utils/date'
 import { SOURCE_LABELS, formatMoney } from '@/utils/format'
 import RecordFormDialog from '@/components/RecordFormDialog.vue'
 import RecordTrashDrawer from '@/components/RecordTrashDrawer.vue'
+import RecordImportDialog from '@/components/RecordImportDialog.vue'
 import ReceiptLightboxDialog from '@/components/ReceiptLightboxDialog.vue'
 import CategoryManagerDialog from '@/components/CategoryManagerDialog.vue'
 import MoneyText from '@/components/MoneyText.vue'
@@ -19,6 +20,7 @@ const route = useRoute()
 const router = useRouter()
 const recordDialogOpen = ref(false)
 const trashDrawerOpen = ref(false)
+const importDialogOpen = ref(false)
 const categoryManagerOpen = ref(false)
 const receiptPreviewOpen = ref(false)
 const receiptPreviewPath = ref<string | null>(null)
@@ -227,6 +229,7 @@ function rowRecord(row: unknown): RecordItem {
 function sourceClass(source: number): string {
   if (source === 1) return 'is-template'
   if (source === 2) return 'is-ai'
+  if (source === 3) return 'is-import'
   return 'is-manual'
 }
 
@@ -346,6 +349,7 @@ function changePage(value: number): void {
           <span>回收站</span>
           <span v-if="store.trashTotal > 0" class="trash-entry-count">{{ store.trashTotal }}</span>
         </el-button>
+        <el-button @click="importDialogOpen = true">批量导入</el-button>
         <el-button :loading="exporting" @click="exportExcel">导出 Excel</el-button>
         <el-button type="primary" @click="openCreate">记一笔</el-button>
       </div>
@@ -496,7 +500,7 @@ function changePage(value: number): void {
           <el-table-column label="来源" width="82" align="center">
             <template #default="{ row }">
               <el-tag size="small" :class="['source-tag', sourceClass(row.source)]">
-                {{ SOURCE_LABELS[row.source as 0 | 1 | 2] }}
+                {{ SOURCE_LABELS[row.source as 0 | 1 | 2 | 3] }}
               </el-tag>
             </template>
           </el-table-column>
@@ -576,6 +580,7 @@ function changePage(value: number): void {
 
     <RecordFormDialog v-model="recordDialogOpen" :record="editingRecord" />
     <RecordTrashDrawer v-model="trashDrawerOpen" />
+    <RecordImportDialog v-model="importDialogOpen" />
     <CategoryManagerDialog v-model="categoryManagerOpen" />
     <ReceiptLightboxDialog
       v-model="receiptPreviewOpen"
@@ -854,5 +859,11 @@ function changePage(value: number): void {
   font-weight: 600;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
+}
+
+.source-tag.is-import {
+  border-color: var(--butter-line);
+  background: var(--butter-soft);
+  color: var(--butter-ink);
 }
 </style>
