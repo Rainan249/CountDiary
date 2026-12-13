@@ -24,10 +24,18 @@ spring:
     async:
       # SSE 对话可能持续较久，避免 MVC 默认异步超时中断流
       request-timeout: 300000
+  servlet:
+    multipart:
+      max-file-size: 6MB
+      max-request-size: 8MB
   ai:
     openai:
       # 占位密钥仅用于让 Spring AI 自动配置在启动期完成；第 3 切片按用户 biz_ai_config 动态构建 ChatClient
       api-key: ${OPENAI_API_KEY:sk-placeholder}
+
+ledger:
+  upload:
+    dir: ${LEDGER_UPLOAD_DIR:./uploads/receipts}
 
 jwt:
   secret: ${JWT_SECRET:student-ledger-development-secret-key-change-in-production}
@@ -38,6 +46,10 @@ mybatis-plus:
     map-underscore-to-camel-case: true
   global-config:
     banner: false
+    db-config:
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
 
 logging:
   level:

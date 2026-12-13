@@ -6,6 +6,7 @@ import type { RecordItem } from '@/types'
 import RecordFormDialog from './RecordFormDialog.vue'
 import MoneyText from './MoneyText.vue'
 import CategorySticker from './CategorySticker.vue'
+import ReceiptLightboxDialog from './ReceiptLightboxDialog.vue'
 
 interface PreviewFilterParams {
   startDate: string
@@ -25,7 +26,17 @@ const records = ref<RecordItem[]>([])
 const total = ref(0)
 const loading = ref(false)
 const recordOpen = ref(false)
+const receiptOpen = ref(false)
+const activeReceiptPath = ref<string | null>(null)
+const activeReceiptTitle = ref('消费凭证预览')
 let loadSeq = 0
+
+function openReceipt(item: RecordItem): void {
+  if (!item.receiptPath) return
+  activeReceiptPath.value = item.receiptPath
+  activeReceiptTitle.value = `${item.remark || item.categoryName} · 消费凭证`
+  receiptOpen.value = true
+}
 
 const totalAmount = computed(() =>
   records.value.reduce((sum, record) => sum + record.amount, 0),
@@ -133,7 +144,23 @@ watch(visible, (open) => {
             />
             <span class="preview-category-name">{{ item.categoryName }}</span>
           </span>
-          <span class="preview-remark" :title="item.remark">{{ item.remark || '—' }}</span>
+          <span class="preview-remark" :title="item.remark">
+            <span class="preview-remark-text">{{ item.remark || '—' }}</span>
+            <button
+              v-if="item.receiptPath"
+              type="button"
+              class="preview-receipt-btn"
+              title="查看消费凭证大图"
+              @click="openReceipt(item)"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+                <circle cx="9" cy="10" r="1.4" />
+                <path d="m20.5 15.5-4.8-4.5-6.2 6" />
+              </svg>
+              凭证
+            </button>
+          </span>
           <MoneyText :value="item.amount" sign="-" class="preview-amount" />
         </div>
       </div>
@@ -154,6 +181,12 @@ watch(visible, (open) => {
     v-model="recordOpen"
     :default-date="defaultDate"
     :default-category-id="filterParams.categoryId"
+  />
+
+  <ReceiptLightboxDialog
+    v-model="receiptOpen"
+    :receipt-path="activeReceiptPath"
+    :title="activeReceiptTitle"
   />
 </template>
 
@@ -249,14 +282,45 @@ watch(visible, (open) => {
 }
 
 .preview-category-name,
-.preview-remark {
+.preview-remark-text {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .preview-remark {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   color: var(--muted);
+}
+
+.preview-receipt-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border: 1px solid var(--butter-line);
+  border-radius: 999px;
+  background: var(--butter-soft);
+  color: var(--butter-ink);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.preview-receipt-btn:hover {
+  border-color: var(--butter-ink);
+  transform: translateY(-1px);
+}
+
+.preview-receipt-btn svg {
+  width: 11px;
+  height: 11px;
 }
 
 .preview-amount {

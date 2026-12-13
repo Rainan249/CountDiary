@@ -227,8 +227,11 @@
       "amount": 16.50,
       "recordDate": "2026-11-22",
       "remark": "一食堂牛肉面",
+      "moodTag": "刚需",
+      "receiptPath": "u1_3f8a9b2c1d4e4a5b9c6d7e8f9a0b1c2d.jpg",
       "source": 0, // 0-手动录入, 1-固定模板生成, 2-AI助手记账
-      "createdAt": "2026-11-22 12:15:30"
+      "createdAt": "2026-11-22 12:15:30",
+      "deletedAt": null // 正常账单为 null，回收站账单为移入时间
     }
   ]
 }
@@ -240,13 +243,15 @@
 - **Request Body**:
 ```json
 {
-  "categoryId": 1,              // 必填，必须存在于 biz_category 且为支出分类 (type = 1)
-  "amount": 16.50,              // 必填，必须 > 0，最多 2 位小数
-  "recordDate": "2026-11-22",   // 必填，格式 YYYY-MM-DD
-  "remark": "一食堂牛肉面"       // 可选，最长 200 字符
+  "categoryId": 1,                                         // 必填，必须存在于 biz_category 且为支出分类 (type = 1)
+  "amount": 16.50,                                         // 必填，必须 > 0，最多 2 位小数
+  "recordDate": "2026-11-22",                              // 必填，格式 YYYY-MM-DD
+  "remark": "一食堂牛肉面",                                  // 可选，最长 200 字符
+  "moodTag": "刚需",                                        // 可选：刚需/社交/犒劳/冲动
+  "receiptPath": "u1_3f8a9b2c1d4e4a5b9c6d7e8f9a0b1c2d.jpg" // 可选，需为当前用户已上传的消费凭证标识
 }
 ```
-- **业务规则**: 不再接收 `type` 字段，后端固定写入 `type = 1`（支出）；传入收入分类返回 `400`。
+- **业务规则**: 不再接收 `type` 字段，后端固定写入 `type = 1`（支出）；传入收入分类返回 `400`；若传入非本人或非法的 `receiptPath` 返回 `403` / `400`。
 - **Response `data`**:
 ```json
 {
@@ -256,25 +261,74 @@
 
 ### 3.3 修改账单
 - **接口**: `PUT /records/{id}`
-- **鉴权**: 是（仅允许修改当前用户名下记录）
+- **鉴权**: 是（仅允许修改当前用户名下未删除记录）
 - **Path 参数**: `id` (Long)
-- **Request Body**: 同 `3.2 新增账单`
+- **Request Body**: 同 `3.2 新增账单`（`receiptPath` 传 `null` 或空串表示移除凭证）
 - **Response `data`**: `null`
 
-### 3.4 删除账单
+### 3.4 移入回收站（软删除账单）
 - **接口**: `DELETE /records/{id}`
-- **鉴权**: 是（仅允许删除当前用户名下记录）
+- **鉴权**: 是（仅允许软删除当前用户名下未删除记录）
 - **Path 参数**: `id` (Long)
+- **业务规则**: 设置 `deleted = 1` 与 `deleted_at = 当前时间`。移入回收站后，该账单不再计入常规列表、导出、预算、统计、小金库月末结余、成就、AI 分析与后台概览。
 - **Response `data`**: `null`
 
 ### 3.5 导出账单 Excel
 - **接口**: `GET /records/export`
 - **鉴权**: 是
-- **Query 参数**: 同 `3.1 分页查询账单列表` 中的 `startDate`、`endDate`、`categoryId`、`keyword`（无分页参数，导出全部匹配数据）。
+- **Query 参数**: 同 `3.1 分页查询账单列表` 中的 `startDate`、`endDate`、`categoryId`、`keyword`（无分页参数，导出全部匹配未删除数据）。
 - **Response**:
   - Header: `Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`
   - Header: `Content-Disposition: attachment; filename="CountDiary_export_20261122.xlsx"`
   - Body: EasyExcel 生成的二进制流（列：日期、分类、金额、来源、备注）。
+
+### 3.6 分页查询回收站账单
+- **接口**: `GET /records/trash`
+- **鉴权**: 是
+- **Query 参数**:
+  - `page` (Integer, 默认 `1`)
+  - `size` (Integer, 默认 `10`)
+- **排序规则**: 按 `deleted_at DESC, id DESC` 倒序排列。
+- **Response `data`**: 同 `3.1` 的 `PageVO<RecordVO>`，每条记录包含非空的 `deletedAt` 字段。
+
+### 3.7 恢复回收站账单
+- **接口**: `POST /records/{id}/restore`
+- **鉴权**: 是（仅允许恢复当前用户回收站中的记录，越权返回 `403`）
+- **Path 参数**: `id` (Long)
+- **业务规则**: 将 `deleted` 重置为 `0`、`deleted_at` 置为 `NULL`，恢复后重新计入统计与预算。
+- **Response `data`**: `null`
+
+### 3.8 彻底删除回收站账单
+- **接口**: `DELETE /records/{id}/permanent`
+- **鉴权**: 是（仅允许彻底删除当前用户回收站中的记录，越权返回 `403`）
+- **Path 参数**: `id` (Long)
+- **业务规则**: 物理删除 `biz_record` 记录，并同步清理关联的本地消费凭证文件（若存在且无其他账单引用）。
+- **Response `data`**: `null`
+
+### 3.9 清空回收站
+- **接口**: `DELETE /records/trash`
+- **鉴权**: 是
+- **业务规则**: 物理删除当前用户回收站中的全部账单，并清理关联的本地消费凭证文件。
+- **Response `data`**: `null`
+
+### 3.10 上传消费凭证图片
+- **接口**: `POST /records/receipt`
+- **鉴权**: 是
+- **Request**: `multipart/form-data`，字段名 `file`
+- **校验规则**: 仅允许 `jpg` / `jpeg` / `png` / `webp` 图片（校验扩展名、MIME 与文件魔数），大小 `<= 5MB`。按当前 `userId` 分目录并采用 `u{userId}_{uuid}.{ext}` 命名存储。
+- **Response `data`**:
+```json
+{
+  "receiptPath": "u1_3f8a9b2c1d4e4a5b9c6d7e8f9a0b1c2d.jpg",
+  "previewUrl": "/api/v1/records/receipts/u1_3f8a9b2c1d4e4a5b9c6d7e8f9a0b1c2d.jpg"
+}
+```
+
+### 3.11 鉴权预览消费凭证图片
+- **接口**: `GET /records/receipts/{filename}`
+- **鉴权**: 是（受 `AuthInterceptor` 保护，仅允许凭证所属用户本人访问；禁止匿名访问与 `../` 路径穿越）
+- **Path 参数**: `filename` (String，格式 `u{userId}_{uuid}.{ext}`)
+- **Response**: 图片二进制流，响应头包含对应的 `Content-Type`（`image/jpeg` / `image/png` / `image/webp`）。
 
 ---
 

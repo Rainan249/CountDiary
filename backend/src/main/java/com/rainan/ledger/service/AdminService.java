@@ -89,6 +89,7 @@ public class AdminService {
     private final BizAiReportMapper reportMapper;
     private final PasswordEncoder passwordEncoder;
     private final AiMemoryConfig.BoundedChatMemoryRepository chatMemoryRepository;
+    private final ReceiptStorageService receiptStorageService;
 
     public AdminOverviewVO overview() {
         List<SysUser> users = userMapper.selectList(Wrappers.<SysUser>lambdaQuery()
@@ -274,7 +275,8 @@ public class AdminService {
             }
         }
 
-        recordMapper.delete(Wrappers.<BizRecord>lambdaQuery().eq(BizRecord::getUserId, id));
+        List<String> receiptPaths = recordMapper.selectAllReceiptPathsByUserId(id);
+        recordMapper.physicalDeleteAllByUserId(id);
         budgetMapper.delete(Wrappers.<BizBudget>lambdaQuery().eq(BizBudget::getUserId, id));
         vaultRecordMapper.delete(Wrappers.<BizVaultRecord>lambdaQuery().eq(BizVaultRecord::getUserId, id));
         vaultGoalMapper.delete(Wrappers.<BizVaultGoal>lambdaQuery().eq(BizVaultGoal::getUserId, id));
@@ -284,6 +286,7 @@ public class AdminService {
         reportMapper.delete(Wrappers.<BizAiReport>lambdaQuery().eq(BizAiReport::getUserId, id));
         userMapper.deleteById(id);
         chatMemoryRepository.evictByUserId(id);
+        receiptPaths.stream().distinct().forEach(receiptStorageService::deleteIfExists);
     }
 
     public void updateStatus(Long id, Integer status) {

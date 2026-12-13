@@ -15,3 +15,6 @@
 # SQLite 运行时副产物
 *.db-wal
 *.db-shm
+
+# 本地消费凭证上传目录
+uploads/

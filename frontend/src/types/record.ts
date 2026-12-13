@@ -14,9 +14,12 @@ export interface RecordItem {
   recordDate: string
   remark: string
   moodTag?: string | null
+  receiptPath?: string | null
   source: RecordSource
   /** YYYY-MM-DD HH:mm:ss */
   createdAt: string
+  /** 移入回收站时间 YYYY-MM-DD HH:mm:ss，正常账单为 null */
+  deletedAt?: string | null
 }
 
 /** 分页查询账单参数 */
@@ -35,6 +38,13 @@ export interface RecordPayload {
   recordDate: string
   remark?: string
   moodTag?: string
+  receiptPath?: string | null
+}
+
+/** 上传消费凭证返回结果 */
+export interface ReceiptUploadResult {
+  receiptPath: string
+  previewUrl: string
 }
 
 /** 导出 Excel 的筛选参数（无分页） */

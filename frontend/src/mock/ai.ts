@@ -239,7 +239,7 @@ function describeRecent(userId: number): string {
   const db = getDb()
   const limit = 5
   const records = db.records
-    .filter((record) => record.userId === userId && record.type === 1)
+    .filter((record) => record.userId === userId && record.type === 1 && record.deleted !== 1)
     .sort((a, b) => b.recordDate.localeCompare(a.recordDate) || b.id - a.id)
     .slice(0, limit)
   if (records.length === 0) return '你还没有任何账单记录，直接对我说“午饭食堂牛肉面16.5元”就能开始记账。'
@@ -289,6 +289,7 @@ function replyForCreatedRecord(userId: number, record: StoredRecord, categoryNam
     (item) =>
       item.userId === userId &&
       item.type === 1 &&
+      item.deleted !== 1 &&
       item.categoryId === record.categoryId &&
       item.recordDate.startsWith(month),
   )

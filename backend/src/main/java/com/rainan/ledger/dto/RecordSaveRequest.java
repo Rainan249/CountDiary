@@ -33,4 +33,7 @@ public class RecordSaveRequest {
             message = "消费标签仅支持：刚需、社交、犒劳、冲动"
     )
     private String moodTag;
+
+    @Size(max = 255, message = "消费凭证路径过长")
+    private String receiptPath;
 }

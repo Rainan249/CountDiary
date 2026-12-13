@@ -45,6 +45,12 @@ const routes: MockRoute[] = [
   { method: 'GET', pattern: /^\/records$/, handler: records.listRecords },
   { method: 'POST', pattern: /^\/records$/, handler: records.createRecord },
   { method: 'GET', pattern: /^\/records\/export$/, handler: records.exportRecords },
+  { method: 'GET', pattern: /^\/records\/trash$/, handler: records.listTrash },
+  { method: 'DELETE', pattern: /^\/records\/trash$/, handler: records.clearTrash },
+  { method: 'POST', pattern: /^\/records\/receipt$/, handler: records.uploadReceipt },
+  { method: 'GET', pattern: /^\/records\/receipts\/.+$/, handler: records.previewReceipt },
+  { method: 'POST', pattern: /^\/records\/\d+\/restore$/, handler: records.restoreRecord },
+  { method: 'DELETE', pattern: /^\/records\/\d+\/permanent$/, handler: records.permanentDeleteRecord },
   { method: 'PUT', pattern: /^\/records\/\d+$/, handler: records.updateRecord },
   { method: 'DELETE', pattern: /^\/records\/\d+$/, handler: records.deleteRecord },
   { method: 'GET', pattern: /^\/budgets$/, handler: budgets.getBudget },
@@ -112,6 +118,7 @@ function toMockRequest(config: InternalAxiosRequestConfig): MockRequest {
     path: url.pathname.replace(/^\/api\/v1/, '') || '/',
     query,
     body: asBody(data),
+    rawBody: config.data,
     userId: 0,
   }
 }

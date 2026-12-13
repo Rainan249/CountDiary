@@ -14,14 +14,18 @@ import com.rainan.ledger.entity.BizRecord;
 import com.rainan.ledger.mapper.BizCategoryMapper;
 import com.rainan.ledger.mapper.BizRecordMapper;
 import com.rainan.ledger.vo.PageVO;
+import com.rainan.ledger.vo.ReceiptUploadVO;
 import com.rainan.ledger.vo.RecordExportRow;
 import com.rainan.ledger.vo.RecordVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -35,6 +39,7 @@ public class RecordService {
     private final BizRecordMapper recordMapper;
     private final BizCategoryMapper categoryMapper;
     private final UserActivityService userActivityService;
+    private final ReceiptStorageService receiptStorageService;
 
     public PageVO<RecordVO> page(RecordQueryRequest query) {
         int pageNo = query.getPage() == null ? 1 : query.getPage();
@@ -54,38 +59,121 @@ public class RecordService {
     }
 
     public Long create(RecordSaveRequest request) {
+        Long userId = UserContext.requireCurrentUserId();
         requireExpenseCategory(request.getCategoryId());
+        String receiptPath = receiptStorageService.validateOwnedReceipt(userId, request.getReceiptPath());
 
         BizRecord record = new BizRecord();
-        record.setUserId(UserContext.requireCurrentUserId());
+        record.setUserId(userId);
         record.setCategoryId(request.getCategoryId());
         record.setType(1);
         record.setAmount(LedgerMath.money(request.getAmount()));
         record.setRecordDate(request.getRecordDate());
         record.setRemark(request.getRemark() == null ? "" : request.getRemark());
         record.setMoodTag(normalizeMoodTag(request.getMoodTag()));
+        record.setReceiptPath(receiptPath);
         record.setSource(0);
+        record.setDeleted(0);
         recordMapper.insert(record);
         userActivityService.touch(record.getUserId());
         return record.getId();
     }
 
     public void update(Long id, RecordSaveRequest request) {
+        Long userId = UserContext.requireCurrentUserId();
         BizRecord record = requireOwnedRecord(id);
         requireExpenseCategory(request.getCategoryId());
+        String oldReceiptPath = record.getReceiptPath();
+        String newReceiptPath = receiptStorageService.validateOwnedReceipt(userId, request.getReceiptPath());
 
-        record.setCategoryId(request.getCategoryId());
-        record.setType(1);
-        record.setAmount(LedgerMath.money(request.getAmount()));
-        record.setRecordDate(request.getRecordDate());
-        record.setRemark(request.getRemark() == null ? "" : request.getRemark());
-        record.setMoodTag(normalizeMoodTag(request.getMoodTag()));
-        recordMapper.updateById(record);
+        recordMapper.update(null, Wrappers.<BizRecord>lambdaUpdate()
+                .eq(BizRecord::getId, record.getId())
+                .eq(BizRecord::getUserId, userId)
+                .set(BizRecord::getCategoryId, request.getCategoryId())
+                .set(BizRecord::getType, 1)
+                .set(BizRecord::getAmount, LedgerMath.money(request.getAmount()))
+                .set(BizRecord::getRecordDate, request.getRecordDate())
+                .set(BizRecord::getRemark, request.getRemark() == null ? "" : request.getRemark())
+                .set(BizRecord::getMoodTag, normalizeMoodTag(request.getMoodTag()))
+                .set(BizRecord::getReceiptPath, newReceiptPath)
+                .set(BizRecord::getUpdatedAt, LocalDateTime.now()));
+
+        if (oldReceiptPath != null && !Objects.equals(oldReceiptPath, newReceiptPath)) {
+            cleanupReceiptIfUnused(oldReceiptPath);
+        }
     }
 
+    /**
+     * 软删除：将当前用户的正常账单移入回收站。
+     */
     public void delete(Long id) {
         BizRecord record = requireOwnedRecord(id);
-        recordMapper.deleteById(record.getId());
+        LocalDateTime now = LocalDateTime.now();
+        int affected = recordMapper.softDelete(record.getId(), record.getUserId(), now, now);
+        if (affected == 0) {
+            throw new BusinessException(400, "账单不存在或已在回收站中");
+        }
+    }
+
+    public PageVO<RecordVO> pageTrash(Integer page, Integer size) {
+        int pageNo = page == null ? 1 : page;
+        int pageSize = size == null ? 10 : size;
+        if (pageNo < 1 || pageSize < 1 || pageSize > MAX_PAGE_SIZE) {
+            throw new BusinessException(400, "分页参数不合法");
+        }
+
+        Long userId = UserContext.requireCurrentUserId();
+        long total = recordMapper.countTrash(userId);
+        long offset = (long) (pageNo - 1) * pageSize;
+        List<BizRecord> records = total == 0 ? List.of() : recordMapper.selectTrashPage(userId, pageSize, offset);
+        Map<Long, BizCategory> categories = loadCategories(records);
+        List<RecordVO> list = records.stream()
+                .map(record -> RecordVO.from(record, categories.get(record.getCategoryId())))
+                .toList();
+        return new PageVO<>(total, (long) pageNo, (long) pageSize, list);
+    }
+
+    public void restore(Long id) {
+        BizRecord record = requireOwnedTrashRecord(id);
+        int affected = recordMapper.restoreRecord(record.getId(), record.getUserId(), LocalDateTime.now());
+        if (affected == 0) {
+            throw new BusinessException(400, "回收站中不存在该账单");
+        }
+    }
+
+    @Transactional
+    public void permanentDelete(Long id) {
+        BizRecord record = requireOwnedTrashRecord(id);
+        int affected = recordMapper.physicalDeleteTrashById(record.getId(), record.getUserId());
+        if (affected == 0) {
+            throw new BusinessException(400, "回收站中不存在该账单");
+        }
+        cleanupReceiptIfUnused(record.getReceiptPath());
+    }
+
+    @Transactional
+    public void clearTrash() {
+        Long userId = UserContext.requireCurrentUserId();
+        List<BizRecord> trashed = recordMapper.selectAllTrashByUserId(userId);
+        if (trashed.isEmpty()) {
+            return;
+        }
+        recordMapper.physicalDeleteAllTrashByUserId(userId);
+        trashed.stream()
+                .map(BizRecord::getReceiptPath)
+                .filter(Objects::nonNull)
+                .distinct()
+                .forEach(this::cleanupReceiptIfUnused);
+    }
+
+    public ReceiptUploadVO uploadReceipt(MultipartFile file) {
+        Long userId = UserContext.requireCurrentUserId();
+        return receiptStorageService.store(userId, file);
+    }
+
+    public ReceiptStorageService.ReceiptResource loadReceipt(String filename) {
+        Long userId = UserContext.requireCurrentUserId();
+        return receiptStorageService.loadOwnedReceipt(userId, filename);
     }
 
     public List<RecordExportRow> listForExport(RecordQueryRequest query) {
@@ -160,6 +248,26 @@ public class RecordService {
             throw new BusinessException(403, "无权操作该账单");
         }
         return record;
+    }
+
+    private BizRecord requireOwnedTrashRecord(Long id) {
+        BizRecord record = recordMapper.selectTrashById(id);
+        if (record == null) {
+            throw new BusinessException(400, "回收站中不存在该账单");
+        }
+        if (!record.getUserId().equals(UserContext.requireCurrentUserId())) {
+            throw new BusinessException(403, "无权操作该账单");
+        }
+        return record;
+    }
+
+    private void cleanupReceiptIfUnused(String receiptPath) {
+        if (receiptPath == null || receiptPath.isBlank()) {
+            return;
+        }
+        if (recordMapper.countByReceiptPath(receiptPath) == 0) {
+            receiptStorageService.deleteIfExists(receiptPath);
+        }
     }
 
     private Map<Long, BizCategory> loadCategories(List<BizRecord> records) {

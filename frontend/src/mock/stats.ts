@@ -32,7 +32,11 @@ export function recordsInRange(
   endDate: string,
 ): StoredRecord[] {
   return db.records.filter(
-    (record) => record.userId === userId && record.recordDate >= startDate && record.recordDate <= endDate,
+    (record) =>
+      record.userId === userId &&
+      record.deleted !== 1 &&
+      record.recordDate >= startDate &&
+      record.recordDate <= endDate,
   )
 }
 

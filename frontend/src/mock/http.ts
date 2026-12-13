@@ -8,6 +8,7 @@ export interface MockRequest {
   path: string
   query: URLSearchParams
   body: Record<string, unknown>
+  rawBody?: unknown
   /** 由 Authorization 解析出的当前用户，受保护路由必然 > 0 */
   userId: number
 }

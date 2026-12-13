@@ -18,6 +18,10 @@ USE `student_ledger`;
 -- ALTER TABLE `sys_user` ADD COLUMN `active_days` INT NOT NULL DEFAULT 0 COMMENT '累计活跃天数';
 -- ALTER TABLE `sys_user` ADD COLUMN `streak_days` INT NOT NULL DEFAULT 0 COMMENT '连续记账天数';
 -- ALTER TABLE `sys_user` ADD COLUMN `token_version` INT NOT NULL DEFAULT 0 COMMENT '令牌版本：修改密码时+1使旧token失效';
+-- ALTER TABLE `biz_record` ADD COLUMN `receipt_path` VARCHAR(255) DEFAULT NULL COMMENT '消费凭证图片相对标识/文件名';
+-- ALTER TABLE `biz_record` ADD COLUMN `deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常，1-已在回收站';
+-- ALTER TABLE `biz_record` ADD COLUMN `deleted_at` DATETIME DEFAULT NULL COMMENT '移入回收站时间';
+-- ALTER TABLE `biz_record` ADD KEY `idx_user_deleted_date` (`user_id`, `deleted`, `record_date`);
 -- 默认管理员由后端 DefaultAdminInitializer 在启动时创建（admin / 123456），密码使用 BCrypt 加密。
 
 -- 1. 用户表
@@ -61,11 +65,15 @@ CREATE TABLE `biz_record` (
                               `record_date` DATE NOT NULL COMMENT '实际消费/入账日期（统计口径依据）',
                               `remark` VARCHAR(200) DEFAULT '' COMMENT '消费备注',
                               `mood_tag` VARCHAR(16) DEFAULT NULL COMMENT '消费标签：刚需/社交/犒劳/冲动',
+                              `receipt_path` VARCHAR(255) DEFAULT NULL COMMENT '消费凭证图片相对标识/文件名',
                               `source` TINYINT NOT NULL DEFAULT 0 COMMENT '录入来源：0-手动录入，1-固定模板生成，2-AI助手记账',
+                              `deleted` TINYINT NOT NULL DEFAULT 0 COMMENT '软删除标记：0-正常，1-已在回收站',
+                              `deleted_at` DATETIME DEFAULT NULL COMMENT '移入回收站时间',
                               `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
                               `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
                               PRIMARY KEY (`id`),
                               KEY `idx_user_date_type` (`user_id`, `record_date`, `type`),
+                              KEY `idx_user_deleted_date` (`user_id`, `deleted`, `record_date`),
                               KEY `idx_user_category` (`user_id`, `category_id`),
                               CONSTRAINT `fk_record_user` FOREIGN KEY (`user_id`) REFERENCES `sys_user` (`id`) ON DELETE CASCADE,
                               CONSTRAINT `fk_record_category` FOREIGN KEY (`category_id`) REFERENCES `biz_category` (`id`)

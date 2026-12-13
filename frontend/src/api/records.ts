@@ -1,6 +1,8 @@
 import type {
   IdResult,
+  PageQuery,
   PageResult,
+  ReceiptUploadResult,
   RecordExportQuery,
   RecordItem,
   RecordPayload,
@@ -22,6 +24,41 @@ export function updateRecord(id: number, payload: RecordPayload): Promise<null> 
 
 export function deleteRecord(id: number): Promise<null> {
   return request<null>({ url: `/records/${id}`, method: 'delete' })
+}
+
+export function listTrashRecords(params: PageQuery = {}): Promise<PageResult<RecordItem>> {
+  return request<PageResult<RecordItem>>({ url: '/records/trash', method: 'get', params })
+}
+
+export function restoreRecord(id: number): Promise<null> {
+  return request<null>({ url: `/records/${id}/restore`, method: 'post' })
+}
+
+export function permanentDeleteRecord(id: number): Promise<null> {
+  return request<null>({ url: `/records/${id}/permanent`, method: 'delete' })
+}
+
+export function clearTrashRecords(): Promise<null> {
+  return request<null>({ url: '/records/trash', method: 'delete' })
+}
+
+export function uploadReceipt(file: File): Promise<ReceiptUploadResult> {
+  const formData = new FormData()
+  formData.append('file', file)
+  return request<ReceiptUploadResult>({
+    url: '/records/receipt',
+    method: 'post',
+    data: formData,
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+}
+
+export async function fetchReceiptBlob(receiptPath: string): Promise<Blob> {
+  const { blob } = await requestBlob({
+    url: `/records/receipts/${encodeURIComponent(receiptPath)}`,
+    method: 'get',
+  })
+  return blob
 }
 
 export function exportRecords(params: RecordExportQuery = {}): Promise<{ blob: Blob; filename: string | null }> {
@@ -69,6 +106,12 @@ export const recordApi = {
   create: createRecord,
   update: updateRecord,
   remove: deleteRecord,
+  listTrash: listTrashRecords,
+  restore: restoreRecord,
+  permanentDelete: permanentDeleteRecord,
+  clearTrash: clearTrashRecords,
+  uploadReceipt,
+  fetchReceiptBlob,
   export: exportRecords,
   download: downloadRecordsExcel,
 }

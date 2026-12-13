@@ -6,6 +6,8 @@ import type { RecordItem, RecordPayload } from '@/types'
 import { recordApi } from '@/api'
 import { useLedgerStore } from '@/stores/ledger'
 import { todayStr } from '@/utils/date'
+import { useReceiptImage, validateReceiptFile } from '@/utils/receipt'
+import ReceiptLightboxDialog from './ReceiptLightboxDialog.vue'
 
 const props = defineProps<{
   record?: RecordItem | null
@@ -16,7 +18,10 @@ const props = defineProps<{
 const visible = defineModel<boolean>({ default: false })
 const store = useLedgerStore()
 const formRef = ref<FormInstance>()
+const fileInputRef = ref<HTMLInputElement | null>(null)
 const submitting = ref(false)
+const uploadingReceipt = ref(false)
+const lightboxOpen = ref(false)
 
 const MOOD_TAGS = ['刚需', '社交', '犒劳', '冲动'] as const
 
@@ -26,13 +31,22 @@ const form = reactive<{
   recordDate: string
   remark: string
   moodTag: string
+  receiptPath: string | null
 }>({
   categoryId: undefined,
   amount: undefined,
   recordDate: todayStr(),
   remark: '',
   moodTag: '',
+  receiptPath: null,
 })
+
+const receiptPathRef = computed(() => form.receiptPath)
+const {
+  objectUrl: receiptThumbUrl,
+  loading: receiptLoading,
+  error: receiptLoadError,
+} = useReceiptImage(receiptPathRef, visible)
 
 const rules: FormRules = {
   categoryId: [{ required: true, message: '请选择分类', trigger: 'change' }],
@@ -59,6 +73,7 @@ function initForm(): void {
     form.recordDate = props.record.recordDate
     form.remark = props.record.remark
     form.moodTag = props.record.moodTag ?? ''
+    form.receiptPath = props.record.receiptPath ?? null
     return
   }
   form.categoryId = props.defaultCategoryId
@@ -66,10 +81,44 @@ function initForm(): void {
   form.recordDate = props.defaultDate ?? todayStr()
   form.remark = ''
   form.moodTag = ''
+  form.receiptPath = null
 }
 
 function toggleMoodTag(tag: string): void {
   form.moodTag = form.moodTag === tag ? '' : tag
+}
+
+function triggerReceiptPick(): void {
+  if (uploadingReceipt.value) return
+  fileInputRef.value?.click()
+}
+
+async function onReceiptFileChange(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+
+  const invalidReason = validateReceiptFile(file)
+  if (invalidReason) {
+    ElMessage.warning(invalidReason)
+    return
+  }
+
+  uploadingReceipt.value = true
+  try {
+    const result = await recordApi.uploadReceipt(file)
+    form.receiptPath = result.receiptPath
+    ElMessage.success('消费凭证已上传')
+  } catch {
+    // 错误提示由全局响应拦截器统一弹出
+  } finally {
+    uploadingReceipt.value = false
+  }
+}
+
+function removeReceipt(): void {
+  form.receiptPath = null
 }
 
 async function submit(): Promise<void> {
@@ -82,6 +131,7 @@ async function submit(): Promise<void> {
     recordDate: form.recordDate,
     remark: form.remark.trim(),
     moodTag: form.moodTag || undefined,
+    receiptPath: form.receiptPath,
   }
 
   submitting.value = true
@@ -181,12 +231,72 @@ watch(
           </button>
         </div>
       </el-form-item>
+      <el-form-item label="消费凭证（可选）">
+        <input
+          ref="fileInputRef"
+          type="file"
+          accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+          class="receipt-file-input"
+          @change="onReceiptFileChange"
+        />
+        <div v-if="form.receiptPath" class="receipt-preview-card">
+          <button
+            type="button"
+            class="receipt-thumb-btn"
+            :disabled="!receiptThumbUrl"
+            title="点击查看大图"
+            @click="lightboxOpen = true"
+          >
+            <img v-if="receiptThumbUrl" :src="receiptThumbUrl" alt="消费凭证缩略图" />
+            <span v-else-if="receiptLoading" class="receipt-thumb-state">加载中…</span>
+            <span v-else-if="receiptLoadError" class="receipt-thumb-state">加载失败</span>
+            <span v-else class="receipt-thumb-state">凭证</span>
+          </button>
+          <div class="receipt-preview-meta">
+            <strong>已附消费凭证</strong>
+            <span>点击缩略图可查看大图</span>
+            <div class="receipt-preview-ops">
+              <el-button link type="primary" :disabled="!receiptThumbUrl" @click="lightboxOpen = true">
+                查看大图
+              </el-button>
+              <el-button link type="primary" :loading="uploadingReceipt" @click="triggerReceiptPick">
+                替换图片
+              </el-button>
+              <el-button link type="danger" :disabled="uploadingReceipt" @click="removeReceipt">
+                移除
+              </el-button>
+            </div>
+          </div>
+        </div>
+        <button
+          v-else
+          type="button"
+          class="receipt-upload-zone"
+          :disabled="uploadingReceipt"
+          @click="triggerReceiptPick"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+            <circle cx="9" cy="10" r="1.4" />
+            <path d="m20.5 15.5-4.8-4.5-6.2 6" />
+          </svg>
+          <span>{{ uploadingReceipt ? '正在上传凭证…' : '上传消费凭证图片（JPG / PNG / WEBP，≤ 5MB）' }}</span>
+        </button>
+      </el-form-item>
     </el-form>
     <template #footer>
       <el-button @click="visible = false">取消</el-button>
-      <el-button type="primary" :loading="submitting" @click="submit">保存</el-button>
+      <el-button type="primary" :loading="submitting" :disabled="uploadingReceipt" @click="submit">
+        保存
+      </el-button>
     </template>
   </el-dialog>
+
+  <ReceiptLightboxDialog
+    v-model="lightboxOpen"
+    :receipt-path="form.receiptPath"
+    title="消费凭证大图"
+  />
 </template>
 
 <style scoped>
@@ -224,5 +334,114 @@ watch(
   border-color: rgba(180, 83, 60, 0.34);
   background: var(--danger-soft);
   color: var(--danger);
+}
+
+.receipt-file-input {
+  display: none;
+}
+
+.receipt-upload-zone {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+
+.receipt-upload-zone:hover:not(:disabled) {
+  border-color: var(--brand);
+  color: var(--brand-dark);
+  background: var(--brand-soft);
+}
+
+.receipt-upload-zone:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.receipt-upload-zone svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.receipt-preview-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--surface-soft);
+}
+
+.receipt-thumb-btn {
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--surface);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.receipt-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.receipt-thumb-state {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.receipt-preview-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.receipt-preview-meta strong {
+  font-size: 12.5px;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.receipt-preview-meta span {
+  font-size: 11px;
+  color: var(--muted-soft);
+  line-height: 1.3;
+}
+
+.receipt-preview-ops {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.receipt-preview-ops .el-button {
+  margin: 0;
+  padding: 0;
+  height: auto;
+  font-size: 12px;
 }
 </style>

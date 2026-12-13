@@ -42,6 +42,7 @@ export const useLedgerStore = defineStore('ledger', () => {
   const templates = ref<RecurringTemplate[]>([])
   const records = ref<RecordItem[]>([])
   const recordTotal = ref(0)
+  const trashTotal = ref(0)
   const page = ref(1)
   const size = ref(10)
   const filters = reactive<{
@@ -63,6 +64,7 @@ export const useLedgerStore = defineStore('ledger', () => {
   let bootstrapSeq = 0
   let vaultSeq = 0
   let templatesSeq = 0
+  let trashSeq = 0
 
   const expenseCategories = computed(() => categories.value.filter((item) => item.type === 1))
 
@@ -211,6 +213,17 @@ export const useLedgerStore = defineStore('ledger', () => {
     }
   }
 
+  async function loadTrashCount(): Promise<void> {
+    const seq = ++trashSeq
+    try {
+      const result = await recordApi.listTrash({ page: 1, size: 1 })
+      if (seq !== trashSeq) return
+      trashTotal.value = result.total
+    } catch {
+      // 忽略徽标角标加载失败，不打断主流程
+    }
+  }
+
   async function bootstrap(): Promise<void> {
     const seq = ++bootstrapSeq
     loading.value = true
@@ -220,7 +233,7 @@ export const useLedgerStore = defineStore('ledger', () => {
       me.value = user
       categories.value = categoryList
       useAiChatStore().bindUser(user.id)
-      await Promise.all([refreshDashboard(), loadRecords(), loadTemplates()])
+      await Promise.all([refreshDashboard(), loadRecords(), loadTemplates(), loadTrashCount()])
     } finally {
       if (seq === bootstrapSeq) loading.value = false
     }
@@ -234,6 +247,7 @@ export const useLedgerStore = defineStore('ledger', () => {
     bootstrapSeq += 1
     vaultSeq += 1
     templatesSeq += 1
+    trashSeq += 1
 
     me.value = null
     achievements.value = null
@@ -249,6 +263,7 @@ export const useLedgerStore = defineStore('ledger', () => {
     templates.value = []
     records.value = []
     recordTotal.value = 0
+    trashTotal.value = 0
     page.value = 1
     filters.categoryId = undefined
     filters.keyword = ''
@@ -292,6 +307,7 @@ export const useLedgerStore = defineStore('ledger', () => {
       refreshDashboard(),
       loadRecords(),
       loadTemplates(),
+      loadTrashCount(),
       page.value === 1 ? Promise.resolve() : loadRecordSummary(),
     ])
   }
@@ -352,6 +368,7 @@ export const useLedgerStore = defineStore('ledger', () => {
     templates,
     records,
     recordTotal,
+    trashTotal,
     recordPeriod,
     recordSummary,
     summaryLoading,
@@ -367,6 +384,7 @@ export const useLedgerStore = defineStore('ledger', () => {
     reset,
     setMonth,
     loadRecords,
+    loadTrashCount,
     searchRecords,
     resetFilters,
     changePage,

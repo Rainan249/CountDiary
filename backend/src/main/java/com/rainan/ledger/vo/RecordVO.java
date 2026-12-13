@@ -24,8 +24,10 @@ public class RecordVO {
     private LocalDate recordDate;
     private String remark;
     private String moodTag;
+    private String receiptPath;
     private Integer source;
     private LocalDateTime createdAt;
+    private LocalDateTime deletedAt;
 
     public static RecordVO from(BizRecord record, BizCategory category) {
         return new RecordVO(
@@ -39,7 +41,9 @@ public class RecordVO {
                 record.getRecordDate(),
                 record.getRemark(),
                 record.getMoodTag(),
+                record.getReceiptPath(),
                 record.getSource(),
-                record.getCreatedAt());
+                record.getCreatedAt(),
+                record.getDeletedAt());
     }
 }

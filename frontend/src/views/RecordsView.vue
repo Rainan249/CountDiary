@@ -8,6 +8,8 @@ import { useLedgerStore } from '@/stores/ledger'
 import { currentMonth, monthLabel } from '@/utils/date'
 import { SOURCE_LABELS, formatMoney } from '@/utils/format'
 import RecordFormDialog from '@/components/RecordFormDialog.vue'
+import RecordTrashDrawer from '@/components/RecordTrashDrawer.vue'
+import ReceiptLightboxDialog from '@/components/ReceiptLightboxDialog.vue'
 import MoneyText from '@/components/MoneyText.vue'
 import CategorySticker from '@/components/CategorySticker.vue'
 
@@ -15,6 +17,10 @@ const store = useLedgerStore()
 const route = useRoute()
 const router = useRouter()
 const recordDialogOpen = ref(false)
+const trashDrawerOpen = ref(false)
+const receiptPreviewOpen = ref(false)
+const receiptPreviewPath = ref<string | null>(null)
+const receiptPreviewTitle = ref('消费凭证预览')
 const editingRecord = ref<RecordItem | null>(null)
 const exporting = ref(false)
 
@@ -232,19 +238,26 @@ function openEdit(record: RecordItem): void {
   recordDialogOpen.value = true
 }
 
+function openReceipt(record: RecordItem): void {
+  if (!record.receiptPath) return
+  receiptPreviewPath.value = record.receiptPath
+  receiptPreviewTitle.value = `${record.remark || record.categoryName} · 消费凭证`
+  receiptPreviewOpen.value = true
+}
+
 async function remove(record: RecordItem): Promise<void> {
   try {
     await ElMessageBox.confirm(
-      `确认删除「${record.remark || record.categoryName}」这笔账单？`,
-      '删除账单',
-      { type: 'warning', confirmButtonText: '删除', cancelButtonText: '取消' },
+      `确认将「${record.remark || record.categoryName}」移入回收站？移入后可在回收站恢复，且不再计入预算与统计。`,
+      '移入回收站',
+      { type: 'warning', confirmButtonText: '移入回收站', cancelButtonText: '取消' },
     )
   } catch {
     return
   }
   try {
     await recordApi.remove(record.id)
-    ElMessage.success('已删除')
+    ElMessage.success('已移入回收站')
     if (store.records.length === 1 && store.page > 1) {
       store.page -= 1
     }
@@ -311,6 +324,25 @@ function changePage(value: number): void {
             {{ option.label }}
           </button>
         </div>
+        <el-button class="trash-entry-btn" @click="trashDrawerOpen = true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="trash-entry-icon"
+            aria-hidden="true"
+          >
+            <path d="M4 7h16" />
+            <path d="M10 11v6M14 11v6" />
+            <path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12" />
+            <path d="M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" />
+          </svg>
+          <span>回收站</span>
+          <span v-if="store.trashTotal > 0" class="trash-entry-count">{{ store.trashTotal }}</span>
+        </el-button>
         <el-button :loading="exporting" @click="exportExcel">导出 Excel</el-button>
         <el-button type="primary" @click="openCreate">记一笔</el-button>
       </div>
@@ -417,10 +449,12 @@ function changePage(value: number): void {
               <MoneyText :value="row.amount" sign="-" class="is-expense" />
             </template>
           </el-table-column>
-          <el-table-column prop="remark" label="备注" min-width="180" show-overflow-tooltip>
+          <el-table-column prop="remark" label="备注" min-width="200">
             <template #default="{ row }">
               <span class="remark-cell">
-                <span :class="{ muted: !row.remark }">{{ row.remark || '—' }}</span>
+                <span class="remark-text" :class="{ muted: !row.remark }" :title="row.remark">
+                  {{ row.remark || '—' }}
+                </span>
                 <span
                   v-if="row.moodTag"
                   class="record-mood-tag"
@@ -428,6 +462,20 @@ function changePage(value: number): void {
                 >
                   {{ row.moodTag }}
                 </span>
+                <button
+                  v-if="row.receiptPath"
+                  type="button"
+                  class="record-receipt-badge"
+                  title="查看消费凭证大图"
+                  @click="openReceipt(rowRecord(row))"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+                    <circle cx="9" cy="10" r="1.4" />
+                    <path d="m20.5 15.5-4.8-4.5-6.2 6" />
+                  </svg>
+                  凭证
+                </button>
               </span>
             </template>
           </el-table-column>
@@ -438,12 +486,12 @@ function changePage(value: number): void {
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="112" align="right">
+          <el-table-column label="操作" width="144" align="right">
             <template #default="{ row }">
               <div class="row-actions">
                 <el-button link type="primary" @click="openEdit(rowRecord(row))">编辑</el-button>
                 <span class="action-divider" aria-hidden="true" />
-                <el-button link type="danger" @click="remove(rowRecord(row))">删除</el-button>
+                <el-button link type="danger" @click="remove(rowRecord(row))">移入回收站</el-button>
               </div>
             </template>
           </el-table-column>
@@ -474,10 +522,23 @@ function changePage(value: number): void {
               <el-tag size="small" :class="['source-tag', sourceClass(record.source)]">
                 {{ SOURCE_LABELS[record.source] }}
               </el-tag>
+              <button
+                v-if="record.receiptPath"
+                type="button"
+                class="record-receipt-badge"
+                @click="openReceipt(record)"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                  <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+                  <circle cx="9" cy="10" r="1.4" />
+                  <path d="m20.5 15.5-4.8-4.5-6.2 6" />
+                </svg>
+                凭证
+              </button>
               <span class="record-card-ops">
                 <el-button link type="primary" @click="openEdit(record)">编辑</el-button>
                 <span class="action-divider" aria-hidden="true" />
-                <el-button link type="danger" @click="remove(record)">删除</el-button>
+                <el-button link type="danger" @click="remove(record)">移入回收站</el-button>
               </span>
             </div>
           </article>
@@ -499,6 +560,12 @@ function changePage(value: number): void {
     </div>
 
     <RecordFormDialog v-model="recordDialogOpen" :record="editingRecord" />
+    <RecordTrashDrawer v-model="trashDrawerOpen" />
+    <ReceiptLightboxDialog
+      v-model="receiptPreviewOpen"
+      :receipt-path="receiptPreviewPath"
+      :title="receiptPreviewTitle"
+    />
   </div>
 </template>
 
@@ -701,9 +768,17 @@ function changePage(value: number): void {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  max-width: 100%;
+}
+
+.remark-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .record-mood-tag {
+  flex-shrink: 0;
   padding: 1px 6px;
   border-radius: 5px;
   background: var(--brand-soft);
@@ -716,5 +791,52 @@ function changePage(value: number): void {
 .record-mood-tag.is-impulse {
   background: var(--danger-soft);
   color: var(--danger);
+}
+
+.record-receipt-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border: 1px solid var(--butter-line);
+  border-radius: 999px;
+  background: var(--butter-soft);
+  color: var(--butter-ink);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.record-receipt-badge:hover {
+  border-color: var(--butter-ink);
+  transform: translateY(-1px);
+}
+
+.record-receipt-badge svg {
+  width: 11px;
+  height: 11px;
+}
+
+.trash-entry-icon {
+  width: 14px;
+  height: 14px;
+  margin-right: 5px;
+}
+
+.trash-entry-count {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--butter-soft);
+  border: 1px solid var(--butter-line);
+  color: var(--butter-ink);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
 }
 </style>

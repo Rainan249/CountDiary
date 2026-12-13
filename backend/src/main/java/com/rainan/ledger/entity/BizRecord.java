@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
@@ -42,9 +43,25 @@ public class BizRecord {
     private String moodTag;
 
     /**
+     * 消费凭证图片相对标识/文件名
+     */
+    private String receiptPath;
+
+    /**
      * 录入来源：0-手动录入，1-固定模板生成，2-AI助手记账
      */
     private Integer source;
+
+    /**
+     * 软删除标记：0-正常，1-已在回收站
+     */
+    @TableLogic(value = "0", delval = "1")
+    private Integer deleted = 0;
+
+    /**
+     * 移入回收站时间
+     */
+    private LocalDateTime deletedAt;
 
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createdAt;

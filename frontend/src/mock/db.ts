@@ -30,7 +30,11 @@ export interface StoredRecord {
   /** YYYY-MM-DD */
   recordDate: string
   remark: string
+  moodTag?: string | null
+  receiptPath?: string | null
   source: RecordSource
+  deleted?: 0 | 1
+  deletedAt?: string | null
   /** YYYY-MM-DD HH:mm:ss */
   createdAt: string
 }

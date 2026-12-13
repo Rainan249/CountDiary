@@ -38,16 +38,20 @@ CREATE TABLE IF NOT EXISTS biz_record (
     type       INTEGER NOT NULL,
     amount     DECIMAL(10, 2) NOT NULL,
     record_date TEXT   NOT NULL,
-    remark     TEXT    DEFAULT '',
-    mood_tag   TEXT    DEFAULT NULL,
-    source     INTEGER NOT NULL DEFAULT 0,
-    created_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
-    updated_at TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    remark       TEXT    DEFAULT '',
+    mood_tag     TEXT    DEFAULT NULL,
+    receipt_path TEXT    DEFAULT NULL,
+    source       INTEGER NOT NULL DEFAULT 0,
+    deleted      INTEGER NOT NULL DEFAULT 0,
+    deleted_at   TEXT    DEFAULT NULL,
+    created_at   TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+    updated_at   TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
     CONSTRAINT fk_record_user FOREIGN KEY (user_id) REFERENCES sys_user (id) ON DELETE CASCADE,
     CONSTRAINT fk_record_category FOREIGN KEY (category_id) REFERENCES biz_category (id)
 );
 CREATE INDEX IF NOT EXISTS idx_user_date_type ON biz_record (user_id, record_date, type);
 CREATE INDEX IF NOT EXISTS idx_user_category ON biz_record (user_id, category_id);
+-- (user_id, deleted, record_date) 索引由 SchemaMigration 在补列后创建，兼容存量库
 
 CREATE TABLE IF NOT EXISTS biz_vault_record (
     id             INTEGER PRIMARY KEY AUTOINCREMENT,

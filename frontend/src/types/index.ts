@@ -24,7 +24,13 @@ export type {
 } from './admin'
 export type { Category, CategoryQuery } from './category'
 export type { AchievementBadge, UserAchievements } from './achievement'
-export type { RecordItem, RecordQuery, RecordPayload, RecordExportQuery } from './record'
+export type {
+  RecordItem,
+  RecordQuery,
+  RecordPayload,
+  RecordExportQuery,
+  ReceiptUploadResult,
+} from './record'
 export type { BudgetAlertLevel, BudgetOverview, BudgetQuery, BudgetPayload } from './budget'
 export type {
   RecurringTemplate,

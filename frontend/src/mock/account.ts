@@ -57,7 +57,7 @@ export function achievements(request: MockRequest): MockResponse {
   if (!user) return failure('用户不存在', 401)
 
   const totalRecords = db.records.filter(
-    (record) => record.userId === user.id && record.type === 1,
+    (record) => record.userId === user.id && record.type === 1 && record.deleted !== 1,
   ).length
   const goals = listGoals(user.id)
   let balance = 0
@@ -266,7 +266,7 @@ export function adminOverview(request: MockRequest): MockResponse {
   const db = getDb()
   const today = todayStr()
   const aiMap = readAiConfigMap()
-  const expenses = db.records.filter((record) => record.type === 1)
+  const expenses = db.records.filter((record) => record.type === 1 && record.deleted !== 1)
   const totalAmount = expenses.reduce((sum, record) => sum + record.amount, 0)
 
   const categoryShares: AdminCategoryShare[] = ADMIN_CATEGORY_GROUPS.map((group) => {
@@ -320,7 +320,9 @@ export function adminListUsers(request: MockRequest): MockResponse {
       nickname: user.nickname,
       role: user.role ?? 0,
       status: user.status ?? 1,
-      recordCount: db.records.filter((record) => record.userId === user.id && record.type === 1).length,
+      recordCount: db.records.filter(
+        (record) => record.userId === user.id && record.type === 1 && record.deleted !== 1,
+      ).length,
       activeDays: user.activeDays ?? 0,
       streakDays: user.streakDays ?? 0,
       hasAiConfig: Boolean(aiMap[String(user.id)]?.apiKey),
