@@ -9,6 +9,7 @@ import { currentMonth, monthLabel } from '@/utils/date'
 import { SOURCE_LABELS, formatMoney } from '@/utils/format'
 import RecordFormDialog from '@/components/RecordFormDialog.vue'
 import MoneyText from '@/components/MoneyText.vue'
+import CategorySticker from '@/components/CategorySticker.vue'
 
 const store = useLedgerStore()
 const route = useRoute()
@@ -402,7 +403,11 @@ function changePage(value: number): void {
           <el-table-column label="分类" min-width="120">
             <template #default="{ row }">
               <span class="category-cell">
-                <span class="dot" :style="{ background: row.categoryColor }" />
+                <CategorySticker
+                  :category-id="row.categoryId"
+                  :category-name="row.categoryName"
+                  :size="26"
+                />
                 {{ row.categoryName }}
               </span>
             </template>
@@ -450,7 +455,11 @@ function changePage(value: number): void {
           <article v-for="record in store.records" :key="record.id" class="record-card">
             <div class="record-card-head">
               <span class="category-cell">
-                <span class="dot" :style="{ background: record.categoryColor }" />
+                <CategorySticker
+                  :category-id="record.categoryId"
+                  :category-name="record.categoryName"
+                  :size="26"
+                />
                 {{ record.categoryName }}
               </span>
               <MoneyText

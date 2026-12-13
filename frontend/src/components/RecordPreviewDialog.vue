@@ -5,6 +5,7 @@ import { recordApi } from '@/api'
 import type { RecordItem } from '@/types'
 import RecordFormDialog from './RecordFormDialog.vue'
 import MoneyText from './MoneyText.vue'
+import CategorySticker from './CategorySticker.vue'
 
 interface PreviewFilterParams {
   startDate: string
@@ -125,7 +126,11 @@ watch(visible, (open) => {
         <div v-for="item in records" :key="item.id" class="preview-row">
           <span class="preview-date" :title="item.recordDate">{{ item.recordDate.slice(5) }}</span>
           <span class="preview-category">
-            <span class="dot" :style="{ background: item.categoryColor }" />
+            <CategorySticker
+              :category-id="item.categoryId"
+              :category-name="item.categoryName"
+              :size="22"
+            />
             <span class="preview-category-name">{{ item.categoryName }}</span>
           </span>
           <span class="preview-remark" :title="item.remark">{{ item.remark || '—' }}</span>

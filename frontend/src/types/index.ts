@@ -48,6 +48,7 @@ export type {
   AiTextEvent,
   AiActionRefreshEvent,
   AiActionRefreshContent,
+  AiRecordCreatedEvent,
   AiStreamEvent,
   AiStreamHandlers,
   DiagnosisPayload,

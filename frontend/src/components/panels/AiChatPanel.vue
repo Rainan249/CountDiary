@@ -14,6 +14,18 @@ const emit = defineEmits<{ 'open-config': [] }>()
 const chat = useAiChatStore()
 const scrollRef = ref<HTMLDivElement | null>(null)
 
+const QUICK_PROMPTS = [
+  '查看本月总支出',
+  '生活费还剩多少',
+  '中午二食堂麻辣烫花了 18.5 元',
+  '兼职赚了 200 元存进小金库',
+]
+
+function applyPrompt(text: string): void {
+  if (chat.sending) return
+  chat.draft = text
+}
+
 function onInputEnter(event: Event | KeyboardEvent): void {
   const keyboardEvent = event as KeyboardEvent
   if (keyboardEvent.isComposing || keyboardEvent.keyCode === 229) return
@@ -74,7 +86,8 @@ watch(
       <header class="ai-head">
         <div class="ai-head-main">
           <div class="ai-head-title">
-            <h3>CountDiary</h3>
+            <span class="ai-head-dot" aria-hidden="true" />
+            <h3>CountDiary · AI 手账助手</h3>
             <button
               v-if="!props.usingDefault"
               type="button"
@@ -159,9 +172,20 @@ watch(
 
       <div ref="scrollRef" class="ai-messages">
         <div v-if="chat.isWelcome" class="ai-welcome">
-          <span class="ai-welcome-kicker">AI 财务管家</span>
+          <span class="ai-welcome-kicker">COUNTDIARY · AI 手账管家</span>
           <h3>今天想记点什么？</h3>
-          <p>一句自然语言，记账、查账、问预算</p>
+          <p>一句自然语言，帮你记账、查预算、存小金库</p>
+          <div class="ai-welcome-prompts">
+            <button
+              v-for="prompt in QUICK_PROMPTS"
+              :key="prompt"
+              type="button"
+              class="ai-prompt-chip"
+              @click="applyPrompt(prompt)"
+            >
+              {{ prompt }}
+            </button>
+          </div>
         </div>
         <template v-else>
           <div
@@ -170,16 +194,19 @@ watch(
             :class="['ai-message', `is-${message.role}`]"
           >
             <div v-if="message.role === 'user'" class="ai-bubble">
-              <span class="ai-bubble-label">我</span>{{ message.content }}
+              {{ message.content }}
             </div>
             <div v-else class="ai-bubble is-md">
-              <span class="ai-bubble-label">AI</span>
+              <div class="ai-bubble-head">
+                <span class="ai-bubble-label">✦ 记账小管家</span>
+                <span v-if="message.receipt" class="ai-bubble-stamp">✓ 已记入账本</span>
+              </div>
               <div
                 v-if="message.content"
                 class="markdown-body ai-markdown"
                 v-html="renderMarkdown(message.content)"
               ></div>
-              <span v-else class="ai-typing">正在思考…</span>
+              <span v-else class="ai-typing">正在手账本里翻找与整理…</span>
               <div v-if="message.receipt" class="ai-receipt-slot">
                 <ReceiptCard :record="message.receipt" />
               </div>
@@ -189,6 +216,17 @@ watch(
       </div>
 
       <footer class="ai-input">
+        <div v-if="!chat.isWelcome" class="ai-quick-row">
+          <button
+            v-for="prompt in QUICK_PROMPTS.slice(0, 3)"
+            :key="prompt"
+            type="button"
+            class="ai-quick-pill"
+            @click="applyPrompt(prompt)"
+          >
+            {{ prompt }}
+          </button>
+        </div>
         <div class="ai-composer">
           <el-input
             v-model="chat.draft"

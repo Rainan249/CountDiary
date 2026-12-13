@@ -6,6 +6,7 @@ import type { RecurringTemplate, TemplatePayload } from '@/types'
 import { templateApi } from '@/api'
 import { useLedgerStore } from '@/stores/ledger'
 import MoneyText from '@/components/MoneyText.vue'
+import CategorySticker from '@/components/CategorySticker.vue'
 
 const store = useLedgerStore()
 const dialogVisible = ref(false)
@@ -176,7 +177,11 @@ async function remove(templateId: number, title: string): Promise<void> {
           <div>
             <p class="template-title">{{ item.title }}</p>
             <div class="template-sub">
-              <span class="dot" :style="{ background: item.categoryColor }" />
+              <CategorySticker
+                :category-id="item.categoryId"
+                :category-name="item.categoryName"
+                :size="22"
+              />
               <span>{{ item.categoryName }}</span>
               <span v-if="item.autoGenerate === 1" class="template-auto">自动入账</span>
             </div>

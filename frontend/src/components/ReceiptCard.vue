@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { RecordItem } from '@/types'
 import { formatMoney } from '@/utils/format'
+import CategorySticker from '@/components/CategorySticker.vue'
 
 withDefaults(
   defineProps<{
@@ -42,7 +43,11 @@ const emit = defineEmits<{ close: [] }>()
       <div class="rc-row">
         <dt>消费分类</dt>
         <dd>
-          <span class="rc-cat-dot" :style="{ background: record.categoryColor || 'var(--brand)' }" />
+          <CategorySticker
+            :category-id="record.categoryId"
+            :category-name="record.categoryName"
+            :size="20"
+          />
           {{ record.categoryName }}
         </dd>
       </div>

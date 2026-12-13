@@ -48,12 +48,16 @@ function openConfig(): void {
 .assistant-card {
   display: flex;
   flex: 1;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
   min-height: 0;
   min-width: 0;
   overflow: hidden;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 8px 26px -14px rgba(56, 51, 44, 0.14);
 }
 
 @media (max-width: 1000px) {

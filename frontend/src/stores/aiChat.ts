@@ -180,7 +180,21 @@ export const useAiChatStore = defineStore('aiChat', () => {
       }
       // 上次刷新时还在生成的空占位没有继续意义，直接丢弃
       if (message.role === 'assistant' && !message.content) continue
-      restoredMessages.push({ id: message.id, role: message.role, content: message.content })
+      const restoredMsg: AiChatMessage = {
+        id: message.id,
+        role: message.role,
+        content: message.content,
+      }
+      if (
+        message.receipt &&
+        typeof message.receipt === 'object' &&
+        typeof message.receipt.id === 'number' &&
+        typeof message.receipt.amount === 'number' &&
+        typeof message.receipt.categoryName === 'string'
+      ) {
+        restoredMsg.receipt = message.receipt
+      }
+      restoredMessages.push(restoredMsg)
     }
 
     if (restoredMessages.length) {
@@ -318,6 +332,7 @@ export const useAiChatStore = defineStore('aiChat', () => {
       boundUserId = ledger.me.id
     }
     let recordRefreshed = false
+    let receiptAttached = false
     let vaultRefreshed = false
     let streamFailed = false
     schedulePersist()
@@ -334,25 +349,39 @@ export const useAiChatStore = defineStore('aiChat', () => {
           targetSession.updatedAt = Date.now()
           schedulePersist()
         },
+        onReceipt: (record) => {
+          if (localController.signal.aborted) return
+          recordRefreshed = true
+          receiptAttached = true
+          const targetSession = sessions.value.find((item) => item.id === sessionId)
+          const targetMessage = targetSession?.messages.find((item) => item.id === assistantId)
+          if (targetSession && targetMessage) {
+            targetMessage.receipt = record
+            targetSession.updatedAt = Date.now()
+            schedulePersist()
+          }
+        },
         onRefresh: (content) => {
           if (localController.signal.aborted) return
           if (content === 'VAULT_UPDATED') {
             vaultRefreshed = true
           } else {
             recordRefreshed = true
-            void recordApi
-              .list({ page: 1, size: 1 })
-              .then((res) => {
-                const latest = res.list[0]
-                if (!latest) return
-                const targetSession = sessions.value.find((item) => item.id === sessionId)
-                const targetMessage = targetSession?.messages.find((item) => item.id === assistantId)
-                if (targetSession && targetMessage) {
-                  targetMessage.receipt = latest
-                  schedulePersist()
-                }
-              })
-              .catch(() => undefined)
+            if (!receiptAttached) {
+              void recordApi
+                .list({ page: 1, size: 1 })
+                .then((res) => {
+                  const latest = res.list[0]
+                  if (!latest) return
+                  const targetSession = sessions.value.find((item) => item.id === sessionId)
+                  const targetMessage = targetSession?.messages.find((item) => item.id === assistantId)
+                  if (targetSession && targetMessage && !targetMessage.receipt) {
+                    targetMessage.receipt = latest
+                    schedulePersist()
+                  }
+                })
+                .catch(() => undefined)
+            }
           }
           void ledger.silentRefresh().catch(() => undefined)
         },

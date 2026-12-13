@@ -16,10 +16,22 @@ let pollTimer: number | null = null
 let settleUntil = 0
 let lastDialogEl: Element | null = null
 
+function isElementLeaving(el: HTMLElement | null): boolean {
+  if (!el) return false
+  if (el.getAttribute('aria-hidden') === 'true') return true
+  for (const cls of el.classList) {
+    if (cls.includes('-leave-')) return true
+  }
+  return false
+}
+
 function isElementVisible(el: HTMLElement | null): boolean {
   if (!el) return false
+  if (isElementLeaving(el)) return false
   const style = window.getComputedStyle(el)
-  return style.display !== 'none' && style.visibility !== 'hidden'
+  if (style.display === 'none' || style.visibility === 'hidden') return false
+  const opacity = Number.parseFloat(style.opacity || '1')
+  return !Number.isNaN(opacity) && opacity >= 0.15
 }
 
 function findTopmostDialog(): { overlay: HTMLElement | null; dialog: HTMLElement } | null {
@@ -30,7 +42,9 @@ function findTopmostDialog(): { overlay: HTMLElement | null; dialog: HTMLElement
 
   for (const dialog of dialogs) {
     const overlay = dialog.closest<HTMLElement>('.el-overlay')
+    const wrapper = dialog.closest<HTMLElement>('.el-overlay-dialog')
     if (overlay && !isElementVisible(overlay)) continue
+    if (wrapper && !isElementVisible(wrapper)) continue
     if (!isElementVisible(dialog)) continue
 
     const rect = dialog.getBoundingClientRect()
@@ -87,33 +101,44 @@ function scheduleUpdate(): void {
   })
 }
 
-function triggerSettle(): void {
+function triggerImmediateAndSettle(): void {
+  updatePosition()
   settleUntil = performance.now() + 450
   scheduleUpdate()
 }
 
 onMounted(() => {
-  observer = new MutationObserver(triggerSettle)
+  observer = new MutationObserver(triggerImmediateAndSettle)
   observer.observe(document.body, {
     childList: true,
     subtree: true,
     attributes: true,
     attributeFilter: ['style', 'class', 'aria-hidden'],
   })
-  window.addEventListener('resize', triggerSettle, { passive: true })
-  window.addEventListener('scroll', triggerSettle, { passive: true, capture: true })
-  window.addEventListener('click', triggerSettle, { passive: true, capture: true })
-  window.addEventListener('transitionend', triggerSettle, { passive: true, capture: true })
+  window.addEventListener('resize', triggerImmediateAndSettle, { passive: true })
+  window.addEventListener('scroll', triggerImmediateAndSettle, { passive: true, capture: true })
+  window.addEventListener('click', triggerImmediateAndSettle, { passive: true, capture: true })
+  window.addEventListener('keydown', triggerImmediateAndSettle, { passive: true, capture: true })
+  window.addEventListener('transitionstart', triggerImmediateAndSettle, {
+    passive: true,
+    capture: true,
+  })
+  window.addEventListener('transitionend', triggerImmediateAndSettle, {
+    passive: true,
+    capture: true,
+  })
   pollTimer = window.setInterval(updatePosition, 150)
   updatePosition()
 })
 
 onBeforeUnmount(() => {
   observer?.disconnect()
-  window.removeEventListener('resize', triggerSettle)
-  window.removeEventListener('scroll', triggerSettle, true)
-  window.removeEventListener('click', triggerSettle, true)
-  window.removeEventListener('transitionend', triggerSettle, true)
+  window.removeEventListener('resize', triggerImmediateAndSettle)
+  window.removeEventListener('scroll', triggerImmediateAndSettle, true)
+  window.removeEventListener('click', triggerImmediateAndSettle, true)
+  window.removeEventListener('keydown', triggerImmediateAndSettle, true)
+  window.removeEventListener('transitionstart', triggerImmediateAndSettle, true)
+  window.removeEventListener('transitionend', triggerImmediateAndSettle, true)
   if (pollTimer !== null) {
     window.clearInterval(pollTimer)
   }
@@ -125,8 +150,8 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    v-show="state.visible"
     class="global-dialog-mascots"
+    :class="{ 'is-visible': state.visible }"
     :style="{
       left: `${state.left}px`,
       top: `${state.top}px`,
@@ -142,9 +167,25 @@ onBeforeUnmount(() => {
 <style scoped>
 .global-dialog-mascots {
   position: fixed;
-  transform: translateX(-50%);
+  transform: translate(-50%, 6px);
+  opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   user-select: none;
+  transition:
+    opacity 0.14s ease-out,
+    transform 0.14s ease-out,
+    visibility 0s linear 0.14s;
+}
+
+.global-dialog-mascots.is-visible {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.18s ease-out,
+    transform 0.18s ease-out,
+    visibility 0s linear 0s;
 }
 
 .global-dialog-mascots :deep(.login-mascots) {

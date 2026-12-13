@@ -15,6 +15,7 @@ import com.rainan.ledger.service.BudgetService;
 import com.rainan.ledger.service.UserActivityService;
 import com.rainan.ledger.service.VaultService;
 import com.rainan.ledger.vo.BudgetVO;
+import com.rainan.ledger.vo.RecordVO;
 import com.rainan.ledger.vo.VaultGoalVO;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.tool.annotation.Tool;
@@ -30,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -53,6 +55,7 @@ public class LedgerAiTools {
     private final ObjectMapper objectMapper;
     private final AtomicBoolean recordCreated = new AtomicBoolean(false);
     private final AtomicBoolean vaultUpdated = new AtomicBoolean(false);
+    private final AtomicReference<RecordVO> createdRecord = new AtomicReference<>();
 
     public LedgerAiTools(Long userId, BizRecordMapper recordMapper, BizCategoryMapper categoryMapper,
                          BudgetService budgetService, VaultService vaultService,
@@ -72,6 +75,10 @@ public class LedgerAiTools {
 
     public boolean isVaultUpdated() {
         return vaultUpdated.get();
+    }
+
+    public RecordVO getCreatedRecord() {
+        return createdRecord.get();
     }
 
     @Tool(description = "当用户明确表达日常消费记账意图且包含具体金额时调用，将自然语言转换为支出账单入库。")
@@ -110,6 +117,7 @@ public class LedgerAiTools {
         record.setSource(2);
         recordMapper.insert(record);
         userActivityService.touch(userId);
+        createdRecord.set(RecordVO.from(record, category));
         recordCreated.set(true);
 
         return "记账成功：%s 支出 %s 元，日期 %s，备注：%s。".formatted(

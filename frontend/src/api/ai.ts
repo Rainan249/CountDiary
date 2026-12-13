@@ -30,6 +30,13 @@ export function createConversationId(): string {
 function toStreamEvent(value: unknown): AiStreamEvent | null {
   if (!value || typeof value !== 'object') return null
   if (!('type' in value) || typeof value.type !== 'string') return null
+  if (value.type === 'record_created' && 'record' in value && value.record && typeof value.record === 'object') {
+    const rec = value.record as Partial<RecordItem>
+    if (typeof rec.id === 'number' && typeof rec.amount === 'number' && typeof rec.categoryName === 'string') {
+      return { type: 'record_created', record: rec as RecordItem }
+    }
+    return null
+  }
   if (!('content' in value) || typeof value.content !== 'string') return null
   if (value.type === 'text') return { type: 'text', content: value.content }
   if (value.type === 'action_refresh'
@@ -42,6 +49,7 @@ function toStreamEvent(value: unknown): AiStreamEvent | null {
 function emit(event: AiStreamEvent, handlers: AiStreamHandlers): void {
   handlers.onEvent?.(event)
   if (event.type === 'text') handlers.onText?.(event.content)
+  else if (event.type === 'record_created') handlers.onReceipt?.(event.record)
   else handlers.onRefresh?.(event.content)
 }
 

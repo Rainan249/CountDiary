@@ -78,6 +78,68 @@ public class AiQuickRecordService {
         return RecordVO.from(record, matched);
     }
 
+    /**
+     * 对话流式模式兜底：当轻量模型未触发 Tool Calling 但口头确认已记账时，用规则快速解析并落库，确保前端可打印小票且流水不丢失。
+     */
+    @Transactional
+    public RecordVO saveFromChatFallback(Long userId, String userText, String assistantReply) {
+        String text = userText == null ? "" : userText.trim();
+        if (text.isEmpty()) {
+            return null;
+        }
+        List<BizCategory> categories = categoryMapper.selectList(Wrappers.<BizCategory>lambdaQuery()
+                .eq(BizCategory::getType, 1)
+                .orderByAsc(BizCategory::getSortOrder));
+        if (categories.isEmpty()) {
+            return null;
+        }
+
+        ParsedDraft draft = parseWithRules(text, categories);
+        if (draft.amount == null || draft.amount.compareTo(BigDecimal.ZERO) <= 0) {
+            return null;
+        }
+        BigDecimal maxAmount = new BigDecimal("99999999.99");
+        if (LedgerMath.money(draft.amount).compareTo(maxAmount) > 0) {
+            return null;
+        }
+
+        String combinedHint = text + " " + (assistantReply == null ? "" : assistantReply);
+        Long matchedCatId = matchCategoryId(text, categories);
+        BizCategory matched = categories.stream()
+                .filter(c -> c.getId().equals(matchedCatId))
+                .findFirst()
+                .orElseGet(() -> {
+                    Long replyCatId = matchCategoryId(combinedHint, categories);
+                    return categories.stream()
+                            .filter(c -> c.getId().equals(replyCatId))
+                            .findFirst()
+                            .orElse(categories.get(categories.size() - 1));
+                });
+
+        String cleanRemark = cleanChatRemark(text);
+        BizRecord record = new BizRecord();
+        record.setUserId(userId);
+        record.setCategoryId(matched.getId());
+        record.setType(1);
+        record.setAmount(LedgerMath.money(draft.amount));
+        record.setRecordDate(draft.recordDate != null ? draft.recordDate : LocalDate.now());
+        record.setRemark(cleanRemark.isBlank() ? text : cleanRemark);
+        record.setMoodTag(draft.moodTag);
+        record.setSource(2);
+        recordMapper.insert(record);
+        userActivityService.touch(userId);
+        return RecordVO.from(record, matched);
+    }
+
+    private String cleanChatRemark(String text) {
+        String cleaned = text
+                .replaceAll("(帮我记一笔|帮我记|记一笔|记账|花了|花费|消费了|消费|买了|支付了|付了)", "")
+                .replaceAll("\\d+(?:\\.\\d{1,2})?\\s*(?:元|块钱|块|rmb|RMB|￥|¥)?", "")
+                .replaceAll("[，。,.！!？?：:]+", " ")
+                .trim();
+        return cleaned.length() > 60 ? cleaned.substring(0, 60) : cleaned;
+    }
+
     private ParsedDraft tryParseWithAi(Long userId, String text, List<BizCategory> categories) {
         try {
             ChatClient client = chatClientFactory.create(userId);
