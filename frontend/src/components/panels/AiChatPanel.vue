@@ -15,8 +15,9 @@ const chat = useAiChatStore()
 const scrollRef = ref<HTMLDivElement | null>(null)
 
 const QUICK_PROMPTS = [
-  '查看本月总支出',
-  '生活费还剩多少',
+  '本周的支出',
+  '本月的支出',
+  '本月预算还剩多少',
   '中午二食堂麻辣烫花了 18.5 元',
   '兼职赚了 200 元存进小金库',
 ]
