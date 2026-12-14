@@ -69,12 +69,24 @@ public class RecurringTemplateService {
     }
 
     /**
-     * 手动一键入账：不受 lastGeneratedMonth 限制，可随时补录。
+     * 手动一键入账：不受 lastGeneratedMonth 限制，可随时补录；
+     * 若入账月份不早于已记录月份，同步推进 lastGeneratedMonth，避免当月待办提醒反复展示或定时任务重复入账。
      */
+    @Transactional
     public Long trigger(Long id, LocalDate recordDate) {
         BizRecurringTemplate template = requireOwnedTemplate(id);
-        BizRecord record = buildRecord(template, recordDate != null ? recordDate : LocalDate.now());
+        LocalDate effectiveDate = recordDate != null ? recordDate : LocalDate.now();
+        BizRecord record = buildRecord(template, effectiveDate);
         recordMapper.insert(record);
+
+        String targetMonth = YearMonth.from(effectiveDate).toString();
+        String prevMonth = template.getLastGeneratedMonth();
+        if (prevMonth == null || targetMonth.compareTo(prevMonth) > 0) {
+            template.setLastGeneratedMonth(targetMonth);
+            template.setUpdatedAt(LocalDateTime.now());
+            templateMapper.updateById(template);
+        }
+
         userActivityService.touch(template.getUserId());
         return record.getId();
     }

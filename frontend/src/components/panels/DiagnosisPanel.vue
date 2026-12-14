@@ -7,6 +7,7 @@ import { useLedgerStore } from '@/stores/ledger'
 import { formatMoney } from '@/utils/format'
 import { monthLabel } from '@/utils/date'
 import { renderMarkdown } from '@/utils/markdown'
+import { getToken } from '@/utils/token'
 
 const props = defineProps<{ active?: boolean }>()
 const store = useLedgerStore()
@@ -191,7 +192,7 @@ async function loadLatest(): Promise<void> {
 watch(
   () => props.active,
   (active) => {
-    if (active) void loadLatest()
+    if (active && getToken()) void loadLatest()
   },
   { immediate: true },
 )
@@ -203,7 +204,7 @@ watch(
     report.value = null
     loading.value = false
     generating.value = false
-    if (props.active) void loadLatest()
+    if (props.active && getToken()) void loadLatest()
   },
 )
 

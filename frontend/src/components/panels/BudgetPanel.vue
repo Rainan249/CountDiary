@@ -5,6 +5,7 @@ import type { BudgetSuggestion } from '@/types'
 import { aiApi } from '@/api'
 import { useLedgerStore } from '@/stores/ledger'
 import { formatMoney } from '@/utils/format'
+import { getToken } from '@/utils/token'
 
 const props = defineProps<{ active?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
@@ -19,7 +20,7 @@ let suggestionSeq = 0
 watch(
   () => props.active,
   (active) => {
-    if (active) void syncAmount()
+    if (active && getToken()) void syncAmount()
   },
   { immediate: true },
 )
@@ -30,7 +31,7 @@ watch(
     suggestionSeq += 1
     suggestion.value = null
     aiLoading.value = false
-    if (props.active) void syncAmount()
+    if (props.active && getToken()) void syncAmount()
   },
 )
 

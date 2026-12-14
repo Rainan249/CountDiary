@@ -187,4 +187,34 @@ class CategoryServiceTest extends ServiceTestSupport {
         assertEquals(0L, userNoticeMapper.selectCount(
                 Wrappers.<SysUserNotice>lambdaQuery().eq(SysUserNotice::getUserId, studentId)));
     }
+
+    @Test
+    @DisplayName("固定支出手动确认入账同步更新 lastGeneratedMonth，且当月仍可继续手工补录")
+    void triggerRecurringTemplateAdvancesLastGeneratedMonthWithoutBlockingBackfill() {
+        newUser();
+        TemplateSaveRequest req = new TemplateSaveRequest();
+        req.setCategoryId(5L);
+        req.setTitle("校园网宽带");
+        req.setAmount(new BigDecimal("50.00"));
+        req.setBillingDay(1);
+        req.setAutoGenerate(1);
+        req.setRemark("宿舍月租");
+
+        Long tplId = templateService.create(req);
+        assertNull(templateService.list().get(0).getLastGeneratedMonth());
+
+        // 首次触发本月入账：同步写入 lastGeneratedMonth
+        LocalDate today = LocalDate.now();
+        Long firstRecordId = templateService.trigger(tplId, today);
+        assertNotNull(firstRecordId);
+        String thisMonth = java.time.YearMonth.from(today).toString();
+        assertEquals(thisMonth, templateService.list().get(0).getLastGeneratedMonth());
+
+        // 历史月份补录不回退 lastGeneratedMonth，同月再次手动补录不被阻塞
+        Long backfillRecordId = templateService.trigger(tplId, today.minusMonths(1));
+        Long secondRecordId = templateService.trigger(tplId, today);
+        assertNotNull(backfillRecordId);
+        assertNotNull(secondRecordId);
+        assertEquals(thisMonth, templateService.list().get(0).getLastGeneratedMonth());
+    }
 }

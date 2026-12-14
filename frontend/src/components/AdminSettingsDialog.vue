@@ -6,7 +6,7 @@ import { useRouter } from 'vue-router'
 import { authApi, logout as logoutApi } from '@/api'
 import type { AdminSortField } from '@/types'
 import { useLedgerStore } from '@/stores/ledger'
-import { resetClientSession } from '@/utils/session'
+import { finalizeLogoutRedirect } from '@/utils/session'
 import {
   ADMIN_PAGE_SIZE_OPTIONS,
   ADMIN_REFRESH_OPTIONS,
@@ -105,10 +105,9 @@ async function logout(): Promise<void> {
     return
   }
   await logoutApi().catch(() => undefined)
-  resetClientSession()
   visible.value = false
   ElMessage.success('已退出登录')
-  void router.push({ name: 'login' })
+  await finalizeLogoutRedirect(router)
 }
 </script>
 

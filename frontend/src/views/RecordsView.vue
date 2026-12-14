@@ -7,6 +7,7 @@ import { recordApi } from '@/api'
 import { useLedgerStore } from '@/stores/ledger'
 import { currentMonth, monthLabel } from '@/utils/date'
 import { SOURCE_LABELS, formatMoney } from '@/utils/format'
+import { getToken } from '@/utils/token'
 import RecordFormDialog from '@/components/RecordFormDialog.vue'
 import RecordTrashDrawer from '@/components/RecordTrashDrawer.vue'
 import RecordImportDialog from '@/components/RecordImportDialog.vue'
@@ -177,6 +178,7 @@ watch(
     route.query.keyword,
   ],
   () => {
+    if (!getToken() || route.name !== 'records') return
     void syncRouteFilters().catch(() => undefined)
   },
   { immediate: true },

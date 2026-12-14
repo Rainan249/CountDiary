@@ -536,7 +536,7 @@
   "recordDate": "2026-11-22" // 可选，不传默认取当天日期
 }
 ```
-- **业务逻辑**: 依据模板金额、分类及 `[固定支出] {title} {remark}` 备注，向 `biz_record` 插入一条 `source = 1` 的支出记录（手动触发不受 `lastGeneratedMonth` 限制，可随时补录）。
+- **业务逻辑**: 依据模板金额、分类及 `[固定支出] {title} {remark}` 备注，向 `biz_record` 插入一条 `source = 1` 的支出记录（手动触发不受 `lastGeneratedMonth` 限制，可随时补录；若触发日期所在月份不早于现有 `lastGeneratedMonth`，同步推进该字段以避免当月待办提醒重复出现）。
 - **Response `data`**:
 ```json
 {

@@ -6,7 +6,7 @@ import type { AiConfig, UserNotice } from '@/types'
 import { authApi, getAiConfig, logout as logoutApi } from '@/api'
 import { useLedgerStore } from '@/stores/ledger'
 import { getRole, setRole } from '@/utils/token'
-import { resetClientSession } from '@/utils/session'
+import { finalizeLogoutRedirect } from '@/utils/session'
 import { currentMonth, shiftMonth } from '@/utils/date'
 import { isDark, toggleTheme } from '@/utils/theme'
 import AiChatDrawer from '@/components/AiChatDrawer.vue'
@@ -253,9 +253,8 @@ function goAdmin(): void {
 async function onUserCommand(command: string): Promise<void> {
   if (command !== 'logout') return
   await logoutApi().catch(() => undefined)
-  resetClientSession()
   ElMessage.success('已退出登录')
-  void router.push({ name: 'login' })
+  await finalizeLogoutRedirect(router)
 }
 
 function goTemplates(): void {

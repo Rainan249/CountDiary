@@ -142,6 +142,10 @@ export function triggerTemplate(request: MockRequest): MockResponse {
     source: 1,
     createdAt: formatDateTime(new Date()),
   })
+  const triggerMonth = recordDate.slice(0, 7)
+  if (!template.lastGeneratedMonth || triggerMonth > template.lastGeneratedMonth) {
+    template.lastGeneratedMonth = triggerMonth
+  }
   saveDb()
   return success({ recordId })
 }

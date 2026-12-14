@@ -6,6 +6,7 @@ import type { MonthlyInsights, RecordItem, RecurringTemplate } from '@/types'
 import { useLedgerStore } from '@/stores/ledger'
 import { formatMoney, ALERT_LABELS } from '@/utils/format'
 import { currentMonth, monthLabel, monthRange } from '@/utils/date'
+import { getToken } from '@/utils/token'
 import { greetingForHour } from '@/utils/greeting'
 import TrendChart from '@/components/TrendChart.vue'
 import CategoryDonut from '@/components/CategoryDonut.vue'
@@ -77,6 +78,7 @@ function stepTypewriter(): void {
 }
 
 async function loadInsights(): Promise<void> {
+  if (!getToken()) return
   try {
     insights.value = await analyticsApi.insights(store.month)
   } catch {
@@ -102,7 +104,7 @@ async function submitQuickRecord(): Promise<void> {
 }
 
 async function loadDueTemplates(): Promise<void> {
-  if (store.month !== currentMonth()) {
+  if (!getToken() || store.month !== currentMonth()) {
     dueTemplates.value = []
     return
   }
@@ -163,6 +165,7 @@ async function confirmDueTemplate(tpl: RecurringTemplate): Promise<void> {
 watch(
   () => [store.month, store.overview?.expenseCount, store.overview?.totalExpense],
   () => {
+    if (!getToken()) return
     void loadInsights()
     void loadDueTemplates()
   },

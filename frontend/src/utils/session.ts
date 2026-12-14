@@ -1,3 +1,4 @@
+import type { Router } from 'vue-router'
 import { getActivePinia } from 'pinia'
 import { useAiChatStore } from '@/stores/aiChat'
 import { useLedgerStore } from '@/stores/ledger'
@@ -9,4 +10,11 @@ export function resetClientSession(): void {
   if (!getActivePinia()) return
   useAiChatStore().reset()
   useLedgerStore().reset()
+}
+
+/** 先清除本地令牌并跳转登录页卸载鉴权视图，最后再清空 Pinia 状态以免触发登出竞态请求 */
+export async function finalizeLogoutRedirect(router: Router): Promise<void> {
+  clearToken()
+  await router.replace({ name: 'login' }).catch(() => undefined)
+  resetClientSession()
 }

@@ -67,6 +67,7 @@ service.interceptors.request.use((config) => {
  * 不能当作会话失效处理（否则错误密码会被改写成「登录状态已失效」）。
  */
 const CREDENTIAL_URL = /\/auth\/(login|register)(?:\?.*)?$/
+const LOGOUT_URL = /\/auth\/logout(?:\?.*)?$/
 const USER_ME_URL = /\/user\/me(?:\?.*)?$/
 
 function isDisabledAccount(code: number, message: string, url?: string): boolean {
@@ -74,14 +75,16 @@ function isDisabledAccount(code: number, message: string, url?: string): boolean
   return message.includes('禁用') || USER_ME_URL.test(url ?? '')
 }
 
-function handleAuthFailure(code: number, message: string, url?: string): void {
+function handleAuthFailure(code: number, message: string, url?: string, hadToken = true): boolean {
   if (code === 401 && !CREDENTIAL_URL.test(url ?? '')) {
+    const shouldSilent = LOGOUT_URL.test(url ?? '') || !hadToken
     handleUnauthorized()
-    return
+    return shouldSilent
   }
   if (isDisabledAccount(code, message, url)) {
     handleUnauthorized()
   }
+  return false
 }
 
 async function parseBlobResult(blob: Blob): Promise<Result<unknown> | null> {
@@ -112,8 +115,8 @@ service.interceptors.response.use(
         const result = await parseBlobResult(payload)
         if (result && result.code !== 200) {
           const message = result.message || '请求失败'
-          handleAuthFailure(result.code, message, response.config.url)
-          errorNotifier(message, result.code)
+          const silent = handleAuthFailure(result.code, message, response.config.url, Boolean(getToken()))
+          if (!silent) errorNotifier(message, result.code)
           return Promise.reject(new ApiError(result.code, message))
         }
       }
@@ -125,8 +128,8 @@ service.interceptors.response.use(
 
     const code = result?.code ?? 500
     const message = result?.message || '请求失败'
-    handleAuthFailure(code, message, response.config.url)
-    errorNotifier(message, code)
+    const silent = handleAuthFailure(code, message, response.config.url, Boolean(getToken()))
+    if (!silent) errorNotifier(message, code)
     return Promise.reject(new ApiError(code, message))
   },
   async (error: unknown) => {
@@ -148,16 +151,17 @@ service.interceptors.response.use(
           errorNotifier(credentialMessage, 401)
           return Promise.reject(new ApiError(401, credentialMessage))
         }
+        const shouldSilent = LOGOUT_URL.test(url ?? '') || !getToken()
         handleUnauthorized()
         const unauthorizedMessage = result?.message || '登录状态已失效，请重新登录'
-        errorNotifier(unauthorizedMessage, 401)
+        if (!shouldSilent) errorNotifier(unauthorizedMessage, 401)
         return Promise.reject(new ApiError(401, unauthorizedMessage))
       }
 
       if (result) {
         const message = result.message || '请求失败'
-        handleAuthFailure(result.code, message, url)
-        errorNotifier(message, result.code)
+        const silent = handleAuthFailure(result.code, message, url, Boolean(getToken()))
+        if (!silent) errorNotifier(message, result.code)
         return Promise.reject(new ApiError(result.code, message))
       }
 
