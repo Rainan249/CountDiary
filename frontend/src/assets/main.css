@@ -3043,21 +3043,39 @@ html[data-theme='dark'] .ai-messages {
 
 .login-page {
   min-height: 100vh;
+  background-color: var(--canvas);
+  background-image:
+    radial-gradient(circle at 18% 22%, rgba(248, 224, 152, 0.34), transparent 46%),
+    radial-gradient(circle at 82% 76%, rgba(182, 208, 228, 0.24), transparent 44%),
+    radial-gradient(rgba(105, 100, 87, 0.16) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 22px 22px;
+}
+
+.login-stage {
+  min-height: 100vh;
+  width: 100%;
+  margin: 0 auto;
+  padding: 48px clamp(24px, 3vw, 56px);
   display: grid;
-  grid-template-columns: 1.02fr 0.98fr;
-  background: var(--canvas);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  justify-items: center;
+  gap: 32px;
 }
 
 .login-intro {
+  width: 100%;
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: center;
-  padding: 56px 64px;
+  padding: 0;
   color: var(--ink);
 }
 
 .login-intro-content {
-  max-width: 480px;
+  width: 100%;
+  max-width: 560px;
 }
 
 .login-intro .brand {
@@ -3065,8 +3083,8 @@ html[data-theme='dark'] .ai-messages {
 }
 
 .login-intro .brand-mark {
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   padding: 0;
   border-radius: 0;
   background: transparent;
@@ -3074,8 +3092,8 @@ html[data-theme='dark'] .ai-messages {
 }
 
 .login-intro .brand-mark svg {
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   overflow: visible;
 }
 
@@ -3087,12 +3105,20 @@ html[data-theme='dark'] .ai-messages {
   color: var(--muted);
 }
 
+.login-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 22px 0 16px;
+}
+
 .login-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   align-self: flex-start;
-  margin: 28px 0 18px;
+  margin: 0;
   padding: 5px 12px;
   border: 1px solid var(--butter-line);
   border-radius: 999px;
@@ -3102,29 +3128,46 @@ html[data-theme='dark'] .ai-messages {
   font-weight: 600;
 }
 
+.login-badge svg {
+  width: 14px;
+  height: 14px;
+  color: var(--butter-ink);
+}
+
+.login-subbadge {
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(253, 252, 247, 0.78);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
 .login-intro h2 {
   margin: 0 0 14px;
   font-family: var(--font-display);
-  font-size: 42px;
+  font-size: clamp(36px, 3.4vw, 46px);
   font-weight: 700;
-  line-height: 1.24;
+  line-height: 1.22;
   letter-spacing: -0.035em;
   color: var(--ink);
 }
 
 .login-highlight {
   display: inline;
-  padding: 0 3px;
+  padding: 0 5px;
   color: var(--ink);
-  background: linear-gradient(transparent 58%, var(--butter) 58%);
+  background: linear-gradient(transparent 56%, var(--butter) 56%);
 }
 
 .login-lead {
   position: relative;
-  max-width: 448px;
-  padding-left: 12px;
+  max-width: 520px;
+  margin: 0 0 24px;
+  padding-left: 14px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: 14.5px;
   line-height: 1.75;
 }
 
@@ -3132,86 +3175,140 @@ html[data-theme='dark'] .ai-messages {
   content: '';
   position: absolute;
   left: 0;
-  top: 4px;
-  bottom: 4px;
-  width: 3px;
+  top: 5px;
+  bottom: 5px;
+  width: 3.5px;
   border-radius: 999px;
   background: var(--brand);
 }
 
-/* ---------- 极简手账复盘卡（对齐 Butter Hatch 暖白贴纸卡） ---------- */
+/* ---------- 交互式三合一「手账实景台」（对齐 Butter Hatch 暖白手账卡） ---------- */
 
-.login-journal-card {
-  margin-top: 26px;
+.notebook-showcase {
+  position: relative;
   width: 100%;
-  max-width: 460px;
+  max-width: 560px;
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  box-shadow: 0 6px 20px rgba(56, 51, 44, 0.08);
-  overflow: hidden;
-  transition:
-    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 0.2s ease,
-    box-shadow 0.22s ease;
+  border: 1.5px solid var(--ink);
+  border-radius: 20px;
+  box-shadow: 6px 8px 0 rgba(56, 51, 44, 0.11);
+  overflow: visible;
   animation: journal-enter 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.login-journal-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--muted-soft);
-  box-shadow: 0 10px 28px rgba(56, 51, 44, 0.12);
+.notebook-tape {
+  position: absolute;
+  top: -11px;
+  right: 22px;
+  transform: rotate(3deg);
+  padding: 3px 12px;
+  border-radius: 6px;
+  background: var(--butter);
+  border: 1.5px solid var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  box-shadow: 0 2px 6px rgba(56, 51, 44, 0.1);
+  user-select: none;
 }
 
-@keyframes journal-enter {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.journal-card-head {
+.showcase-tabs {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 11px 18px;
+  gap: 6px;
+  padding: 12px 16px;
   background: var(--surface-soft);
   border-bottom: 1px solid var(--line);
+  border-radius: 18px 18px 0 0;
 }
 
-.journal-head-title {
+.showcase-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
   font-size: 12.5px;
   font-weight: 600;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.showcase-tab:hover {
   color: var(--ink);
+  background: rgba(253, 252, 247, 0.85);
 }
 
-.journal-head-time {
-  padding: 2px 8px;
+.showcase-tab.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+  box-shadow: 0 2px 6px rgba(56, 51, 44, 0.06);
+}
+
+.tab-dot {
+  width: 7px;
+  height: 7px;
   border-radius: 999px;
-  background: var(--canvas);
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 500;
+  background: var(--muted-soft);
 }
 
-.journal-card-body {
-  padding: 16px 18px;
+.showcase-tab.is-active .tab-dot {
+  background: var(--brand);
+}
+
+.showcase-body {
+  padding: 18px 20px 20px;
+  min-height: 234px;
+}
+
+.tab-pane {
+  animation: journal-enter 0.24s ease both;
+}
+
+.prompt-chips {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 13px;
 }
 
-.journal-user-row {
+.prompt-chip {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.prompt-chip:hover {
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.prompt-chip.is-active {
+  background: var(--btn-primary-bg);
+  border-color: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
+  font-weight: 600;
+}
+
+.ai-chat-bubble-row {
   display: flex;
   justify-content: flex-end;
+  margin-bottom: 11px;
 }
 
-.journal-user-bubble {
+.ai-user-bubble {
   display: inline-block;
   padding: 9px 14px;
   border-radius: 14px 14px 4px 14px;
@@ -3222,103 +3319,394 @@ html[data-theme='dark'] .ai-messages {
   line-height: 1.4;
 }
 
-.journal-parsed-row {
+.receipt-ticket {
+  padding: 13px 16px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.receipt-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+  padding-bottom: 8px;
+  margin-bottom: 9px;
+  border-bottom: 1px dashed var(--line);
+}
+
+.receipt-status {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+  font-weight: 600;
+}
+
+.receipt-main {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 11px 14px;
-  border-radius: 12px;
-  background: var(--surface-soft);
-  border: 1px solid var(--line);
 }
 
-.journal-parsed-left {
+.receipt-left {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
 }
 
-.journal-cat-pill {
-  font-size: 13px;
-  font-weight: 600;
+.receipt-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--butter-soft);
+  border: 1px solid var(--butter-line);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.receipt-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.receipt-cat {
+  font-size: 13.5px;
+  font-weight: 700;
   color: var(--ink);
 }
 
-.journal-budget-tag {
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: var(--canvas);
+.receipt-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 11.5px;
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 500;
 }
 
-.journal-amount {
+.mood-pill {
+  padding: 1px 7px;
+  border-radius: 5px;
+  background: var(--canvas);
+  color: var(--ink-soft);
+  font-weight: 600;
+  font-size: 11px;
+}
+
+.receipt-amt {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 19px;
+  font-weight: 800;
   color: var(--danger);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.journal-card-foot {
+.receipt-barcode {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 14px 18px 16px;
-  border-top: 1px dashed var(--line);
+  font-size: 11.5px;
+  color: var(--muted);
 }
 
-.journal-budget-col {
-  flex: 1;
-  min-width: 0;
+.receipt-barcode strong {
+  color: var(--ink);
 }
 
-.journal-budget-label {
+.split-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.mini-panel {
+  padding: 15px 16px;
+  border-radius: 14px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.mini-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.mini-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.mini-tag.blue {
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+}
+
+.mini-tag.butter {
+  background: var(--butter-soft);
+  color: var(--butter-ink);
+  border: 1px solid var(--butter-line);
+}
+
+.mini-figure {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 23px;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+
+.mini-sub {
+  margin: 4px 0 12px;
   font-size: 12px;
   color: var(--muted);
-  margin-bottom: 7px;
 }
 
-.journal-budget-label strong {
-  color: var(--ink);
-  font-weight: 700;
-}
-
-.journal-progress-track {
-  height: 7px;
+.mini-bar-track {
+  height: 8px;
   border-radius: 999px;
   background: var(--line);
   overflow: hidden;
 }
 
-.journal-progress-fill {
+.mini-bar-fill {
   height: 100%;
   border-radius: 999px;
-  background: var(--obsidian);
+  background: var(--brand);
 }
 
-.journal-streak-badge {
+.mini-bar-fill.butter {
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+}
+
+.mini-foot {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--line);
+  font-size: 11.5px;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+}
+
+.mini-foot strong {
+  color: var(--ink);
+}
+
+.insight-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 14px;
+  align-items: stretch;
+}
+
+.donut-card {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.donut-legend {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 12px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink-soft);
+}
+
+.legend-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.streak-card {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--butter-soft);
+  border: 1px solid var(--butter-line);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.streak-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--butter-ink);
+}
+
+.streak-num {
+  margin: 6px 0 4px;
+  font-size: 23px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.streak-desc {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+.heat-cells {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.heat-cell {
+  height: 18px;
+  border-radius: 4px;
+  border: 1px solid rgba(56, 51, 44, 0.12);
+}
+
+.heat-cell.is-c1 { background: var(--butter-soft); }
+.heat-cell.is-c2 { background: var(--butter); }
+.heat-cell.is-c3 { background: var(--brand-soft); }
+.heat-cell.is-c4 { background: #f59e0b; }
+.heat-cell.is-c5 { background: var(--brand); }
+.heat-cell.is-c6 { background: #e7f3ec; }
+
+/* 底部统一手账索引条（代替三个零散圆角框） */
+.feature-index-bar {
+  margin-top: 16px;
+  width: 100%;
+  max-width: 560px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 3px 12px rgba(56, 51, 44, 0.05);
+  overflow: hidden;
+}
+
+.feature-index-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  min-width: 0;
+}
+
+.feature-index-item:not(:last-child) {
+  border-right: 1px dashed var(--line);
+}
+
+.feature-index-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
-  padding: 7px 11px;
-  border-radius: 10px;
+}
+
+.feature-index-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.feature-index-icon.is-butter {
+  background: var(--butter-soft);
+  border: 1px solid var(--butter-line);
+  color: var(--butter-ink);
+}
+
+.feature-index-icon.is-brand {
   background: var(--brand-soft);
   border: 1px solid var(--brand-line);
   color: var(--brand-dark);
-  font-size: 12px;
-  font-weight: 600;
+}
+
+.feature-index-icon.is-sage {
+  background: rgba(74, 124, 102, 0.11);
+  border: 1px solid rgba(74, 124, 102, 0.28);
+  color: #3a6653;
+}
+
+.feature-index-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.feature-index-text strong {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.3;
   white-space: nowrap;
 }
 
+.feature-index-text span {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+@keyframes journal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .login-form-side {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 40px 32px;
+  padding: 40px 24px;
 }
 
 .login-card-stage {
@@ -3509,12 +3897,18 @@ html[data-theme='dark'] .ai-messages {
     padding: 16px 20px;
   }
 
+  .login-stage {
+    gap: 32px;
+    padding: 36px 28px;
+    grid-template-columns: minmax(420px, 1.1fr) minmax(360px, 410px);
+  }
+
   .login-intro {
-    padding: 44px;
+    padding: 0;
   }
 
   .login-intro h2 {
-    font-size: 30px;
+    font-size: 34px;
   }
 }
 
@@ -3579,22 +3973,41 @@ html[data-theme='dark'] .ai-messages {
     display: none;
   }
 
-  .login-page {
+  .login-stage {
     grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 28px 20px 16px;
   }
 
   .login-intro {
-    padding: 32px 24px 28px;
-    border-right: none;
+    padding: 0;
+    align-items: center;
+    text-align: center;
+  }
+
+  .login-intro-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .login-lead {
+    padding-left: 0;
+    text-align: center;
+  }
+
+  .login-lead::before {
+    display: none;
   }
 
   .login-intro h2 {
-    font-size: 26px;
+    font-size: 28px;
     margin-bottom: 10px;
   }
 
-  .login-journal-card,
-  .login-badge {
+  .notebook-showcase,
+  .feature-index-bar,
+  .login-badge-row {
     display: none;
   }
 

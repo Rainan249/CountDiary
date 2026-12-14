@@ -20,6 +20,46 @@ const registerFormRef = ref<FormInstance>()
 const passwordFocused = ref(false)
 const passwordVisible = ref(false)
 const mascotMood = ref<MascotMood>('idle')
+const showcaseTab = ref<'ai' | 'vault' | 'analytics'>('ai')
+const selectedPromptIdx = ref(0)
+
+const AI_SHOWCASE_EXAMPLES = [
+  {
+    chip: '食堂麻辣烫 18.5',
+    prompt: '中午二食堂吃麻辣烫花了 18.5 元',
+    cat: '餐饮美食 · 二食堂麻辣烫',
+    mood: '刚需日常',
+    time: '今日 12:15 · AI 工具直连入库',
+    amount: '-¥18.50',
+    remain: '68%',
+    kind: 'food' as const,
+  },
+  {
+    chip: '考前冰美式 22',
+    prompt: '考前喝杯冰美式犒劳自己，花了 22 元',
+    cat: '零食饮料 · 瑞幸冰美式',
+    mood: '犒劳自己',
+    time: '今日 14:40 · AI 工具直连入库',
+    amount: '-¥22.00',
+    remain: '66%',
+    kind: 'coffee' as const,
+  },
+  {
+    chip: '考研真题 45.8',
+    prompt: '买了本考研真题资料，总共 45.8 元',
+    cat: '学习资料 · 考研真题合集',
+    mood: '学习提升',
+    time: '今日 16:05 · AI 工具直连入库',
+    amount: '-¥45.80',
+    remain: '62%',
+    kind: 'book' as const,
+  },
+] as const
+
+const activeShowcaseExample = computed(
+  () => AI_SHOWCASE_EXAMPLES[selectedPromptIdx.value] ?? AI_SHOWCASE_EXAMPLES[0],
+)
+
 let moodTimer: number | null = null
 
 onBeforeUnmount(() => {
@@ -242,110 +282,346 @@ async function submitRegister(): Promise<void> {
 
 <template>
   <div class="login-page">
-    <section class="login-intro">
-      <div class="login-intro-content">
-        <div class="brand">
-          <div class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-              <rect x="10" y="8" width="29" height="34" rx="7" fill="#DFD7C8" />
-              <path
-                d="M 17 37 V 44.5 L 20.5 42 L 24 44.5 V 37 Z"
-                fill="#F59E0B"
-                stroke="#1E1E1E"
-                stroke-width="2"
-                stroke-linejoin="round"
-              />
-              <rect
-                x="7.5"
-                y="5.5"
-                width="29"
-                height="34"
-                rx="7"
-                fill="#FFFDF9"
-                stroke="#1E1E1E"
-                stroke-width="2.2"
-              />
-              <path
-                d="M 14.5 5.5 H 14 C 10.41 5.5 7.5 8.41 7.5 12 V 33 C 7.5 36.59 10.41 39.5 14 39.5 H 14.5 V 5.5 Z"
-                fill="#FDE68A"
-                stroke="#1E1E1E"
-                stroke-width="2.2"
-                stroke-linejoin="round"
-              />
-              <circle
-                cx="25.5"
-                cy="22.5"
-                r="7.8"
-                fill="#F59E0B"
-                stroke="#1E1E1E"
-                stroke-width="2"
-              />
-              <path
-                d="M 25.5 17.5 L 26.8 21.2 L 30.5 22.5 L 26.8 23.8 L 25.5 27.5 L 24.2 23.8 L 20.5 22.5 L 24.2 21.2 Z"
-                fill="#FFFDF9"
-              />
-              <path
-                d="M 40 5 L 41.2 8.3 L 44.5 9.5 L 41.2 10.7 L 40 14 L 38.8 10.7 L 35.5 9.5 L 38.8 8.3 Z"
-                fill="#FDE68A"
-                stroke="#1E1E1E"
-                stroke-width="1.6"
-                stroke-linejoin="round"
-              />
-            </svg>
+    <main class="login-stage">
+      <section class="login-intro">
+        <div class="login-intro-content">
+          <div class="brand">
+            <div class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+                <rect x="10" y="8" width="29" height="34" rx="7" fill="#DFD7C8" />
+                <path
+                  d="M 17 37 V 44.5 L 20.5 42 L 24 44.5 V 37 Z"
+                  fill="#F59E0B"
+                  stroke="#1E1E1E"
+                  stroke-width="2"
+                  stroke-linejoin="round"
+                />
+                <rect
+                  x="7.5"
+                  y="5.5"
+                  width="29"
+                  height="34"
+                  rx="7"
+                  fill="#FFFDF9"
+                  stroke="#1E1E1E"
+                  stroke-width="2.2"
+                />
+                <path
+                  d="M 14.5 5.5 H 14 C 10.41 5.5 7.5 8.41 7.5 12 V 33 C 7.5 36.59 10.41 39.5 14 39.5 H 14.5 V 5.5 Z"
+                  fill="#FDE68A"
+                  stroke="#1E1E1E"
+                  stroke-width="2.2"
+                  stroke-linejoin="round"
+                />
+                <circle
+                  cx="25.5"
+                  cy="22.5"
+                  r="7.8"
+                  fill="#F59E0B"
+                  stroke="#1E1E1E"
+                  stroke-width="2"
+                />
+                <path
+                  d="M 25.5 17.5 L 26.8 21.2 L 30.5 22.5 L 26.8 23.8 L 25.5 27.5 L 24.2 23.8 L 20.5 22.5 L 24.2 21.2 Z"
+                  fill="#FFFDF9"
+                />
+                <path
+                  d="M 40 5 L 41.2 8.3 L 44.5 9.5 L 41.2 10.7 L 40 14 L 38.8 10.7 L 35.5 9.5 L 38.8 8.3 Z"
+                  fill="#FDE68A"
+                  stroke="#1E1E1E"
+                  stroke-width="1.6"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+            <div class="brand-text">
+              <h1>CountDiary</h1>
+              <p>学生日常记账与 AI 复盘手账</p>
+            </div>
           </div>
-          <div class="brand-text">
-            <h1>CountDiary</h1>
-            <p>学生日常记账与复盘</p>
+
+          <div class="login-badge-row">
+            <span class="login-badge">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z" />
+              </svg>
+              Spring AI 对话记账
+            </span>
+            <span class="login-subbadge">预算预警 · 独立小金库 · 6 维复盘</span>
+          </div>
+
+          <h2>
+            把校园生活<br />
+            记成一笔<span class="login-highlight">明白账</span>
+          </h2>
+          <p class="login-lead">
+            从早八咖啡、食堂拼单到兼职攒钱心愿，随口一句就能记账归类；生活费与存钱目标彻底分开，月底每一笔花销都有迹可循。
+          </p>
+
+          <!-- 可交互三合一「手账实景台」 -->
+          <div class="notebook-showcase">
+            <div class="notebook-tape" aria-hidden="true">DAILY LEDGER · 2026</div>
+
+            <div class="showcase-tabs" role="tablist" aria-label="系统核心特色预览">
+              <button
+                class="showcase-tab"
+                :class="{ 'is-active': showcaseTab === 'ai' }"
+                type="button"
+                @click="showcaseTab = 'ai'"
+              >
+                <span class="tab-dot" />
+                AI 记账小票
+              </button>
+              <button
+                class="showcase-tab"
+                :class="{ 'is-active': showcaseTab === 'vault' }"
+                type="button"
+                @click="showcaseTab = 'vault'"
+              >
+                <span class="tab-dot" />
+                预算与小金库
+              </button>
+              <button
+                class="showcase-tab"
+                :class="{ 'is-active': showcaseTab === 'analytics' }"
+                type="button"
+                @click="showcaseTab = 'analytics'"
+              >
+                <span class="tab-dot" />
+                复盘与打卡
+              </button>
+            </div>
+
+            <div class="showcase-body">
+              <div v-if="showcaseTab === 'ai'" class="tab-pane is-active">
+                <div class="prompt-chips">
+                  <button
+                    v-for="(item, idx) in AI_SHOWCASE_EXAMPLES"
+                    :key="item.chip"
+                    class="prompt-chip"
+                    :class="{ 'is-active': selectedPromptIdx === idx }"
+                    type="button"
+                    @click="selectedPromptIdx = idx"
+                  >
+                    {{ item.chip }}
+                  </button>
+                </div>
+
+                <div class="ai-chat-bubble-row">
+                  <span class="ai-user-bubble">{{ activeShowcaseExample.prompt }}</span>
+                </div>
+
+                <div class="receipt-ticket">
+                  <div class="receipt-top">
+                    <span>COUNTDIARY · 自动入账小票</span>
+                    <span class="receipt-status">已计入本月生活费</span>
+                  </div>
+                  <div class="receipt-main">
+                    <div class="receipt-left">
+                      <span class="receipt-icon" aria-hidden="true">
+                        <svg v-if="activeShowcaseExample.kind === 'food'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M3 12h18" />
+                          <path d="M5 12a7 7 0 0 0 14 0" />
+                          <path d="M9 5v3M15 5v3" />
+                        </svg>
+                        <svg v-else-if="activeShowcaseExample.kind === 'coffee'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M17 8h1a4 4 0 0 1 0 8h-1" />
+                          <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />
+                          <path d="M6 2v3M10 2v3M14 2v3" />
+                        </svg>
+                        <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+                        </svg>
+                      </span>
+                      <div>
+                        <div class="receipt-cat">{{ activeShowcaseExample.cat }}</div>
+                        <div class="receipt-meta">
+                          <span class="mood-pill">{{ activeShowcaseExample.mood }}</span>
+                          <span>{{ activeShowcaseExample.time }}</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="receipt-amt">{{ activeShowcaseExample.amount }}</div>
+                  </div>
+                  <div class="receipt-barcode">
+                    <span>本月餐饮预算剩余 <strong>{{ activeShowcaseExample.remain }}</strong></span>
+                    <span>连续记账 <strong>12 天</strong></span>
+                  </div>
+                </div>
+              </div>
+
+              <div v-else-if="showcaseTab === 'vault'" class="tab-pane is-active">
+                <div class="split-cards">
+                  <div class="mini-panel">
+                    <div>
+                      <div class="mini-panel-head">
+                        <span>本月生活费额度</span>
+                        <span class="mini-tag blue">正常 · 29.7%</span>
+                      </div>
+                      <div class="mini-figure">¥843.22</div>
+                      <div class="mini-sub">月预算 ¥1,200 · 本月已花 ¥356.78</div>
+                      <div class="mini-bar-track">
+                        <div class="mini-bar-fill" style="width: 29.7%" />
+                      </div>
+                    </div>
+                    <div class="mini-foot">
+                      <span>剩余日均可用</span>
+                      <strong>¥46.85 / 天</strong>
+                    </div>
+                  </div>
+
+                  <div class="mini-panel">
+                    <div>
+                      <div class="mini-panel-head">
+                        <span>小金库 · 毕业旅行</span>
+                        <span class="mini-tag butter">独立隔离</span>
+                      </div>
+                      <div class="mini-figure">¥1,880.00</div>
+                      <div class="mini-sub">心愿目标 ¥3,000 · 兼职与结余转入</div>
+                      <div class="mini-bar-track">
+                        <div class="mini-bar-fill butter" style="width: 62.7%" />
+                      </div>
+                    </div>
+                    <div class="mini-foot">
+                      <span>上月结余归集</span>
+                      <strong>+¥210.00 已入库</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div v-else class="tab-pane is-active">
+                <div class="insight-grid">
+                  <div class="donut-card">
+                    <svg width="104" height="104" viewBox="0 0 120 120" aria-hidden="true">
+                      <circle cx="60" cy="60" r="44" fill="none" stroke="var(--line-soft)" stroke-width="16" />
+                      <circle
+                        cx="60"
+                        cy="60"
+                        r="44"
+                        fill="none"
+                        stroke="var(--brand)"
+                        stroke-width="16"
+                        stroke-dasharray="116 160"
+                        stroke-dashoffset="0"
+                        transform="rotate(-90 60 60)"
+                      />
+                      <circle
+                        cx="60"
+                        cy="60"
+                        r="44"
+                        fill="none"
+                        stroke="#f59e0b"
+                        stroke-width="16"
+                        stroke-dasharray="64 212"
+                        stroke-dashoffset="-116"
+                        transform="rotate(-90 60 60)"
+                      />
+                      <circle
+                        cx="60"
+                        cy="60"
+                        r="44"
+                        fill="none"
+                        stroke="#4a7c66"
+                        stroke-width="16"
+                        stroke-dasharray="50 226"
+                        stroke-dashoffset="-180"
+                        transform="rotate(-90 60 60)"
+                      />
+                      <text x="60" y="56" text-anchor="middle" font-size="11" fill="var(--muted)" font-weight="600">本月支出</text>
+                      <text x="60" y="73" text-anchor="middle" font-size="13" fill="var(--ink)" font-weight="800">¥356.7</text>
+                    </svg>
+                    <div class="donut-legend">
+                      <div class="legend-item">
+                        <span class="legend-left"><span class="swatch" style="background: var(--brand)" />餐饮美食</span>
+                        <strong>42%</strong>
+                      </div>
+                      <div class="legend-item">
+                        <span class="legend-left"><span class="swatch" style="background: #f59e0b" />学习资料</span>
+                        <strong>23%</strong>
+                      </div>
+                      <div class="legend-item">
+                        <span class="legend-left"><span class="swatch" style="background: #4a7c66" />生活日用</span>
+                        <strong>18%</strong>
+                      </div>
+                      <div class="legend-item">
+                        <span class="legend-left"><span class="swatch" style="background: var(--line)" />交通社交</span>
+                        <strong>17%</strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="streak-card">
+                    <div>
+                      <div class="streak-top">
+                        <span>记账热力与打卡</span>
+                        <span>+8 零消费日</span>
+                      </div>
+                      <div class="streak-num">连续 12 天</div>
+                      <div class="streak-desc">已点亮「周持之以恒」「省钱小能手」徽章</div>
+                    </div>
+                    <div class="heat-cells" aria-hidden="true">
+                      <span class="heat-cell is-c1" />
+                      <span class="heat-cell is-c2" />
+                      <span class="heat-cell is-c3" />
+                      <span class="heat-cell is-c4" />
+                      <span class="heat-cell is-c2" />
+                      <span class="heat-cell is-c5" />
+                      <span class="heat-cell is-c6" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 统一手账索引条（替代三个零散小圆角框） -->
+          <div class="feature-index-bar" aria-label="系统核心保障与工具">
+            <div class="feature-index-item">
+              <span class="feature-index-icon is-butter" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="16" rx="3" />
+                  <circle cx="9" cy="10" r="1.5" />
+                  <path d="m21 15-4.5-4.5L9 18" />
+                </svg>
+              </span>
+              <div class="feature-index-text">
+                <strong>凭证图鉴留存</strong>
+                <span>鉴权流式大图预览</span>
+              </div>
+            </div>
+
+            <div class="feature-index-item">
+              <span class="feature-index-icon is-brand" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="5" width="18" height="16" rx="3" />
+                  <path d="M16 3v4M8 3v4M3 10h18" />
+                  <path d="m9 15 2 2 4-4" />
+                </svg>
+              </span>
+              <div class="feature-index-text">
+                <strong>固定支出提醒</strong>
+                <span>到期账单一键入账</span>
+              </div>
+            </div>
+
+            <div class="feature-index-item">
+              <span class="feature-index-icon is-sage" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+                  <path d="M14 2v6h6M8 13h8M8 17h5" />
+                </svg>
+              </span>
+              <div class="feature-index-text">
+                <strong>Excel 双表导入</strong>
+                <span>动态分类防错校验</span>
+              </div>
+            </div>
           </div>
         </div>
+      </section>
 
-        <span class="login-badge">AI 记账 · 月度复盘</span>
-        <h2>
-          把校园生活<br />
-          记成一笔<span class="login-highlight">明白账</span>
-        </h2>
-        <p class="login-lead">
-          从早八咖啡到夜宵拼单，随手说一句就能记账，月底生活费去向一目了然。
-        </p>
-
-        <div class="login-journal-card" aria-hidden="true">
-          <!-- 顶栏 -->
-          <div class="journal-card-head">
-            <span class="journal-head-title">✨ AI 记账实时解析</span>
-            <span class="journal-head-time">今日 · 12:15</span>
-          </div>
-
-          <!-- 中部记账演示 -->
-          <div class="journal-card-body">
-            <div class="journal-user-row">
-              <span class="journal-user-bubble">中午食堂吃顿好的花了 18.5 元</span>
-            </div>
-            <div class="journal-parsed-row">
-              <div class="journal-parsed-left">
-                <span class="journal-cat-pill">🍜 餐饮美食</span>
-                <span class="journal-budget-tag">已计入预算</span>
-              </div>
-              <span class="journal-amount">-¥18.50</span>
-            </div>
-          </div>
-
-          <!-- 底部预算与打卡概览 -->
-          <div class="journal-card-foot">
-            <div class="journal-budget-col">
-              <div class="journal-budget-label">
-                本月餐饮预算剩余 <strong>68%</strong>
-              </div>
-              <div class="journal-progress-track">
-                <div class="journal-progress-fill" style="width: 68%" />
-              </div>
-            </div>
-            <div class="journal-streak-badge">🔥 连续零消费打卡 3 天</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="login-form-side">
+      <section class="login-form-side">
       <div class="login-card-stage">
         <LoginMascots
           :mode="mascotMode"
@@ -468,7 +744,8 @@ async function submitRegister(): Promise<void> {
           </el-tabs>
         </div>
       </div>
-    </section>
+      </section>
+    </main>
 
     <el-dialog
       v-model="defaultPwdDialogOpen"

@@ -70,7 +70,7 @@ npm run dev      # 访问 http://localhost:5173
 ## 测试与构建
 
 ```sh
-# 后端单元测试（33 个用例）
+# 后端单元测试（46 个用例）
 mvn -f backend/pom.xml test
 
 # 前端类型检查与生产构建
