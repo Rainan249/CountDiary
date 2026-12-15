@@ -394,10 +394,12 @@ input:-webkit-autofill:focus {
 }
 
 .el-overlay-dialog {
+  --dialog-top-space: clamp(64px, 20dvh, 124px);
+  --dialog-bottom-space: clamp(20px, 4dvh, 40px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: var(--dialog-top-space) 20px var(--dialog-bottom-space);
 }
 
 .el-dialog {
@@ -405,7 +407,10 @@ input:-webkit-autofill:focus {
   --el-dialog-margin-top: 0;
   display: flex;
   flex-direction: column;
-  max-height: calc(100dvh - 40px);
+  max-height: min(
+    760px,
+    calc(100dvh - var(--dialog-top-space) - var(--dialog-bottom-space))
+  );
   margin: auto;
   border-radius: 14px;
   padding: 22px 24px 20px;
@@ -4136,11 +4141,12 @@ html[data-theme='dark'] .ai-messages {
   }
 
   .el-overlay-dialog {
-    padding: 12px;
+    --dialog-top-space: clamp(56px, 18dvh, 124px);
+    --dialog-bottom-space: 24px;
+    padding: var(--dialog-top-space) 12px var(--dialog-bottom-space);
   }
 
   .el-dialog {
-    max-height: calc(100dvh - 24px);
     margin: auto;
     padding: 20px 18px 18px;
     border-radius: 14px;

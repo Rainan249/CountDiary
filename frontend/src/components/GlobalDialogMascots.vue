@@ -80,7 +80,10 @@ function updatePosition(): void {
     ? window.getComputedStyle(found.overlay).zIndex
     : window.getComputedStyle(found.dialog).zIndex
   const overlayZ = Number.parseInt(zSource || '2000', 10) || 2000
-  const width = Math.min(300, Math.max(200, rect.width * 0.72))
+  const desiredWidth = Math.min(300, Math.max(200, rect.width * 0.72))
+  // 顶部空间不足时等比缩小，保证三条鱼完整露出、鱼鳍始终搭在弹窗顶边
+  const availableHeight = Math.max(0, rect.top + 2)
+  const width = Math.min(desiredWidth, (availableHeight * 360) / 142)
   const height = width * (142 / 360)
 
   state.visible = true
