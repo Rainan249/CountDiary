@@ -2,6 +2,7 @@
 import { ref as moduleRef } from 'vue'
 
 const sharedMiddleCrying = moduleRef(false)
+const sharedRightAngry = moduleRef(false)
 </script>
 
 <script setup lang="ts">
@@ -32,21 +33,51 @@ interface EyeOffset {
   y: number
 }
 
+interface PetHeart {
+  id: number
+  offsetX: number
+  offsetY: number
+  scale: number
+  delayMs: number
+  swayX: number
+  fill: string
+}
+
+interface PetEffect {
+  id: number
+  leftPct: number
+  topPct: number
+  danmakuDriftX: number
+  hearts: PetHeart[]
+}
+
 const EYE_MAX_OFFSETS = [3.8, 3.8, 4.2, 4.2, 4.0, 4.0] as const
+const FISH_ANCHORS = [
+  { leftPct: 19.5, topPct: 16 },
+  { leftPct: 50, topPct: 9 },
+  { leftPct: 81, topPct: 16 },
+] as const
 
 const eyeSocketRefs = ref<Array<SVGCircleElement | null>>([])
 const pupilOffsets = reactive<EyeOffset[]>(
   Array.from({ length: 6 }, () => ({ x: 0, y: 0 })),
 )
 const blinking = reactive<boolean[]>([false, false, false])
+const petted = reactive<boolean[]>([false, false, false])
+const petEffects = ref<PetEffect[]>([])
 const isSlapping = ref(false)
 const isMiddleCrying = sharedMiddleCrying
+const isRightAngry = sharedRightAngry
+const isMiddleBehaving = ref(false)
 const showBonkStar = ref(false)
 
 let rafId: number | null = null
 let latestPointer: { x: number; y: number } | null = null
+let nextPetEffectId = 1
 const blinkTimers: number[] = []
 const prankTimers: number[] = []
+const petTimers: number[] = []
+const petBounceTimers: Array<number | null> = [null, null, null]
 
 function setEyeSocketRef(index: number, el: unknown): void {
   eyeSocketRefs.value[index] = el instanceof SVGCircleElement ? el : null
@@ -129,6 +160,7 @@ function triggerPeekSlap(): void {
     const impactTimer = window.setTimeout(() => {
       showBonkStar.value = true
       isMiddleCrying.value = true
+      isRightAngry.value = true
       if (pupilOffsets[2]) {
         pupilOffsets[2].x = 3.8
         pupilOffsets[2].y = -0.8
@@ -149,6 +181,99 @@ function triggerPeekSlap(): void {
 
   prankTimers.push(slapStart)
 }
+function triggerPetBounce(fishIndex: 0 | 1 | 2): void {
+  const existing = petBounceTimers[fishIndex]
+  if (existing !== null) {
+    window.clearTimeout(existing)
+    petBounceTimers[fishIndex] = null
+  }
+  petted[fishIndex] = false
+  window.requestAnimationFrame(() => {
+    petted[fishIndex] = true
+    petBounceTimers[fishIndex] = window.setTimeout(() => {
+      petted[fishIndex] = false
+      petBounceTimers[fishIndex] = null
+    }, 380)
+  })
+}
+
+function spawnPetEffect(fishIndex: 0 | 1 | 2): void {
+  const anchor = FISH_ANCHORS[fishIndex]
+  const id = nextPetEffectId++
+  const driftX = Math.round((Math.random() - 0.5) * 26)
+  const effect: PetEffect = {
+    id,
+    leftPct: anchor.leftPct,
+    topPct: anchor.topPct,
+    danmakuDriftX: driftX,
+    hearts: [
+      {
+        id: 1,
+        offsetX: -14 + Math.round((Math.random() - 0.5) * 6),
+        offsetY: 6,
+        scale: 0.78,
+        delayMs: 40,
+        swayX: -8,
+        fill: '#fda4af',
+      },
+      {
+        id: 2,
+        offsetX: Math.round((Math.random() - 0.5) * 8),
+        offsetY: 0,
+        scale: 1.05,
+        delayMs: 0,
+        swayX: 4,
+        fill: '#fb7185',
+      },
+      {
+        id: 3,
+        offsetX: 15 + Math.round((Math.random() - 0.5) * 6),
+        offsetY: 8,
+        scale: 0.72,
+        delayMs: 90,
+        swayX: 9,
+        fill: '#f43f5e',
+      },
+    ],
+  }
+
+  petEffects.value.push(effect)
+  const cleanupTimer = window.setTimeout(() => {
+    petEffects.value = petEffects.value.filter((item) => item.id !== id)
+  }, 1300)
+  petTimers.push(cleanupTimer)
+}
+
+function handleFishPet(fishIndex: 0 | 1 | 2): void {
+  if (props.eyeOnly) return
+
+  if (fishIndex === 1 && isMiddleCrying.value) {
+    isMiddleCrying.value = false
+    if (effectiveMode.value === 'peeking') {
+      isMiddleBehaving.value = true
+    }
+    if (effectiveMode.value !== 'hiding' && latestPointer) {
+      updatePupils()
+    } else {
+      if (pupilOffsets[2]) {
+        pupilOffsets[2].x = 0
+        pupilOffsets[2].y = 0
+      }
+      if (pupilOffsets[3]) {
+        pupilOffsets[3].x = 0
+        pupilOffsets[3].y = 0
+      }
+    }
+  }
+
+  if (fishIndex === 2 && isRightAngry.value) {
+    isRightAngry.value = false
+  }
+
+  triggerPetBounce(fishIndex)
+  spawnPetEffect(fishIndex)
+}
+
 watch(
   effectiveMode,
   (nextMode) => {
@@ -160,6 +285,8 @@ watch(
 
     if (nextMode === 'peeking') {
       triggerPeekSlap()
+    } else {
+      isMiddleBehaving.value = false
     }
   },
 )
@@ -195,6 +322,14 @@ onBeforeUnmount(() => {
   for (const timer of prankTimers) {
     window.clearTimeout(timer)
   }
+  for (const timer of petTimers) {
+    window.clearTimeout(timer)
+  }
+  for (const timer of petBounceTimers) {
+    if (timer !== null) {
+      window.clearTimeout(timer)
+    }
+  }
 })
 </script>
 
@@ -204,10 +339,64 @@ onBeforeUnmount(() => {
     :class="[
       `is-${effectiveMode}`,
       `mood-${effectiveMood}`,
-      { 'is-slapping': isSlapping, 'is-middle-crying': isMiddleCrying },
+      {
+        'is-interactive': !eyeOnly,
+        'is-slapping': isSlapping,
+        'is-middle-crying': isMiddleCrying,
+        'is-right-angry': isRightAngry,
+        'is-middle-behaving': isMiddleBehaving,
+      },
     ]"
     aria-hidden="true"
   >
+    <div v-if="!eyeOnly" class="pet-effects-layer" aria-hidden="true">
+      <div
+        v-for="effect in petEffects"
+        :key="effect.id"
+        class="pet-effect-anchor"
+        :style="{ left: `${effect.leftPct}%`, top: `${effect.topPct}%` }"
+      >
+        <div
+          class="pet-danmaku"
+          :style="{ '--drift-x': `${effect.danmakuDriftX}px` }"
+        >
+          <svg class="pet-danmaku-heart" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M12 20.6C11.7 20.6 11.4 20.5 11.1 20.3C6.1 16.2 3 13 3 8.9C3 5.9 5.3 3.6 8.2 3.6C9.9 3.6 11.3 4.4 12 5.7C12.7 4.4 14.1 3.6 15.8 3.6C18.7 3.6 21 5.9 21 8.9C21 13 17.9 16.2 12.9 20.3C12.6 20.5 12.3 20.6 12 20.6Z"
+              fill="#fb7185"
+              stroke="#1e293b"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <span>好感+1</span>
+        </div>
+
+        <svg
+          v-for="heart in effect.hearts"
+          :key="heart.id"
+          class="pet-heart"
+          viewBox="0 0 24 24"
+          :style="{
+            '--hx': `${heart.offsetX}px`,
+            '--hy': `${heart.offsetY}px`,
+            '--hscale': heart.scale,
+            '--hsway': `${heart.swayX}px`,
+            animationDelay: `${heart.delayMs}ms`,
+          }"
+          aria-hidden="true"
+        >
+          <path
+            d="M12 20.6C11.7 20.6 11.4 20.5 11.1 20.3C6.1 16.2 3 13 3 8.9C3 5.9 5.3 3.6 8.2 3.6C9.9 3.6 11.3 4.4 12 5.7C12.7 4.4 14.1 3.6 15.8 3.6C18.7 3.6 21 5.9 21 8.9C21 13 17.9 16.2 12.9 20.3C12.6 20.5 12.3 20.6 12 20.6Z"
+            :fill="heart.fill"
+            stroke="#1e293b"
+            stroke-width="1.8"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </div>
+    </div>
+
     <svg
       class="mascots-svg"
       viewBox="0 0 360 142"
@@ -244,7 +433,12 @@ onBeforeUnmount(() => {
       </g>
 
       <!-- ========== 1. 左侧：浅蓝白T比奇堡路人鱼 ========== -->
-      <g class="fish fish-left">
+      <g
+        class="fish fish-left"
+        :class="{ 'is-petted': petted[0] }"
+        @pointerdown.prevent
+        @click="handleFishPet(0)"
+      >
         <!-- 头顶小绿鳍 -->
         <path
           d="M 66 28 C 63 14, 72 11, 76 16 C 80 12, 85 18, 80 28 Z"
@@ -349,7 +543,12 @@ onBeforeUnmount(() => {
       </g>
 
       <!-- ========== 2. 中间：柠檬黄高个子路人鱼 ========== -->
-      <g class="fish fish-center">
+      <g
+        class="fish fish-center"
+        :class="{ 'is-petted': petted[1] }"
+        @pointerdown.prevent
+        @click="handleFishPet(1)"
+      >
         <!-- 紫灰色背鳍 -->
         <path
           d="M 192 20 C 209 22, 217 44, 214 96 L 204 96 Z"
@@ -506,7 +705,12 @@ onBeforeUnmount(() => {
       </g>
 
       <!-- ========== 3. 右侧：亮青色厌世脸路人鱼 ========== -->
-      <g class="fish fish-right">
+      <g
+        class="fish fish-right"
+        :class="{ 'is-petted': petted[2] }"
+        @pointerdown.prevent
+        @click="handleFishPet(2)"
+      >
         <!-- 右侧青色背鳍 -->
         <path
           d="M 320 56 C 335 66, 338 94, 332 122 L 320 116 Z"
@@ -603,9 +807,9 @@ onBeforeUnmount(() => {
           <path d="M -5 -7 V 7 M 0 -9 V 9 M 5 -7 V 7" stroke="#22b8cf" stroke-width="1.8" stroke-linecap="round" />
         </g>
 
-        <!-- 打人后的红色生气符号（与哭泣状态一样持续到刷新） -->
+        <!-- 打人后的红色生气符号（点击抚摸右鱼后恢复正常） -->
         <g
-          v-if="isMiddleCrying"
+          v-if="isRightAngry"
           class="anger-mark"
           transform="translate(308, 12)"
           stroke="#ef4444"
@@ -647,6 +851,159 @@ onBeforeUnmount(() => {
   width: 100%;
   height: auto;
   overflow: visible;
+}
+
+.login-mascots.is-interactive .fish {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.login-mascots.is-dialog-hidden .fish {
+  pointer-events: none;
+}
+
+.fish {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+}
+
+.fish.is-petted {
+  animation: fish-pet-bounce 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes fish-pet-bounce {
+  0% {
+    transform: scale(1, 1);
+  }
+  30% {
+    transform: scale(1.06, 0.92);
+  }
+  65% {
+    transform: scale(0.97, 1.04);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+.anger-mark {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: anger-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes anger-pulse {
+  0%,
+  100% {
+    transform: translate(308px, 12px) scale(1);
+  }
+  50% {
+    transform: translate(308px, 12px) scale(1.12);
+  }
+}
+
+.pet-effects-layer {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.pet-effect-anchor {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: visible;
+}
+
+.pet-danmaku {
+  position: absolute;
+  left: 0;
+  top: -12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px 3px 7px;
+  border-radius: 999px;
+  background: rgba(255, 253, 249, 0.96);
+  border: 1.5px solid #fda4af;
+  box-shadow: 0 4px 12px rgba(244, 63, 94, 0.16);
+  color: #e11d48;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transform: translate(-50%, 0);
+  animation: pet-danmaku-float 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.pet-danmaku-heart {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+@keyframes pet-danmaku-float {
+  0% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--drift-x, 0px)), 8px) scale(0.76);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--drift-x, 0px)), -6px) scale(1.04);
+  }
+  32% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--drift-x, 0px)), -14px) scale(1);
+  }
+  75% {
+    opacity: 0.92;
+    transform: translate(calc(-50% + var(--drift-x, 0px)), -44px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--drift-x, 0px)), -68px) scale(0.95);
+  }
+}
+
+.pet-heart {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  opacity: 0;
+  animation: pet-heart-float 0.98s ease-out forwards;
+}
+
+@keyframes pet-heart-float {
+  0% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--hx, 0px)), calc(var(--hy, 0px) + 6px)) scale(0.3);
+  }
+  22% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--hx, 0px)), calc(var(--hy, 0px) - 8px))
+      scale(calc(var(--hscale, 1) * 1.12));
+  }
+  55% {
+    opacity: 0.95;
+    transform: translate(
+        calc(-50% + var(--hx, 0px) + var(--hsway, 0px)),
+        calc(var(--hy, 0px) - 24px)
+      )
+      scale(var(--hscale, 1));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(
+        calc(-50% + var(--hx, 0px) + var(--hsway, 0px) * 1.3),
+        calc(var(--hy, 0px) - 44px)
+      )
+      scale(calc(var(--hscale, 1) * 0.85));
+  }
 }
 
 .bubbles circle {
@@ -744,8 +1101,8 @@ onBeforeUnmount(() => {
   transform: translate(305px, 58px) rotate(-16deg);
 }
 
-/* 偷看状态（点击显示密码且还没被打哭时）：左右两条鱼继续捂眼，只有中间那条鱼故意漏出一只眼偷看 */
-.login-mascots.is-peeking:not(.is-middle-crying) .fin-center-2 {
+/* 偷看状态（点击显示密码且还没被打哭或安抚时）：左右两条鱼继续捂眼，只有中间那条鱼故意漏出一只眼偷看 */
+.login-mascots.is-peeking:not(.is-middle-crying):not(.is-middle-behaving) .fin-center-2 {
   transform: translate(216px, 132px) rotate(12deg);
 }
 
